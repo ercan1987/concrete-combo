@@ -1,19 +1,21 @@
-# Concrete Combo
+# Concrete Combo: Hangar 07
 
-A small 2D skateboarding game demo in the style of classic arcade skate games, built as one HTML5 file (canvas, no dependencies).
+An original top-down pixel-art skateboarding game in one HTML5 file (canvas, no dependencies apart from a Google Font).
+Setting: an airplane hangar skatepark with a wooden halfpipe, quarter pipes, a funbox, rails, crates and a parked propeller plane.
 
-**Play:** open `index.html` in a browser, or use the GitHub Pages link of this repo.
+**Play:** open `index.html` in a browser (or via GitHub Pages).
 
 ## Controls
 | Key | Action |
 |---|---|
-| → / ← | push / brake |
+| Arrows / WASD | ride & steer (hold a direction = push) |
 | Space (hold & release) | Ollie (hold longer = higher) |
-| J (+ arrow) | Flip trick: Kickflip, Heelflip, Hardflip, Pop Shove-It, Varial |
-| K (+ arrow, hold) | Grab: Indy, Melon, Method, Nosegrab, Tailgrab |
-| ← / → in the air | Backflip / Frontflip – land straight! |
-| L | Grind rails and ledges (balance with ← →) |
-| ↑ / ↓ before landing | Manual – keeps the combo going (balance with ↑ ↓) |
-| M / P / R | Sound / Pause / Restart |
+| J (+ direction) | Flip tricks |
+| K (+ direction, hold) | Grabs |
+| L (+ direction) | Grind rails/ledges/coping, lip tricks on vert |
+| ← / → in the air | Spins (180, 360, 540 …) |
+| ↑↓ or ↓↑ quickly | Manual / Nose Manual |
+| Special meter full | J J / K K / L L = special tricks |
+| P / M / R | Pause & goals / Sound / Restart |
 
-Touch buttons appear on phones and tablets.
+Goals: score goals, S-K-A-T-E letters, 5 golden wrenches, the secret tape, grinding the wing, 4 gaps and a 5,000 combo.
