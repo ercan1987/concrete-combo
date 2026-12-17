@@ -1,21 +1,27 @@
-# Concrete Combo: Hangar 07
+# Concrete Combo
 
-An original top-down pixel-art skateboarding game in one HTML5 file (canvas, no dependencies apart from a Google Font).
-Setting: an airplane hangar skatepark with a wooden halfpipe, quarter pipes, a funbox, rails, crates and a parked propeller plane.
+An original top-down pixel-art skateboarding game for the browser (HTML5 canvas, no build step).
 
-**Play:** open `index.html` in a browser (or via GitHub Pages).
+**Play:** https://ercan1987.github.io/concrete-combo/ — or open `index.html` locally.
 
-## Controls
+## Features
+- 5 playable skaters with different stats (Air, Ollie, Speed, Spin, Landing, Rail and Manual balance)
+- 10 large levels (Hangar 07, Schulhof Nordstadt, Pier 4, Galleria, Betonwerk, Neon Plaza, Flutkanal, Über den Dächern, Winterpark, Gießerei)
+- 10 goals per level that pay cash; levels unlock with completed goals
+- Shop: skill upgrades per skater, outfits, boards
+- Tricks: ollie, 9 flips, 9 grabs, spins, grinds, lip tricks, manuals, specials, gaps
+- Procedural chiptune music, keyboard and analog touch controls
+
+## Controls (keyboard)
 | Key | Action |
 |---|---|
 | Arrows / WASD | ride & steer (hold a direction = push) |
-| Space (hold & release) | Ollie (hold longer = higher) |
-| J (+ direction) | Flip tricks |
-| K (+ direction, hold) | Grabs |
-| L (+ direction) | Grind rails/ledges/coping, lip tricks on vert |
-| ← / → in the air | Spins (180, 360, 540 …) |
+| Space (hold & release) | Ollie |
+| J / K / L (+ direction) | Flip / Grab (hold) / Grind & Lip |
+| ← → in the air | Spins |
 | ↑↓ or ↓↑ quickly | Manual / Nose Manual |
-| Special meter full | J J / K K / L L = special tricks |
+| Special meter full | J J · K K · L L = special tricks |
 | P / M / R | Pause & goals / Sound / Restart |
 
-Goals: score goals, S-K-A-T-E letters, 5 golden wrenches, the secret tape, grinding the wing, 4 gaps and a 5,000 combo.
+## Files
+`index.html` loads the scripts in `js/`: core, audio, input, data (skaters, boards), world (rendering, physics geometry), levels, sprites, game, ui, main.
