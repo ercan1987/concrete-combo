@@ -36,3 +36,14 @@ func _draw() -> void:
 			var bx := fposmod(i * 300 - cx * 0.7, 1500) - 300
 			draw_colored_polygon(PackedVector2Array([Vector2(bx, -10), Vector2(bx + 46, -10), Vector2(bx + 150, size.y), Vector2(bx + 70, size.y)]), c)
 	draw_texture_rect(_vig, Rect2(Vector2.ZERO, size), false)
+	var g = main.game
+	if g and g.active:
+		if g.flash > 0:
+			var c: Color = g.flash_col
+			c.a = g.flash * 0.5
+			draw_rect(Rect2(Vector2.ZERO, size), c)
+		if g.special_on:
+			var a := 0.1 + 0.05 * sin(Time.get_ticks_msec() / 90.0)
+			var e := Color(1, 0.75, 0.3, a)
+			draw_rect(Rect2(0, 0, size.x, 4), e); draw_rect(Rect2(0, size.y - 4, size.x, 4), e)
+			draw_rect(Rect2(0, 0, 4, size.y), e); draw_rect(Rect2(size.x - 4, 0, 4, size.y), e)

@@ -8,6 +8,8 @@ var sel := 0; var lsel := 0; var csel := 0; var tab := 0; var ssel := 0; var scr
 var pmode := "career"; var psel := 0; var rsel := 0; var msg := ""; var msg_t := 0.0
 var tcat := 0; var tslot := 0; var tfocus := 0; var tlist := 0; var jsel := 0; var rt := 0
 var rects: Array = []
+var _ncombo := 0
+var _pop := 0.0
 
 var s := 1.0       ## Pixel pro virtueller Einheit
 var VW := 480.0
@@ -108,6 +110,43 @@ func frame_draw(ci: int, skin: int, fr: int, x: float, y: float, sc: float, left
 	draw_texture_rect_region(tex, dst, Rect2(f.x, f.y, f.w, f.h))
 	if left:
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+
+# ---------- Animierte Skater-Vorschau ----------
+var _prev := {}
+const DEMO := [["flip", "kickflip"], ["grab", "method"], ["flip", "treflip"], ["grab", "japan"], ["flip", "hardflip"], ["grab", "sp_christ"],
+	["flip", "impossible"], ["grab", "madonna"], ["flip", "bigspin"], ["grab", "airwalkg"], ["flip", "varial"], ["grab", "rocket"]]
+
+
+func rig_preview(key: String, ci: int, skin: int, x: float, y: float, sc: float, phase: float, spin := true) -> void:
+	if not _prev.has(key):
+		var cv := RigCanvas.new()
+		add_child(cv)
+		_prev[key] = {"cv": cv, "setup": ""}
+	var e: Dictionary = _prev[key]
+	var cv: RigCanvas = e.cv
+	var sk := "%d|%d|%d" % [ci, skin, int(Save.d.board)]
+	if e.setup != sk:
+		cv.rig.setup(ci, skin, int(Save.d.board))
+		e.setup = sk
+	var tt := t + phase
+	var cyc := 1.25
+	var n := int(tt / cyc)
+	var ph := fmod(tt, cyc) / cyc
+	var d: Array = DEMO[(n + int(phase * 3)) % DEMO.size()]
+	var st := {"st": "air", "hd": (tt * 0.9) if spin else 0.4, "vz": 0.0}
+	if ph < 0.75:
+		if d[0] == "flip":
+			st.flip = {"id": d[1], "ph": ph / 0.62}
+			if ph > 0.62: st.erase("flip")
+		else:
+			st.grab = {"id": d[1], "t": ph * 1.2}
+	cv.rig.update(get_process_delta_time(), st)
+	cv.rig.update_hair(get_process_delta_time(), Vector3(0, 0, sin(ph * PI) * 10))
+	cv.redraw()
+	var tex := cv.get_texture()
+	var bob := -sin(ph * PI) * 8 * sc
+	draw_texture_rect_region(tex, Rect2((x + ox - 40 * sc) * s, (y - 72 * sc + bob) * s, 80 * sc * s, 90 * sc * s), Rect2(RigCanvas.ORIGIN - Vector2(40, 72), Vector2(80, 90)))
 
 
 func flash(m: String) -> void:
@@ -501,14 +540,26 @@ func hud() -> void:
 	now_playing_badge(10, 46)
 	var cy0 := 196.0 if is_touch else 222.0
 	var combo: Dictionary = game.combo
+	if combo.tricks.size() > _ncombo:
+		_pop = 1.0
+	_ncombo = combo.tricks.size()
+	_pop = maxf(0, _pop - get_process_delta_time() * 5)
 	if not combo.tricks.is_empty():
 		var names: Array = combo.tricks.map(func(q): return q.name)
+		var last: String = names.pop_back()
 		var sstr := " + ".join(names)
-		while names.size() > 1 and tw(sstr, 8, 600) > VW - 60:
+		while names.size() > 1 and tw(sstr + " + " + last, 8, 600) > VW - 60:
 			names.pop_front()
 			sstr = "… + " + " + ".join(names)
-		ut(sstr, VW / 2, cy0, 8, Color.WHITE, "center", 600)
-		ut(CC.fmt(combo.base) + " × " + str(combo.tricks.size()), VW / 2, cy0 + 12, 15, Color("#ffd166") if game.special_on else Color("#7cc4ff"), "center")
+		var lsz := 9.0 + 4.0 * _pop
+		var wl := tw(last, lsz)
+		var wa := tw(sstr + " + ", 8, 600) if sstr != "" else 0.0
+		var x0 := VW / 2 - (wa + wl) / 2
+		if sstr != "":
+			ut(sstr + " + ", x0, cy0, 8, Color.WHITE, "left", 600)
+		ut(last, x0 + wa, cy0 - 2 * _pop, lsz, Color("#ffd166").lerp(Color.WHITE, 1.0 - _pop), "left")
+		var mult: int = combo.tricks.size()
+		ut(CC.fmt(combo.base) + " × " + str(mult), VW / 2, cy0 + 12, 15 + 3 * _pop, Color("#ffd166") if game.special_on else (Color("#7cc4ff") if mult < 5 else Color("#ff6b81")), "center")
 	elif game.last_combo != null and game.last_combo.t > 0:
 		var lc: Dictionary = game.last_combo
 		var a := minf(1, lc.t * 2)
@@ -539,9 +590,8 @@ func hud() -> void:
 func draw_title() -> void:
 	ut("CONCRETE", 240, 24 + sin(t * 2) * 2, 40, Color("#ffd166"), "center")
 	ut("COMBO", 240, 66 + sin(t * 2 + 0.5) * 2, 40, Color("#7cc4ff"), "center")
-	var frs := [9, 12, 13, 15, 7]
 	for i in 5:
-		frame_draw(i, int(Save.char_save(Data.CHARS[i].id).skin), frs[i], 240 - 196 + i * 80, 128, 2, i > 2)
+		rig_preview("title%d" % i, i, int(Save.char_save(Data.CHARS[i].id).skin), 80 + i * 80, 214, 1.6, i * 0.45)
 	if int(t * 2) % 2 == 0:
 		ut("Tippen zum Starten" if is_touch else "Enter oder Leertaste", 240, 240, 12, Color.WHITE, "center")
 
@@ -613,7 +663,10 @@ func draw_chars() -> void:
 		var cx := 16 + i * 90
 		var on := csel == i
 		R(cx, 34, 84, 100, Color("#ffd166") if on else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.92))
-		portrait_draw(i, int(Save.char_save(ch.id).skin), cx + 20, 38, 78)
+		if on:
+			rig_preview("chars", i, int(Save.char_save(ch.id).skin), cx + 42, 104, 1.0, 0.0)
+		else:
+			portrait_draw(i, int(Save.char_save(ch.id).skin), cx + 20, 38, 78)
 		ut(ch.name.split(" ")[0], cx + 42, 118, 9, INK if on else Color.WHITE, "center", 700, on)
 		rects.append({"id": i, "x": cx, "y": 34, "w": 84, "h": 100})
 	var ch2: Dictionary = Data.CHARS[csel]

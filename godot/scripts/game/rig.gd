@@ -1,0 +1,790 @@
+class_name SkaterRig
+extends RefCounted
+## Prozeduraler Pixel-Skater: 3D-Skelett (Beine, Arme, Torso, Kopf, Haare) + 3D-Board.
+## Wird aus jeder Richtung korrekt gezeichnet und für jeden Trick anders gepost.
+## Koordinaten im "Stance-Raum": f = Richtung Board-Nose, s = Zehenseite, u = oben (Pixel).
+
+const DECK_Z := 5.0
+const OUT := Color("#120f24")
+
+var ci := 0
+var k := 1.0
+var hair_style := "spiky"
+var C := {}            ## Farben
+var bcol: Color        ## Board-Unterseite
+var bcol_d: Color
+
+# Dynamik
+var t := 0.0
+var push_ph := 0.0
+var push_amt := 0.0
+var lean_s := 0.0
+var crouch_s := 0.3
+var pony: Array = []
+var pony_v: Array = []
+var last_world := Vector3.ZERO
+var prev_hd := 0.0
+var turn := 0.0
+var grab_in := 0.0
+var bail_rot := 0.0
+
+# Ergebnis der Pose (Stance-Raum, vor Drehung)
+var J := {}
+var board_basis := Basis.IDENTITY
+var board_c := Vector3(0, 0, DECK_Z)
+var draw_hd := 0.0
+var global_basis := Basis.IDENTITY
+var global_pivot := Vector3.ZERO
+var prims: Array = []
+var show_board := true
+
+const BASE := {
+	"hair": [52, 92, 220], "hair_l": [104, 146, 248], "hair_d": [30, 50, 146],
+	"skin": [238, 190, 160], "skin_d": [206, 146, 124],
+	"shirt": [236, 236, 244], "shirt_d": [192, 192, 210],
+	"jacket": [46, 44, 62], "jacket_l": [82, 80, 106], "jacket_d": [30, 28, 42],
+	"pants": [70, 54, 74], "pants_l": [96, 78, 100], "pants_d": [48, 36, 52],
+	"acc": [214, 54, 64], "acc_d": [158, 34, 48],
+}
+const HAIR := {"kai": "spiky", "mila": "long", "theo": "short", "yuki": "bob", "bruno": "cap"}
+const SCALE := {"kai": 1.0, "mila": 0.98, "theo": 1.02, "yuki": 0.95, "bruno": 1.07}
+
+
+func setup(char_idx: int, skin: int, board_idx: int) -> void:
+	ci = char_idx
+	var ch: Dictionary = Data.CHARS[char_idx]
+	var sk: Dictionary = ch.skins[skin] if skin < ch.skins.size() else ch.skins[0]
+	hair_style = HAIR.get(ch.id, "spiky")
+	k = SCALE.get(ch.id, 1.0)
+	C = {}
+	for key in BASE:
+		var cat: String = key.split("_")[0]
+		var c: Array = BASE[key]
+		if sk.c.has(cat):
+			var tp: Array = sk.c[cat]
+			var hsv := CC.rgb2hsv(c[0], c[1], c[2])
+			var sat := 0.0 if float(tp[1]) == 0.0 else minf(1.0, tp[1] * (1.0 if cat == "skin" else maxf(0.5, hsv.y / 0.6)))
+			c = CC.hsv2rgb(fmod(tp[0], 360.0), sat, minf(1.0, hsv.z * tp[2]))
+		C[key] = CC.rgb(c)
+	var bd: Dictionary = Data.BOARDS[board_idx] if board_idx < Data.BOARDS.size() else Data.BOARDS[0]
+	bcol = CC.rgb(CC.hsv2rgb(bd.h, bd.s, minf(1.0, 0.75 * bd.vm)))
+	bcol_d = CC.rgb(CC.hsv2rgb(bd.h, bd.s, minf(1.0, 0.45 * bd.vm)))
+	pony = []
+	pony_v = []
+
+
+# ---------- Mathe ----------
+
+static func rot(axis: Vector3, deg: float) -> Basis:
+	return Basis(axis, deg_to_rad(deg))
+
+
+static func smooth(x: float) -> float:
+	x = clampf(x, 0, 1)
+	return x * x * (3 - 2 * x)
+
+
+static func ik(a: Vector3, target: Vector3, l1: float, l2: float, hint: Vector3) -> Vector3:
+	var d := a.distance_to(target)
+	d = clampf(d, 0.01, l1 + l2 - 0.05)
+	var dir := (target - a).normalized()
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+	var h := sqrt(maxf(0, l1 * l1 - x * x))
+	var bend := (hint - dir * hint.dot(dir))
+	if bend.length() < 0.001:
+		bend = Vector3(0, 0, 1)
+	return a + dir * x + bend.normalized() * h
+
+
+func bpt(q: Vector3) -> Vector3:
+	## Punkt auf dem Board (Board-Koordinaten um die Deckmitte) -> Stance-Raum
+	return board_c + board_basis * q
+
+
+# ---------- Pose ----------
+
+## st: Zustand vom Spiel (siehe player_view.gd)
+func update(dt: float, st: Dictionary) -> void:
+	t += dt
+	var hd: float = st.hd
+	var dh := CC.norm(hd - prev_hd)
+	prev_hd = hd
+	turn = lerpf(turn, clampf(dh / maxf(dt, 0.001), -6, 6), minf(1, dt * 8))
+	var state: String = st.st
+	var spd: float = st.get("speed", 0.0)
+	draw_hd = hd
+	board_basis = Basis.IDENTITY
+	board_c = Vector3(0, 0, DECK_Z)
+	global_basis = Basis.IDENTITY
+	global_pivot = Vector3.ZERO
+	var body_yaw := 0.0
+	var torso_yaw := deg_to_rad(18)
+	var lean_f := 0.05
+	var lean_b := 0.0
+	var crouch := 0.25
+	var arms := "relaxed"
+	var hand_t := {}       # "f"/"b" -> Ziel im Stance-Raum
+	var ff_free = null      # Fußziel, wenn nicht auf dem Board
+	var bf_free = null
+	var feet_lift := 0.0
+	var spread := 0.0
+	var bal: float = st.get("bal", 0.0)
+
+	# Carven
+	var tl := clampf(turn * spd / 900.0, -0.45, 0.45) if state == "ground" else 0.0
+	lean_s = lerpf(lean_s, tl, minf(1, dt * 6))
+
+	match state:
+		"idle", "ground":
+			crouch = 0.2 + 0.55 * float(st.get("crouch", 0.0))
+			if st.get("land_t", 0.0) > 0:
+				crouch += 0.6 * st.land_t / 0.12
+			crouch += sin(t * 2.2) * 0.02
+			board_basis = rot(Vector3(1, 0, 0), rad_to_deg(lean_s) * 0.35)
+			lean_b = lean_s
+			# Pushen
+			var pushing: bool = st.get("pushing", false) and spd < 200
+			push_amt = move_toward(push_amt, 1.0 if pushing else 0.0, dt * 4)
+			if push_amt > 0.01:
+				push_ph = fmod(push_ph + dt / 0.62, 1.0)
+				torso_yaw = lerpf(torso_yaw, deg_to_rad(62), push_amt)
+				crouch = lerpf(crouch, 0.45, push_amt)
+				var ph := push_ph
+				var fp: Vector3
+				var on_board := bpt(Vector3(-6.5 * k, 0.8, 0))
+				var g1 := Vector3(3, 5.5, 0.3)
+				var g2 := Vector3(-15, 5.5, 0.3)
+				if ph < 0.22:
+					fp = on_board.lerp(g1, smooth(ph / 0.22)) + Vector3(0, 0, sin(ph / 0.22 * PI) * 4)
+				elif ph < 0.7:
+					fp = g1.lerp(g2, (ph - 0.22) / 0.48)
+				else:
+					var q := (ph - 0.7) / 0.3
+					fp = g2.lerp(on_board, smooth(q)) + Vector3(0, 0, sin(q * PI) * 6)
+				bf_free = on_board.lerp(fp, push_amt)
+			else:
+				push_ph = 0.0
+			arms = "ride"
+			if spd < 8 and state == "ground":
+				arms = "idle"
+		"air":
+			crouch = 0.55
+			arms = "air"
+			feet_lift = 0.0
+			var fl = st.get("flip", null)
+			var gb = st.get("grab", null)
+			if fl != null:
+				var spec: Dictionary = TrickAnims.FLIP.get(fl.id, {"roll": 360})
+				var ph: float = clampf(fl.ph, 0, 1)
+				var e := smooth(ph)
+				var sn := sin(ph * PI)
+				feet_lift = sn * 5.0
+				spread = sn * 2.5
+				crouch = 0.75
+				var roll := float(spec.get("roll", 0)) * e
+				var yaw := float(spec.get("yaw", 0)) * e
+				var pitch := float(spec.get("pitch", 0)) * e + float(spec.get("pitch_arc", 0)) * sn
+				roll += float(spec.get("roll_arc", 0)) * sn
+				match spec.get("curve", ""):
+					"hospital":
+						roll = 180.0 * smooth(ph / 0.35) + 180.0 * smooth((ph - 0.65) / 0.35)
+						yaw = 360.0 * smooth((ph - 0.3) / 0.4)
+					"under":
+						roll = 360.0 * smooth(ph / 0.5) - 360.0 * smooth((ph - 0.5) / 0.5)
+				var pv := float(spec.get("pivot", 0.0)) * k
+				board_basis = rot(Vector3(0, 0, 1), yaw) * rot(Vector3(0, 1, 0), pitch) * rot(Vector3(1, 0, 0), roll)
+				board_c = Vector3(0, 0, DECK_Z + sn * 2.0)
+				if pv != 0.0:
+					board_c += Vector3(pv, 0, 0) - board_basis * Vector3(pv, 0, 0)
+				body_yaw = float(spec.get("body_yaw", 0)) * e
+				if spec.has("body_pitch"):
+					global_basis = rot(Vector3(0, 1, 0), -float(spec.body_pitch) * e)
+					global_pivot = Vector3(0, 0, 16 * k)
+				if spec.get("front_kick", 0.0) > 0:
+					ff_free = Vector3(15 * k, 2, DECK_Z + 3).lerp(Vector3(6 * k, 0.6, DECK_Z), 1.0 - sn)
+				if spec.get("back_kick", 0.0) > 0:
+					bf_free = Vector3(-15 * k, 2, DECK_Z + 1).lerp(Vector3(-6.5 * k, 0.6, DECK_Z), 1.0 - sn)
+				if spec.get("hand", "") != "" and ph < 0.7:
+					hand_t[spec.hand] = bpt(Vector3(10 * k, 0, 0))
+				arms = "flail"
+			elif gb != null:
+				var spec2: Dictionary = TrickAnims.GRAB.get(gb.id, {"hand": "b", "pt": 0.0, "side": "toe"})
+				grab_in = minf(1.0, float(gb.t) / 0.16)
+				var e2 := smooth(grab_in)
+				var legs: float = spec2.get("legs", 0.8)
+				crouch = lerpf(0.55, 0.45 + legs * 0.55, e2)
+				var spin_r := float(spec2.get("spin_roll", 0)) * fmod(float(gb.t) / 0.6, 1.0)
+				var spin_y := float(spec2.get("spin_yaw", 0)) * fmod(float(gb.t) / 0.6, 1.0)
+				board_basis = rot(Vector3(0, 0, 1), float(spec2.get("yaw", 0)) * e2 + spin_y) * rot(Vector3(0, 1, 0), float(spec2.get("pitch", 0)) * e2) * rot(Vector3(1, 0, 0), (float(spec2.get("roll", 0)) * e2 + spin_r))
+				board_c = Vector3(0, 0, DECK_Z + 3.0 * e2 * legs)
+				lean_f = float(spec2.get("lean", 0.0)) * 0.45 * e2
+				var side := 3.8 if spec2.get("side", "toe") == "toe" else -3.8
+				var gp := bpt(Vector3(float(spec2.pt) * 11.5 * k, side, -0.5))
+				var hand: String = spec2.get("hand", "b")
+				if hand == "both":
+					hand_t["f"] = gp + Vector3(0, 1, 0)
+					hand_t["b"] = gp - Vector3(0, 1, 0)
+				else:
+					hand_t[hand] = gp
+				if spec2.has("ff"):
+					ff_free = Vector3(6 * k, 0.6, DECK_Z).lerp(Vector3(6 * k, 0.6, DECK_Z) + spec2.ff, e2)
+				if spec2.has("bf"):
+					bf_free = Vector3(-6.5 * k, 0.6, DECK_Z).lerp(Vector3(-6.5 * k, 0.6, DECK_Z) + spec2.bf, e2)
+				arms = "christ" if spec2.get("christ", false) else "grab_" + str(spec2.get("free", "up"))
+			else:
+				grab_in = 0.0
+				var vz: float = st.get("vz", 0.0)
+				crouch = 0.45 + clampf(-vz / 400.0, -0.2, 0.3)
+		"grind":
+			var spec3: Dictionary = TrickAnims.GRIND.get(st.get("gid", ""), {})
+			draw_hd = hd + deg_to_rad(float(spec3.get("yaw", 0)))
+			board_basis = rot(Vector3(0, 1, 0), float(spec3.get("pitch", 0))) * rot(Vector3(1, 0, 0), float(spec3.get("roll", 0)))
+			board_c = Vector3(-float(spec3.get("shift", 0.0)) * k, float(spec3.get("lat", 0.0)), DECK_Z - 2.0)
+			if spec3.has("shift"):
+				board_c += Vector3(float(spec3.shift) * k, 0, 0) - board_basis * Vector3(float(spec3.shift) * k, 0, 0)
+			body_yaw = float(spec3.get("body_yaw", 0))
+			crouch = 0.45
+			lean_b = bal * 0.5
+			arms = "balance"
+		"manual":
+			var nose: bool = st.get("nose", false)
+			var piv := Vector3((9.5 if nose else -9.5) * k, 0, -DECK_Z + 1.5)
+			board_basis = rot(Vector3(0, 1, 0), 11.0 if nose else -11.0)
+			board_c = Vector3(0, 0, DECK_Z) + piv - board_basis * piv
+			lean_f = (0.28 if nose else -0.28) + bal * 0.25
+			crouch = 0.35
+			arms = "balance"
+			lean_b = 0.0
+		"lip":
+			var spec4: Dictionary = TrickAnims.LIP.get(st.get("lid", ""), {})
+			draw_hd = hd + deg_to_rad(float(spec4.get("yaw", 0)))
+			var sh := float(spec4.get("shift", 0.0)) * k
+			board_basis = rot(Vector3(0, 1, 0), float(spec4.get("pitch", 0))) * rot(Vector3(1, 0, 0), float(spec4.get("roll", 0)))
+			board_c = Vector3(-sh, 0, DECK_Z) + (Vector3(sh, 0, 0) - board_basis * Vector3(sh, 0, 0))
+			crouch = 0.4
+			arms = "balance"
+			lean_f = bal * 0.25
+			if spec4.get("invert", false):
+				global_basis = rot(Vector3(1, 0, 0), 180 + bal * 12)
+				global_pivot = Vector3(0, 0, 20 * k)
+				crouch = float(spec4.get("legs", 0.3))
+				arms = "plant"
+				if spec4.get("split", false):
+					ff_free = Vector3(13 * k, 1, DECK_Z + 4)
+					bf_free = Vector3(-13 * k, 1, DECK_Z + 4)
+				if spec4.get("onefoot", false):
+					bf_free = Vector3(-6 * k, 9, DECK_Z + 2)
+		"bail":
+			var bt: float = st.get("bail_t", 0.0)
+			var a := 0.0
+			if bt > 1.0: a = smooth((1.4 - bt) / 0.4)
+			elif bt > 0.4: a = 1.0
+			else: a = 1.0 - smooth((0.4 - bt) / 0.4)
+			global_basis = rot(Vector3(0, 1, 0), 82 * a) * rot(Vector3(1, 0, 0), sin(t * 9) * 8 * a)
+			global_pivot = Vector3(0, 0, 0)
+			crouch = 0.3 + 0.3 * a
+			arms = "flail" if bt > 1.0 else "relaxed"
+			ff_free = Vector3(6 * k, 3 + 3 * a, 0.5)
+			bf_free = Vector3(-6 * k, -2 * a, 0.5)
+
+	crouch_s = lerpf(crouch_s, clampf(crouch, 0, 1), minf(1, dt * 18))
+	_build(torso_yaw, deg_to_rad(body_yaw), lean_f, lean_b, arms, hand_t, ff_free, bf_free, feet_lift, spread, bal, st)
+
+
+func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arms: String, hand_t: Dictionary, ff_free, bf_free, feet_lift: float, spread: float, bal: float, st: Dictionary) -> void:
+	J = {}
+	var by := Basis(Vector3(0, 0, 1), body_yaw)
+	var hip_h := DECK_Z + (16.0 - 7.0 * crouch_s) * k
+	var hc := by * Vector3(-0.3 - lean_f * 2, -0.6 + lean_b * 2, 0) + Vector3(0, 0, hip_h + board_c.z - DECK_Z)
+	# Torso-Richtungen
+	var fwd := by * Vector3(-sin(torso_yaw), cos(torso_yaw), 0)       # Brust zeigt hierhin (Zehenseite)
+	var lat := by * Vector3(cos(torso_yaw), sin(torso_yaw), 0)        # Schulterachse (zur Nose)
+	var up := Vector3(lean_f, lean_b * 0.8, 1).normalized()
+	up = up.rotated(Vector3(0, 0, 1), body_yaw) if body_yaw != 0 else up
+	var hip_lat := by * Vector3(cos(torso_yaw * 0.4), sin(torso_yaw * 0.4), 0)
+	var chest := hc + up * (11.5 * k)
+	var neck := chest + up * (2.0 * k)
+	var head := neck + up * (6.0 * k) + Vector3(0, 0, sin(t * 2.2) * 0.3)
+	var sh_f := chest + lat * (4.6 * k)
+	var sh_b := chest - lat * (4.6 * k)
+	var hp_f := hc + hip_lat * (2.6 * k)
+	var hp_b := hc - hip_lat * (2.6 * k)
+	# Füße
+	var ff0 := bpt(Vector3(6 * k + spread, 0.6, 0)) + Vector3(0, 0, feet_lift)
+	var bf0 := bpt(Vector3(-6.5 * k - spread, 0.6, 0)) + Vector3(0, 0, feet_lift)
+	if feet_lift > 0:
+		ff0 = by * Vector3(6 * k + spread, 0.6, DECK_Z + feet_lift + 2)
+		bf0 = by * Vector3(-6.5 * k - spread, 0.6, DECK_Z + feet_lift + 2)
+	var ff: Vector3 = ff_free if ff_free != null else ff0
+	var bf: Vector3 = bf_free if bf_free != null else bf0
+	var lt := 8.8 * k
+	var kn_f := ik(hp_f, ff, lt, lt, fwd + lat * 0.35)
+	var kn_b := ik(hp_b, bf, lt, lt, fwd - lat * 0.05)
+	# Arme
+	var la := 7.2 * k
+	var hf: Vector3
+	var hb: Vector3
+	var sw := sin(t * 3.0) * 0.6
+	match arms:
+		"idle":
+			hf = sh_f + lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 13 * k)
+			hb = sh_b - lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 13 * k)
+		"ride":
+			hf = sh_f + lat * (6 + sw) + fwd * 1.5 - Vector3(0, 0, 9 * k)
+			hb = sh_b - lat * (5 - sw) + fwd * 2.0 - Vector3(0, 0, 10 * k)
+			if push_amt > 0.1:
+				var a := sin(push_ph * TAU) * 6 * push_amt
+				hf += lat * a * 0.4 + fwd * a * 0.3
+				hb -= lat * a * 0.6
+		"air":
+			hf = sh_f + lat * 8 + Vector3(0, 0, 2)
+			hb = sh_b - lat * 8 + Vector3(0, 0, 0)
+		"flail":
+			hf = sh_f + lat * 7 + Vector3(0, 0, 6 + sin(t * 18) * 3)
+			hb = sh_b - lat * 7 + Vector3(0, 0, 5 + cos(t * 18) * 3)
+		"balance":
+			var b := bal * 6
+			hf = sh_f + lat * 11 + Vector3(0, 0, 1 + b)
+			hb = sh_b - lat * 11 + Vector3(0, 0, 1 - b)
+		"christ":
+			hf = sh_f + lat * 13 + Vector3(0, 0, 1)
+			hb = sh_b - lat * 13 + Vector3(0, 0, 1)
+		"plant":
+			hf = sh_f + lat * 6 + Vector3(0, 0, 6)
+			hb = Vector3(0, -1.5, 0.5)
+		_:
+			hf = sh_f + lat * 2 + fwd * 1.5 - Vector3(0, 0, 12 * k)
+			hb = sh_b - lat * 2 + fwd * 1.5 - Vector3(0, 0, 12 * k)
+	if arms.begins_with("grab_"):
+		var free := arms.substr(5)
+		var fa := Vector3.ZERO
+		match free:
+			"up": fa = Vector3(0, 0, 12) + lat * 3
+			"out": fa = lat * 12 + Vector3(0, 0, 2)
+			"back": fa = -fwd * 6 + Vector3(0, 0, 8) - lat * 3
+			_: fa = lat * 8
+		hf = sh_f + fa
+		hb = sh_b + Vector3(fa.x * -1, fa.y, fa.z) if free != "" else sh_b - lat * 6
+	if hand_t.has("f"): hf = hand_t.f
+	if hand_t.has("b"): hb = hand_t.b
+	var el_hint := -fwd * 0.6 - Vector3(0, 0, 0.5)
+	var el_f := ik(sh_f, hf, la, la, el_hint + lat * 0.4)
+	var el_b := ik(sh_b, hb, la, la, el_hint - lat * 0.4)
+	# Blickrichtung: nach vorne (Board-Nose), bei Grinds/Manual etwas mehr
+	var look := (Vector3(1, 0, 0) * 0.8 + fwd * 0.55).normalized()
+	if st.get("st", "") == "bail":
+		look = fwd
+	J = {"hc": hc, "chest": chest, "neck": neck, "head": head, "sh_f": sh_f, "sh_b": sh_b, "hp_f": hp_f, "hp_b": hp_b,
+		"kn_f": kn_f, "kn_b": kn_b, "ff": ff, "bf": bf, "el_f": el_f, "el_b": el_b, "hf": hf, "hb": hb,
+		"fwd": fwd, "lat": lat, "up": up, "look": look}
+	if global_basis != Basis.IDENTITY:
+		for key in J:
+			if key in ["fwd", "lat", "up", "look"]:
+				J[key] = global_basis * J[key]
+			else:
+				J[key] = global_pivot + global_basis * (J[key] - global_pivot)
+
+
+## Welt-Offset (Pixel) eines Stance-Punkts nach Drehung um den Board-Kurs
+func world(v: Vector3) -> Vector3:
+	var c := cos(draw_hd)
+	var s := sin(draw_hd)
+	return Vector3(v.x * c - v.y * s, v.x * s + v.y * c, v.z)
+
+
+func wdir(v: Vector3) -> Vector3:
+	return world(v)
+
+
+func board_world(q: Vector3) -> Vector3:
+	var p := bpt(q)
+	if global_basis != Basis.IDENTITY:
+		p = global_pivot + global_basis * (p - global_pivot)
+	return world(p)
+
+
+# ---------- Pferdeschwanz / lange Haare ----------
+
+func update_hair(dt: float, world_origin: Vector3) -> void:
+	if J.is_empty():
+		return
+	var lk: Vector3 = J.look
+	var anchor := world_origin + world(J.head - lk * 5.0 * k + Vector3(0, 0, 2.5 * k))
+	var n := 4 if hair_style == "spiky" else (5 if hair_style == "long" else 0)
+	if n == 0:
+		return
+	if pony.size() != n:
+		pony = []
+		pony_v = []
+		for i in n:
+			pony.append(anchor - Vector3(0, 0, 3.0 * i))
+			pony_v.append(Vector3.ZERO)
+	var seg := 3.4 * k
+	pony[0] = anchor
+	for i in range(1, n):
+		var v: Vector3 = pony_v[i]
+		v.z -= 140 * dt
+		v *= pow(0.02, dt)
+		pony[i] += v * dt
+		var d: Vector3 = pony[i] - pony[i - 1]
+		var l := d.length()
+		var target: Vector3 = pony[i - 1] + (d / maxf(l, 0.001)) * seg
+		pony_v[i] = v + (target - pony[i]) / maxf(dt, 0.001) * 0.5
+		pony[i] = target
+	last_world = world_origin
+
+
+# ---------- Zeichnen ----------
+
+func _p(o: Vector2, w: Vector3) -> Vector2:
+	return (o + Vector2(w.x, w.y - w.z)).round()
+
+
+func draw(cv: CanvasItem, o: Vector2, world_origin: Vector3, alpha := 1.0, aura := Color(0, 0, 0, 0)) -> void:
+	if J.is_empty():
+		return
+	prims = []
+	var W := func(key: String) -> Vector3: return world(J[key])
+	var lk := wdir(J.look)
+	var fw := wdir(J.fwd)
+	# Board
+	if show_board:
+		_board_prims(o)
+	# Beine
+	for side in ["b", "f"]:
+		var hp: Vector3 = W.call("hp_" + side)
+		var kn: Vector3 = W.call("kn_" + side)
+		var ft: Vector3 = W.call(side + "f")
+		prims.append({"k": "seg", "a": hp, "b": kn, "w": 5.8 * k, "c": C.pants, "l": C.pants_l, "d": (hp.y + kn.y) / 2})
+		prims.append({"k": "seg", "a": kn, "b": ft + Vector3(0, 0, 1.5), "w": 5.0 * k, "c": C.pants, "l": C.pants_l, "d": (kn.y + ft.y) / 2})
+		var toe := ft + wdir(J.fwd) * 2.6 * k
+		prims.append({"k": "shoe", "a": ft, "b": toe, "d": ft.y + 0.4})
+	# Torso
+	var hc: Vector3 = W.call("hc")
+	var ch: Vector3 = W.call("chest")
+	prims.append({"k": "torso", "hc": hc, "ch": ch, "lat": wdir(J.lat), "fw": fw, "d": (hc.y + ch.y) / 2})
+	# Arme
+	for side in ["b", "f"]:
+		var sh: Vector3 = W.call("sh_" + side)
+		var el: Vector3 = W.call("el_" + side)
+		var hd: Vector3 = W.call("h" + side)
+		prims.append({"k": "seg", "a": sh, "b": el, "w": 3.4 * k, "c": C.jacket, "l": C.jacket_l, "stripe": true, "d": (sh.y + el.y) / 2 + 0.2})
+		prims.append({"k": "seg", "a": el, "b": hd, "w": 3.0 * k, "c": C.jacket, "l": C.jacket_l, "d": (el.y + hd.y) / 2 + 0.2})
+		prims.append({"k": "hand", "a": hd, "dir": (hd - el).normalized(), "d": hd.y + 0.25})
+	# Kopf
+	var hdp: Vector3 = W.call("head")
+	prims.append({"k": "head", "a": hdp, "look": lk, "d": hdp.y + 0.5})
+	if pony.size() > 0:
+		var pts := []
+		for q in pony:
+			pts.append(q - world_origin)
+		prims.append({"k": "pony", "pts": pts, "d": hdp.y - lk.y * 3 + 0.4})
+	prims.sort_custom(func(a, b): return a.d < b.d)
+	if aura.a > 0:
+		for pr in prims:
+			_draw_prim(cv, o, pr, aura, 2.0)
+	for pr in prims:
+		_draw_prim(cv, o, pr, OUT, 1.0)
+		_draw_prim(cv, o, pr, Color(0, 0, 0, 0), 0.0)
+	if alpha < 1.0:
+		pass
+
+
+func _board_prims(o: Vector2) -> void:
+	var L := 13.0 * k
+	var Wd := 3.5
+	var pts := [Vector3(-L, -3.0, 1.6), Vector3(-L + 3, -Wd, 0), Vector3(L - 3, -Wd, 0), Vector3(L, -3.0, 1.6),
+		Vector3(L, 3.0, 1.6), Vector3(L - 3, Wd, 0), Vector3(-L + 3, Wd, 0), Vector3(-L, 3.0, 1.6)]
+	var wp := []
+	var sy := 0.0
+	for q in pts:
+		var w := board_world(q)
+		wp.append(w)
+		sy += w.y
+	var n := board_world(Vector3(0, 0, 1)) - board_world(Vector3.ZERO)
+	var top := n.y + n.z > 0
+	var wheels := []
+	for q in [Vector3(8.5 * k, -2.6, -2.6), Vector3(8.5 * k, 2.6, -2.6), Vector3(-8.5 * k, -2.6, -2.6), Vector3(-8.5 * k, 2.6, -2.6)]:
+		wheels.append(board_world(q))
+	var trucks := [board_world(Vector3(8.5 * k, 0, -1.6)), board_world(Vector3(-8.5 * k, 0, -1.6))]
+	prims.append({"k": "board", "pts": wp, "top": top, "wheels": wheels, "trucks": trucks, "n": n, "d": sy / pts.size() - 1.0})
+
+
+## Polygon nur zeichnen, wenn es eine echte Fläche hat (sonst Konvexhülle bzw. Linie)
+func _poly(cv: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	var a := 0.0
+	for i in pts.size():
+		var p := pts[i]
+		var q := pts[(i + 1) % pts.size()]
+		a += p.x * q.y - q.x * p.y
+	if absf(a) < 1.0:
+		if pts.size() >= 2:
+			cv.draw_polyline(pts, col, 1.0)
+		return
+	var hull := Geometry2D.convex_hull(pts)
+	if pts.size() > 3 and Geometry2D.triangulate_polygon(pts).is_empty():
+		pts = hull
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	cv.draw_colored_polygon(pts, col)
+
+
+func _seg(cv: CanvasItem, a: Vector2, b: Vector2, w: float, col: Color) -> void:
+	cv.draw_line(a, b, col, w, false)
+	cv.draw_circle(a, w / 2.0, col, true, -1, false)
+	cv.draw_circle(b, w / 2.0, col, true, -1, false)
+
+
+func _draw_prim(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) -> void:
+	var outline := grow > 0
+	match pr.k:
+		"seg":
+			var a := _p(o, pr.a)
+			var b := _p(o, pr.b)
+			if outline:
+				_seg(cv, a, b, pr.w + grow * 2, out)
+			else:
+				_seg(cv, a, b, pr.w, pr.c)
+				var dv := (b - a)
+				if dv.length() > 2:
+					var nrm := Vector2(-dv.y, dv.x).normalized()
+					if nrm.y > 0: nrm = -nrm
+					var off: Vector2 = nrm * (float(pr.w) / 2.0 - 1.0)
+					cv.draw_line((a + off + dv * 0.15).round(), (b + off - dv * 0.2).round(), pr.l, 1.0, false)
+					if pr.get("stripe", false):
+						cv.draw_line((a - off * 0.2).round(), (b - off * 0.2).round(), Color(1, 1, 1, 0.85), 1.0, false)
+		"shoe":
+			var a2 := _p(o, pr.a)
+			var b2 := _p(o, pr.b)
+			if outline:
+				_seg(cv, a2, b2, 4.0 * k + grow * 2, out)
+			else:
+				_seg(cv, a2, b2, 4.0 * k, C.acc)
+				cv.draw_line(a2 + Vector2(0, 1.5), b2 + Vector2(0, 1.5), Color("#f2eee8"), 1.0, false)
+		"hand":
+			var a3 := _p(o, pr.a)
+			if outline:
+				cv.draw_circle(a3, 2.0 * k + grow, out, true, -1, false)
+			else:
+				cv.draw_circle(a3, 2.0 * k, C.skin, true, -1, false)
+				var wb := (a3 - Vector2(pr.dir.x, pr.dir.y - pr.dir.z) * 2.0).round()
+				cv.draw_line(wb + Vector2(-1.5, 0), wb + Vector2(1.5, 0), C.acc, 2.0, false)
+		"torso":
+			_torso(cv, o, pr, out, grow)
+		"head":
+			_head(cv, o, pr, out, grow)
+		"pony":
+			var pts: Array = pr.pts
+			for i in range(pts.size() - 1):
+				var w := (4.2 - i * 0.7) * k if hair_style == "spiky" else (5.5 - i * 0.6) * k
+				var a4 := _p(o, pts[i])
+				var b4 := _p(o, pts[i + 1])
+				if outline: _seg(cv, a4, b4, w + grow * 2, out)
+				else:
+					_seg(cv, a4, b4, w, C.hair)
+					cv.draw_line(a4 + Vector2(-0.5, -0.5), b4 + Vector2(-0.5, -0.5), C.hair_l, 1.0, false)
+		"board":
+			_board(cv, o, pr, out, grow)
+
+
+func _torso(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) -> void:
+	var lat: Vector3 = pr.lat
+	var hc: Vector3 = pr.hc
+	var ch: Vector3 = pr.ch
+	var poly := PackedVector2Array([_p(o, hc + lat * 3.4 * k), _p(o, ch + lat * 4.8 * k), _p(o, ch - lat * 4.8 * k), _p(o, hc - lat * 3.4 * k)])
+	if grow > 0:
+		var cen := Vector2.ZERO
+		for q in poly: cen += q
+		cen /= 4.0
+		var big := PackedVector2Array()
+		for q in poly:
+			big.append(q + (q - cen).normalized() * grow * 1.2)
+		_poly(cv, big, out)
+		cv.draw_circle(_p(o, ch), 4.6 * k + grow, out, true, -1, false)
+		return
+	_poly(cv, poly, C.jacket)
+	cv.draw_circle(_p(o, ch), 4.6 * k, C.jacket, true, -1, false)
+	var fw: Vector3 = pr.fw
+	# Shirt sichtbar, wenn die Brust zur Kamera zeigt
+	if fw.y > -0.25:
+		var sx := Vector2(fw.x, fw.y) * 1.2
+		var top := _p(o, ch + Vector3(0, 0, 3.2 * k)) + sx
+		var bot := _p(o, hc) + sx
+		var wv := 1.6 + 1.2 * clampf(fw.y, 0, 1)
+		_poly(cv, PackedVector2Array([top + Vector2(-wv, 0), top + Vector2(wv, 0), bot + Vector2(wv * 0.8, 0), bot + Vector2(-wv * 0.8, 0)]), C.shirt)
+	else:
+		# Kapuze am Rücken
+		cv.draw_circle(_p(o, ch + Vector3(0, 0, 3)) - Vector2(fw.x, fw.y) * 1.0, 2.6 * k, C.jacket_d, true, -1, false)
+	cv.draw_line(_p(o, hc + lat * 3.4 * k) + Vector2(0, -1), _p(o, hc - lat * 3.4 * k) + Vector2(0, -1), C.jacket_d, 1.0, false)
+	cv.draw_line(_p(o, ch + lat * 4.4 * k) + Vector2(0, -2), _p(o, ch - lat * 4.4 * k) + Vector2(0, -2), C.jacket_l, 1.0, false)
+
+
+func _head(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) -> void:
+	var hc := _p(o, pr.a)
+	var lk: Vector3 = pr.look
+	var l2 := Vector2(lk.x, lk.y)
+	var R := 6.2 * k
+	var hair_c := hc - l2 * 1.9 + Vector2(0, -2.8)
+	var HR := 6.4 * k
+	if hair_style == "bob": HR = 6.8 * k
+	if hair_style == "short": HR = 5.9 * k
+	if grow > 0:
+		cv.draw_circle(hc, R + grow, out, true, -1, false)
+		cv.draw_circle(hair_c, HR + grow, out, true, -1, false)
+		if hair_style == "spiky":
+			for sp in _spikes(hair_c, l2):
+				_poly(cv, _grow_tri(sp, grow), out)
+		elif hair_style == "long":
+			_poly(cv, _grow_tri(_long_hair(hair_c, l2), grow), out)
+		elif hair_style == "cap":
+			_poly(cv, _grow_tri(_brim(hc, l2), grow), out)
+		return
+	var face := lk.y > -0.2
+	# Haare hinten, wenn das Gesicht sichtbar ist
+	if hair_style == "long":
+		_poly(cv, _long_hair(hair_c, l2), C.hair_d)
+	cv.draw_circle(hc, R, C.skin, true, -1, false)
+	cv.draw_circle(hc + Vector2(1.2, 1.4), R - 1.6, C.skin_d, true, -1, false)
+	cv.draw_circle(hc + Vector2(-0.6, -0.4), R - 1.4, C.skin, true, -1, false)
+	if hair_style == "cap":
+		cv.draw_circle(hair_c + Vector2(0, -0.8), HR - 0.6, C.acc, true, -1, false)
+		cv.draw_circle(hair_c + Vector2(-1.5, -2.2), HR - 3.4, CC.rgb([255, 255, 255], 0.25), true, -1, false)
+		_poly(cv, _brim(hc, l2), C.acc_d)
+		if face:
+			cv.draw_rect(Rect2(hc + l2 * 2.5 + Vector2(-2.5, 3), Vector2(5, 2)), C.hair_d)
+	else:
+		cv.draw_circle(hair_c, HR, C.hair, true, -1, false)
+		cv.draw_circle(hair_c + Vector2(-1.6, -1.8), HR - 2.8, C.hair_l, true, -1, false)
+		cv.draw_circle(hair_c + Vector2(1.6, 1.6), HR - 3.0, C.hair_d, true, -1, false)
+		cv.draw_circle(hair_c + Vector2(-0.6, -0.6), HR - 2.2, C.hair, true, -1, false)
+		if hair_style == "spiky":
+			for sp in _spikes(hair_c, l2):
+				_poly(cv, sp, C.hair)
+		if hair_style == "short":
+			cv.draw_line(hc + Vector2(-R, -1.5), hc + Vector2(R, -1.5), C.acc, 2.0, false)
+	# Gesicht freilegen: unteren vorderen Teil wieder mit Haut füllen
+	if face:
+		var fc := hc + l2 * 1.5 + Vector2(0, 1.4)
+		cv.draw_circle(fc, R - 1.9, C.skin, true, -1, false)
+		cv.draw_circle(fc + Vector2(1.6, 1.6), R - 3.6, C.skin_d, true, -1, false)
+		cv.draw_circle(fc + Vector2(-0.4, -0.2), R - 2.6, C.skin, true, -1, false)
+		if hair_style == "spiky" or hair_style == "bob":
+			# Pony / Strähnen über der Stirn
+			for i in 3:
+				var bx := fc + Vector2(-3 + i * 3, -4.4) + l2 * 1.2
+				_poly(cv, PackedVector2Array([bx + Vector2(-1.8, -1.5), bx + Vector2(1.8, -1.5), bx + Vector2(l2.x * 1.5, 2.4)]), C.hair)
+		_eyes(cv, fc, lk)
+		if hair_style == "cap":
+			cv.draw_rect(Rect2((fc + Vector2(-2.5, 2.6) + l2).round(), Vector2(5, 2)), C.hair_d)
+
+
+func _eyes(cv: CanvasItem, fc: Vector2, lk: Vector3) -> void:
+	var ink := Color("#1a1530")
+	var iris := Color("#3c55c8")
+	var ex := lk.x * 2.0
+	if lk.y > 0.3:
+		var sep := 0.8 + lk.y * 2.0
+		for sx in [-sep, sep]:
+			var p := (fc + Vector2(ex + sx - 0.5, -0.6)).round()
+			cv.draw_rect(Rect2(p, Vector2(2, 3)), ink)
+			cv.draw_rect(Rect2(p + Vector2(0, 1), Vector2(2, 2)), iris)
+			cv.draw_rect(Rect2(p, Vector2(1, 1)), Color(1, 1, 1, 0.95))
+		cv.draw_rect(Rect2((fc + Vector2(ex - 1, 3.0)).round(), Vector2(2, 1)), C.skin_d)
+	elif absf(lk.x) > 0.35:
+		var p2 := (fc + Vector2(ex * 1.25 - 0.5, -0.6)).round()
+		cv.draw_rect(Rect2(p2, Vector2(2, 3)), ink)
+		cv.draw_rect(Rect2(p2 + Vector2(0, 1), Vector2(2, 2)), iris)
+		cv.draw_rect(Rect2(p2, Vector2(1, 1)), Color(1, 1, 1, 0.95))
+
+
+func _spikes(hcn: Vector2, l2: Vector2) -> Array:
+	var out := []
+	var back := -l2
+	var base_ang := -PI / 2 + back.x * 0.6
+	for i in 6:
+		var a := base_ang + (i - 2.5) * 0.42
+		var dir := Vector2(cos(a), sin(a))
+		dir = (dir + back * 0.7).normalized()
+		var r := 5.2 * k
+		var p0 := hcn + Vector2(cos(a - 0.3), sin(a - 0.3)) * r
+		var p1 := hcn + Vector2(cos(a + 0.3), sin(a + 0.3)) * r
+		var tip := hcn + Vector2(cos(a), sin(a)) * r + dir * (4.0 + (i % 2) * 1.6) * k
+		out.append(PackedVector2Array([p0.round(), tip.round(), p1.round()]))
+	return out
+
+
+func _long_hair(hcn: Vector2, l2: Vector2) -> PackedVector2Array:
+	var b := -l2 * 3.0
+	var sway := sin(t * 3) * 1.0
+	return PackedVector2Array([(hcn + Vector2(-6, 0)).round(), (hcn + Vector2(6, 0)).round(), (hcn + b + Vector2(5 + sway, 13)).round(), (hcn + b + Vector2(-5 + sway, 13)).round()])
+
+
+func _brim(hc: Vector2, l2: Vector2) -> PackedVector2Array:
+	var f := l2 if l2.length() > 0.1 else Vector2(1, 0)
+	var c := hc + Vector2(0, -2.5)
+	var pr := Vector2(-f.y, f.x) * 3.5
+	return PackedVector2Array([(c + pr).round(), (c - pr).round(), (c - pr * 0.8 + f * 5.5).round(), (c + pr * 0.8 + f * 5.5).round()])
+
+
+func _grow_tri(poly: PackedVector2Array, g: float) -> PackedVector2Array:
+	var cen := Vector2.ZERO
+	for q in poly: cen += q
+	cen /= poly.size()
+	var o := PackedVector2Array()
+	for q in poly:
+		o.append(q + (q - cen).normalized() * g * 1.3)
+	return o
+
+
+func _board(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) -> void:
+	var poly := PackedVector2Array()
+	for w in pr.pts:
+		poly.append(_p(o, w))
+	var top: bool = pr.top
+	if grow > 0:
+		_poly(cv, _grow_tri(poly, grow), out)
+		if not top:
+			for w in pr.wheels:
+				cv.draw_circle(_p(o, w), 2.2, out, true, -1, false)
+		return
+	if top:
+		for w in pr.wheels:
+			cv.draw_rect(Rect2(_p(o, w) - Vector2(1, 0), Vector2(2, 2)), Color("#efe6d6"))
+	# Kante (Dicke)
+	var edge := PackedVector2Array()
+	for q in poly: edge.append(q + Vector2(0, 1))
+	_poly(cv, edge, bcol_d)
+	var edge2 := PackedVector2Array()
+	for q in poly: edge2.append(q + Vector2(0, 2))
+	_poly(cv, edge2, bcol_d.darkened(0.3))
+	_poly(cv, edge, bcol_d)
+	if top:
+		_poly(cv, poly, Color("#2b2838"))
+		cv.draw_polyline(PackedVector2Array([poly[0], poly[1], poly[2], poly[3]]), Color("#4a4660"), 1.0)
+	else:
+		_poly(cv, poly, bcol)
+		var c0 := (poly[1] + poly[6]) / 2
+		var c1 := (poly[2] + poly[5]) / 2
+		cv.draw_line(c0.lerp(c1, 0.25), c0.lerp(c1, 0.75), bcol.lightened(0.35), 1.0, false)
+		for tr in pr.trucks:
+			cv.draw_rect(Rect2(_p(o, tr) - Vector2(2, 0), Vector2(4, 1)), Color("#9aa0b4"))
+		for w in pr.wheels:
+			cv.draw_circle(_p(o, w), 1.4, Color("#efe6d6"), true, -1, false)
+
+
+## Einzelnes Board (z. B. beim Sturz weggeflogen)
+func draw_loose_board(cv: CanvasItem, o: Vector2, roll_deg: float, yaw: float) -> void:
+	var keep_b := board_basis
+	var keep_c := board_c
+	var keep_g := global_basis
+	var keep_h := draw_hd
+	board_basis = rot(Vector3(1, 0, 0), roll_deg)
+	board_c = Vector3(0, 0, 3)
+	global_basis = Basis.IDENTITY
+	draw_hd = yaw
+	prims = []
+	_board_prims(o)
+	for pr in prims:
+		_draw_prim(cv, o, pr, OUT, 1.0)
+		_draw_prim(cv, o, pr, Color(0, 0, 0, 0), 0.0)
+	board_basis = keep_b; board_c = keep_c; global_basis = keep_g; draw_hd = keep_h

@@ -118,8 +118,11 @@ func _process(d: float) -> void:
 			c += Vector2(randf_range(-3, 3), randf_range(-3, 3)) * game.shake * 3
 		c.x = clampf(c.x, 0, maxf(0, level.size.x - vs.x))
 		c.y = clampf(c.y, -CC.TOP, level.size.y - vs.y)
-		cam.position = c.round()
+		var z: float = 1.0 + game.zoom_kick
+		cam.zoom = Vector2(z, z)
+		cam.position = (c + vs * (1.0 - 1.0 / z) / 2.0).round()
 	elif level:
+		cam.zoom = Vector2.ONE
 		Audio.set_roll(0)
 		var W := level.size.x
 		var H := level.size.y
@@ -139,7 +142,9 @@ func _web_hooks() -> void:
 	var c1 = JavaScriptBridge.create_callback(func(args): start_level(int(args[0]), "free" if args.size() < 2 else str(args[1])))
 	var c2 = JavaScriptBridge.create_callback(func(_args): JavaScriptBridge.get_interface("window").ccInfoStr = JSON.stringify(_info()))
 	var c3 = JavaScriptBridge.create_callback(func(args): state = str(args[0]))
-	_js_cbs = [c1, c2, c3]
+	var c4 = JavaScriptBridge.create_callback(func(args): get_tree().change_scene_to_file(str(args[0])))
+	_js_cbs = [c1, c2, c3, c4]
+	cc.scene = c4
 	cc.start = c1
 	cc.info = c2
 	cc.go = c3

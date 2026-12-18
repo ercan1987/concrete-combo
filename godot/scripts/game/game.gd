@@ -20,6 +20,7 @@ class P:
 	var skip_release := false; var ollied := false
 	var safe_x := 0.0; var safe_y := 0.0; var resp_x := 0.0; var resp_y := 0.0; var resp_t := 0.0
 	var hazard := false; var land_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
+	var trick_end_t := -9.0; var tricks_in_air := 0
 
 var geo: LevelGeo
 var level: SkateLevel
@@ -39,6 +40,11 @@ var popups: Array = []
 var toasts: Array = []
 var last_combo = null
 var shake := 0.0
+var hitstop := 0.0      ## Mini-Standbild bei großen Momenten
+var zoom_kick := 0.0    ## kurzer Kamera-Zoom
+var flash := 0.0        ## Bildschirmblitz
+var flash_col := Color.WHITE
+var rings: Array = []   ## Schockwellen-Ringe
 var PS := {}
 var ci := 0
 var last_press := {}
@@ -84,7 +90,7 @@ func setup(lv: SkateLevel, m: String) -> void:
 		var gq := geo.ground_at(it.global_position.x - lv.global_position.x, it.global_position.y - lv.global_position.y)
 		it.ground_z = 0.0 if gq.h >= CC.WALL else gq.h
 		it.queue_redraw()
-	parts = []; popups = []; toasts = []; last_combo = null; shake = 0.0
+	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; flash = 0.0
 	var v := vis()
 	cam = Vector2(p.x - v.x / 2, p.y - v.y / 2)
 	for a in Ctl.ACTS:
@@ -150,15 +156,53 @@ func bank_combo() -> void:
 	spec = minf(1.0, spec + total / 4500.0)
 	if spec >= 1.0 and not was:
 		special_on = true
-		popup("SPECIAL!", Color("#ffd166"))
+		popup("SPECIAL!", Color("#ffd166"), 14.0)
 		Audio.play("special")
+		ring(p.x, p.y, p.z, 50, Color("#ff6b81"), 0.6)
+		confetti(p.x, p.y, p.z, 24)
+		big_moment(0.05, 0.05, 0.4, Color("#ffd166"))
 	combo = {"tricks": [], "base": 0.0}
 	Audio.bank(mult)
+	if total >= 2000:
+		ring(p.x, p.y, p.z, 36, Color("#ffd166"))
+		stars(p.x, p.y, p.z, 8 if total < 10000 else 16, Color("#ffd166"))
+		popup("+" + CC.fmt(total), Color("#ffd166"), 12.0 if total < 10000 else 15.0)
+		big_moment(0.04, 0.03, 0.0)
+	if total >= 10000:
+		confetti(p.x, p.y, p.z, 40)
+		big_moment(0.07, 0.06, 0.35, Color("#ffd166"))
 	check_goals()
 
 
-func popup(text: String, col: Color) -> void:
-	popups.append({"text": text, "x": p.x, "y": p.y, "z": p.z + 36, "t": 1.4, "col": col})
+func popup(text: String, col: Color, size := 9.0) -> void:
+	popups.append({"text": text, "x": p.x, "y": p.y, "z": p.z + 40, "t": 1.4, "max": 1.4, "col": col, "size": size})
+
+
+# ---------- Effekte ----------
+
+func ring(x: float, y: float, z: float, r: float, col: Color, dur := 0.45) -> void:
+	rings.append({"x": x, "y": y, "z": z, "r": r, "t": dur, "max": dur, "col": col})
+
+
+func stars(x: float, y: float, z: float, n: int, col: Color) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var sp := randf_range(50, 130)
+		parts.append({"x": x, "y": y, "z": z + 8, "vx": cos(a) * sp, "vy": sin(a) * sp * 0.6, "vz": randf_range(40, 140), "life": randf_range(0.45, 0.8), "max": 0.8, "col": col, "g": 220.0, "s": 3, "type": "star"})
+
+
+func confetti(x: float, y: float, z: float, n: int) -> void:
+	var cols := [Color("#ff6b81"), Color("#ffd166"), Color("#7cf3ff"), Color("#3ddc97"), Color("#b28dff")]
+	for i in n:
+		parts.append({"x": x + randf_range(-10, 10), "y": y + randf_range(-6, 6), "z": z + 20, "vx": randf_range(-90, 90), "vy": randf_range(-50, 50), "vz": randf_range(80, 220), "life": randf_range(1.0, 1.8), "max": 1.8, "col": cols[i % 5], "g": 160.0, "s": 2, "type": "conf"})
+
+
+func big_moment(stop: float, zoom: float, fl: float, col := Color.WHITE) -> void:
+	hitstop = maxf(hitstop, stop)
+	zoom_kick = maxf(zoom_kick, zoom)
+	if fl > flash:
+		flash = fl
+		flash_col = col
 
 
 func toast(text: String, col := Color("#ffd166")) -> void:
@@ -195,6 +239,8 @@ func check_goals() -> void:
 			run.cash += g.cash
 			run.goals_new.append(g)
 			toast("ZIEL: " + g.text + "   +" + CC.money(g.cash))
+			confetti(p.x, p.y, p.z, 30)
+			big_moment(0.0, 0.0, 0.25, Color("#3ddc97"))
 			Audio.play("goal")
 			Audio.play("cash")
 			Save.persist()
@@ -237,11 +283,13 @@ func try_flip() -> void:
 		if sp:
 			combo.tricks.erase(p.flip.e)
 			var a: String = sp.a if sp.a != "" else "under"
-			p.flip = {"kind": a, "t": 0.0, "dur": 0.8 if a == "mctwist" else 0.62, "special": true, "e": add_trick(sp.n, sp.p)}
+			p.flip = {"id": sp.id, "kind": a, "t": 0.0, "dur": 0.8 if a == "mctwist" else 0.62, "special": true, "e": add_trick(sp.n, sp.p)}
 			if a == "mctwist":
 				p.auto_spin = PI * 3 * (1.0 if p.hd > 0 else -1.0)
-			popup("SPECIAL!", Color("#ff6b81"))
+			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
 			Audio.play("special")
+			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
+			big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 		return
 	if p.flip != null or p.grab != null:
 		return
@@ -249,7 +297,7 @@ func try_flip() -> void:
 	if tr == null:
 		return
 	var kind: String = tr.a if tr.a != "" else "flip"
-	p.flip = {"kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p)}
+	p.flip = {"id": tr.id, "kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p)}
 	Audio.play("flick")
 
 
@@ -260,16 +308,18 @@ func try_grab() -> void:
 		var sp = Data.slot_trick("special", "grab")
 		if sp:
 			combo.tricks.erase(p.grab.e)
-			p.grab = {"name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p)}
-			popup("SPECIAL!", Color("#ff6b81"))
+			p.grab = {"id": sp.id, "name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p)}
+			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
 			Audio.play("special")
+			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
+			big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 		return
 	if p.flip != null or p.grab != null:
 		return
 	var tr = Data.slot_trick("grab", Ctl.dir_key())
 	if tr == null:
 		return
-	p.grab = {"name": tr.n, "t": 0.0, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p)}
+	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p)}
 
 
 # ---------- Physik ----------
@@ -363,10 +413,11 @@ func start_lip(r: LevelGeo.Ramp) -> void:
 	if tr == null:
 		tr = Data.TRICKS.rocktofakie
 	if sp:
-		popup("SPECIAL!", Color("#ff6b81"))
+		popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
 		Audio.play("special")
+		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 	p.st = "lip"; p.vx = 0; p.vy = 0; p.vz = 0; p.flip = null; p.grab = null; p.vert_ramp = null
-	p.lip = {"r": r, "t": 0.0, "fakie": tr.get("fk", 0) == 1, "e": add_trick(tr.n, tr.p), "ang": atan2(u.y, u.x)}
+	p.lip = {"id": tr.id, "r": r, "t": 0.0, "fakie": tr.get("fk", 0) == 1, "e": add_trick(tr.n, tr.p), "ang": atan2(u.y, u.x)}
 	p.hd = atan2(u.y, u.x)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.lips[r.tag if r.tag != "" else "*"] = true
@@ -397,8 +448,9 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	if tr == null:
 		tr = Data.TRICKS.fiftyfifty
 	if sp:
-		popup("SPECIAL!", Color("#ff6b81"))
+		popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
 		Audio.play("special")
+		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 	var perp: bool = tr.get("perp", 0) == 1
 	var vd := p.vx * r.ux + p.vy * r.uy
 	var sgn := signf(vd)
@@ -407,7 +459,7 @@ func start_grind(r: LevelGeo.Grind) -> void:
 		if sgn == 0: sgn = 1
 	var tt := clampf((p.x - r.x1) * r.ux + (p.y - r.y1) * r.uy, 0, r.len)
 	p.st = "grind"; p.flip = null; p.grab = null; p.vert_ramp = null
-	p.gr = {"r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p),
+	p.gr = {"id": tr.id, "r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p),
 		"bang": atan2(r.uy * sgn, r.ux * sgn) + (PI / 2 if perp else 0.0)}
 	p.hd = atan2(r.uy * sgn, r.ux * sgn)
 	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.h; p.vz = 0
@@ -470,6 +522,8 @@ func bail() -> void:
 	if p.st != "air":
 		p.vz = 0
 	p.board = {"x": p.x, "y": p.y, "z": p.z, "vx": v.x * 1.1, "vy": v.y * 1.1, "vz": 90.0, "rot": p.hd, "vr": 12.0}
+	stars(p.x, p.y, p.z, 6, Color("#ffd166"))
+	big_moment(0.07, 0.0, 0.0)
 	p.st = "bail"; p.bail_t = 1.4; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
 	shake = 0.3
 
@@ -537,7 +591,21 @@ func land(gn: LevelGeo.Ground) -> void:
 		p.m = m; p.s = sp
 		hazard_hit(mat)
 		return
+	var impact := -p.vz
 	award_air()
+	# Perfekte Landung: Trick erst kurz vor dem Aufsetzen beendet und gerade gelandet
+	var late := now - p.trick_end_t
+	if p.trick_end_t >= p.air_at and late < 0.3 and (d < 0.32 or d > PI - 0.32):
+		add_trick("Perfekte Landung", 150)
+		sp += 45
+		popup("PERFEKT!", Color("#7cf3ff"), 13.0)
+		ring(p.x, p.y, gn.h, 30, Color("#7cf3ff"), 0.5)
+		stars(p.x, p.y, gn.h, 10, Color("#7cf3ff"))
+		big_moment(0.05, 0.04, 0.18, Color("#7cf3ff"))
+		Audio.play("collect", 0.6)
+	if impact > 230:
+		ring(p.x, p.y, gn.h, 18 + minf(24, impact / 25), Color(1, 1, 1, 0.8), 0.35)
+		shake = maxf(shake, minf(0.25, impact / 1400))
 	check_gaps()
 	if p.last_spin:
 		run.max_spin = maxi(run.max_spin, p.last_spin)
@@ -712,6 +780,7 @@ func up_air(dt: float) -> void:
 		p.flip.t += dt
 		if p.flip.t >= p.flip.dur:
 			p.flip = null
+			p.trick_end_t = now
 	if p.grab != null:
 		if Ctl.held.grab:
 			p.grab.t += dt
@@ -719,6 +788,7 @@ func up_air(dt: float) -> void:
 			recalc()
 		else:
 			p.grab = null
+			p.trick_end_t = now
 	if p.vz < 0 and want_grind():
 		if p.vert_ramp and pz >= p.vert_ramp.H and p.z <= p.vert_ramp.H + 2 and Vector2(p.vx, p.vy).length() < 60:
 			start_lip(p.vert_ramp)
@@ -912,6 +982,9 @@ func game_event(e: Dictionary) -> void:
 func _physics_process(dt: float) -> void:
 	if not active or paused:
 		return
+	if hitstop > 0:
+		hitstop -= dt
+		return
 	step(dt)
 
 
@@ -1001,6 +1074,14 @@ func step(dt: float) -> void:
 	elif not p.trail.is_empty():
 		p.trail.pop_front()
 	Audio.set_roll(minf(1, p.s / 260) if (p.st == "ground" or p.st == "manual") else 0.0)
+	if (p.st == "ground" or p.st == "air" or p.st == "grind") and (spd > 220 or special_on) and randf() < dt * 30:
+		var a := atan2(v.y, v.x) + randf_range(-0.25, 0.25)
+		parts.append({"x": p.x + randf_range(-14, 14), "y": p.y + randf_range(-10, 10), "z": p.z + randf_range(4, 40), "vx": -cos(a) * 30, "vy": -sin(a) * 30, "vz": 0.0, "life": 0.25, "max": 0.25, "col": Color(1, 1, 1, 0.5) if not special_on else Color(1, 0.82, 0.4, 0.7), "g": 0.0, "s": 1, "type": "streak", "dx": cos(a) * 14, "dy": sin(a) * 14})
+	for q in rings:
+		q.t -= dt
+	rings = rings.filter(func(q): return q.t > 0)
+	zoom_kick = maxf(0, zoom_kick - dt * 0.4)
+	flash = maxf(0, flash - dt * 2.2)
 	var amb: String = geo.th.amb
 	if amb != "none" and randf() < dt * (40.0 if amb == "snow" else (14.0 if amb == "sparks" else 6.0)):
 		ambient(amb)
