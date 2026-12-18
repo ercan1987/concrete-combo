@@ -4,20 +4,22 @@ extends RefCounted
 
 class Ramp:
 	var x: float; var y: float; var w: float; var h: float
-	var dir: String; var H: float; var vert: bool; var curve: String; var tag: String
-	func depth() -> float: return h if dir == "N" else w
+	var dir: String; var H: float; var vert: bool; var curve: String; var tag: String; var mat := ""
+	func depth() -> float: return h if (dir == "N" or dir == "S") else w
 	func t_at(px: float, py: float) -> float:
 		if dir == "W": return (x + w - px) / w
 		if dir == "E": return (px - x) / w
+		if dir == "S": return (py - y) / h
 		return (y + h - py) / h
 	func height_at(t: float) -> float: return H * t * t if curve == "qp" else H * t
 	func slope(t: float) -> float: return (2.0 * H * t if curve == "qp" else H) / depth()
 	func dirv() -> Vector2:
 		if dir == "W": return Vector2(-1, 0)
 		if dir == "E": return Vector2(1, 0)
+		if dir == "S": return Vector2(0, 1)
 		return Vector2(0, -1)
 	func in_lat(px: float, py: float) -> bool:
-		return (px >= x and px < x + w) if dir == "N" else (py >= y and py < y + h)
+		return (px >= x and px < x + w) if (dir == "N" or dir == "S") else (py >= y and py < y + h)
 
 class Box:
 	var gate := ""
@@ -64,7 +66,7 @@ func add_ramp(n: SkateRamp) -> void:
 	var r := Ramp.new()
 	var p := _lp(n)
 	r.x = p.x; r.y = p.y; r.w = n.size.x; r.h = n.size.y
-	r.dir = n.dir; r.H = n.height; r.vert = n.is_vert(); r.curve = n.curve(); r.tag = n.tag
+	r.dir = n.dir; r.H = n.height; r.vert = n.is_vert(); r.curve = n.curve(); r.tag = n.tag; r.mat = n.material(level.th() if level else {"ramp": "wood"})
 	ramps.append(r)
 
 
@@ -122,6 +124,7 @@ func finish() -> void:
 			var t := r.tag if r.tag != "" else "coping"
 			if r.dir == "W": _grind(r.x, r.y, r.x, r.y + r.h, r.H, t, "coping")
 			elif r.dir == "E": _grind(r.x + r.w, r.y, r.x + r.w, r.y + r.h, r.H, t, "coping")
+			elif r.dir == "S": _grind(r.x, r.y + r.h, r.x + r.w, r.y + r.h, r.H, t, "coping")
 			else: _grind(r.x, r.y, r.x + r.w, r.y, r.H, t, "coping")
 	_wall.h = CC.WALL
 	# Raster für schnelle Höhenabfragen

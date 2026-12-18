@@ -16,6 +16,7 @@ config/icon="res://assets/art/icon.png"
 [autoload]
 
 Save="*res://scripts/autoload/save.gd"
+Loc="*res://scripts/autoload/loc.gd"
 Data="*res://scripts/autoload/data.gd"
 Art="*res://scripts/autoload/art.gd"
 Audio="*res://scripts/autoload/audio.gd"

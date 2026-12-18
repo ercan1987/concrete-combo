@@ -58,6 +58,7 @@ func _draw() -> void:
 			for i in range(0, int(w), 16):
 				draw_line(Vector2(i, h - 2), Vector2(i + 8, 2), Color(1, 1, 1, 0.25), 2.0)
 	var f := Art.font_semi
-	var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+	var lbl: String = Loc.T(label) if not Engine.is_editor_hint() else label
+	var tw := f.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
 	draw_rect(Rect2(w / 2 - tw / 2 - 3, -12, tw + 6, 10), Color(0.07, 0.05, 0.16, 0.8))
-	draw_string(f, Vector2(w / 2 - tw / 2, -4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#ffd166"))
+	draw_string(f, Vector2(w / 2 - tw / 2, -4), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#ffd166"))

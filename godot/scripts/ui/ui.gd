@@ -22,9 +22,19 @@ const MENU := ["Karriere", "Adventure", "Tages-Challenge", "Spielmodi", "Free Sk
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["Schwierigkeit", "Soundeffekte", "Musik", "Ghost anzeigen", "Name für Bestenliste", "Credits & Lizenzen"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "ghost", "land", "vib", "name", "keys", "window", "credits"]
+const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
+	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
+	"window": "Fenstergröße", "credits": "Credits & Lizenzen"}
+const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
+	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
+	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
+	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
+	"lang": "Deutsch / English"}
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
+var ksel := 0
+var kcap := ""   ## Aktion, für die gerade eine Taste erwartet wird
 var cscroll := 0
 var _credit_lines: Array = []
 var msel := 0
@@ -128,6 +138,7 @@ func R(x: float, y: float, w: float, h: float, col: Color) -> void:
 
 
 func ut(str: String, x: float, y: float, size: float, col: Color, align := "left", wt := 700, no_stroke := false) -> void:
+	str = Loc.T(str)
 	var f: Font = Art.font_bold if wt >= 700 else Art.font_semi
 	var px := int(round(size * s))
 	if px < 4:
@@ -144,6 +155,7 @@ func ut(str: String, x: float, y: float, size: float, col: Color, align := "left
 
 
 func tw(str: String, size: float, wt := 700) -> float:
+	str = Loc.T(str)
 	var f: Font = Art.font_bold if wt >= 700 else Art.font_semi
 	return f.get_string_size(str, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(size * s))).x / s
 
@@ -430,19 +442,53 @@ func menu_act(i: int) -> void:
 		"Optionen": osel = 0; main.go("options")
 
 
-func opt_act(i: int) -> void:
-	match i:
-		0: Save.d.diff = (int(Save.d.diff) + 1) % 3
-		1: Save.d.sfx = not Save.d.sfx; Audio.set_volumes()
-		2: Save.d.music = not Save.d.music; Audio.set_volumes()
-		3: Save.d.ghost = not Save.d.get("ghost", true)
-		4: Net.ask_name()
-		5:
+func opt_list() -> Array:
+	var o: Array = OPTS.duplicate()
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		o.erase("window")
+	return o
+
+
+func opt_act(id: String) -> void:
+	match id:
+		"lang":
+			Save.d.lang = "en" if Loc.lang == "de" else "de"
+			Loc.set_lang(Save.d.lang)
+			_credit_lines = []
+		"diff": Save.d.diff = (int(Save.d.diff) + 1) % 3
+		"vmus", "vsfx": opt_adj(id, 1, true); return
+		"ghost": Save.d.ghost = not Save.d.get("ghost", true)
+		"land": Save.d.land_hint = not Save.d.get("land_hint", true)
+		"vib": Save.d.vib = not Save.d.get("vib", true)
+		"name": Net.ask_name()
+		"keys":
+			ksel = 0; kcap = ""
+			main.go("keys")
+			return
+		"window": main.cycle_window()
+		"credits":
 			cscroll = 0
 			main.go("credits")
 			return
 	Save.persist()
 	Audio.play("ui")
+
+
+## Werte mit ←/→ ändern (Lautstärke 0–10, Schalter umlegen)
+func opt_adj(id: String, dirv: int, wrap := false) -> void:
+	match id:
+		"vmus", "vsfx":
+			var k := "vol_music" if id == "vmus" else "vol_sfx"
+			var v := int(Save.d.get(k, 8)) + dirv
+			v = posmod(v, 11) if wrap else clampi(v, 0, 10)
+			Save.d[k] = v
+			Audio.apply_volumes()
+			Save.persist()
+			Audio.play("ui")
+		"diff":
+			Save.d.diff = posmod(int(Save.d.diff) + dirv, 3); Save.persist(); Audio.play("ui")
+		"lang", "ghost", "land", "vib", "window":
+			opt_act(id)
 
 
 func start_daily() -> void:
@@ -520,11 +566,17 @@ func ui_event(e: Dictionary) -> void:
 		elif tap is String and tap == "up": pscroll = maxi(0, pscroll - 4)
 		return
 	if st == "options":
-		if nav == "up": osel = posmod(osel - 1, OPTS.size()); Audio.play("ui")
-		elif nav == "down": osel = (osel + 1) % OPTS.size(); Audio.play("ui")
+		var ol := opt_list()
+		if nav == "up": osel = posmod(osel - 1, ol.size()); Audio.play("ui")
+		elif nav == "down": osel = (osel + 1) % ol.size(); Audio.play("ui")
+		elif nav == "left": opt_adj(ol[osel], -1)
+		elif nav == "right": opt_adj(ol[osel], 1)
 		elif back or (tap is String and tap == "back"): main.go("menu")
-		elif ok: opt_act(osel)
-		elif tap is int: osel = tap; opt_act(tap)
+		elif ok: opt_act(ol[osel])
+		elif tap is int: osel = tap; opt_act(ol[tap])
+		return
+	if st == "keys":
+		keys_event(nav, ok, back, tap)
 		return
 	if st == "credits":
 		var page := 20
@@ -721,7 +773,7 @@ func _draw() -> void:
 		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
 		ox = (VW - 480) / 2
 		match st:
@@ -735,6 +787,7 @@ func _draw() -> void:
 			"result": draw_result()
 			"options": draw_options()
 			"credits": draw_credits()
+			"keys": draw_keys()
 			"profile": draw_profile()
 			"online": onl.draw_browser()
 			"room": onl.draw_room()
@@ -1044,26 +1097,108 @@ func chat_hud() -> void:
 func draw_options() -> void:
 	ut("Optionen", 16, 12, 16, Color("#ffd166"))
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
-	for i in OPTS.size():
+	var ol := opt_list()
+	osel = clampi(osel, 0, ol.size() - 1)
+	for i in ol.size():
+		var id: String = ol[i]
 		var sub := ""
-		match i:
-			0: sub = Data.DF().name
-			1: sub = "An" if Save.d.sfx else "Aus"
-			2: sub = "An" if Save.d.music else "Aus"
-			3: sub = "An" if Save.d.get("ghost", true) else "Aus"
-			4: sub = Save.d.get("name", "—")
-			5: sub = ""
-		btn(i, OPTS[i], 16, 44 + i * 24, 260, 20, osel == i, sub)
-	panel(290, 44, 174, 116, 0.88)
-	var hints := ["Einsteiger: Ollie beim Drücken, verzeihende Landungen", "", "", "Halbtransparenter Ghost deines Rekords", "Wird in der Online-Bestenliste angezeigt", "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine"]
-	var lines: Array = [Data.DF().name + ": " + ["sehr verzeihend", "ausgewogen", "für Profis"][int(Save.d.diff)], hints[osel]]
-	var yy := 52.0
+		match id:
+			"lang": sub = "Deutsch" if Loc.lang == "de" else "English"
+			"diff": sub = Data.DF().name
+			"vmus": sub = "%d %%" % (int(Save.d.get("vol_music", 8)) * 10)
+			"vsfx": sub = "%d %%" % (int(Save.d.get("vol_sfx", 8)) * 10)
+			"ghost": sub = "An" if Save.d.get("ghost", true) else "Aus"
+			"land": sub = "An" if Save.d.get("land_hint", true) else "Aus"
+			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
+			"name": sub = Save.d.get("name", "—")
+			"window": sub = main.window_label()
+		btn(i, OPT_LABEL[id], 16, 36 + i * 19, 262, 17, osel == i, sub)
+		if id in ["vmus", "vsfx"]:
+			var v := int(Save.d.get("vol_music" if id == "vmus" else "vol_sfx", 8))
+			for k in 10:
+				R(176 + k * 5, 36 + i * 19 + 7, 4, 4, Color("#ffd166") if k < v else Color(1, 1, 1, 0.18))
+	panel(290, 36, 174, 116, 0.88)
+	var id2: String = ol[osel]
+	var lines: Array = []
+	if id2 == "diff":
+		lines = [Data.DF().name + ": " + ["sehr verzeihend", "ausgewogen", "für Profis"][int(Save.d.diff)], "Einsteiger: Ollie beim Drücken, verzeihende Landungen"]
+	else:
+		lines = [OPT_HINT.get(id2, "")]
+	var yy := 44.0
 	for l in lines:
 		if l == "": continue
 		for part in _wrap(l, 160, 8):
 			ut(part, 298, yy, 8, Color.WHITE, "left", 600)
 			yy += 11
 		yy += 4
+	ut("↑↓ wählen · ←→ ändern · Enter", 298, 140, 7, Color(1, 1, 1, 0.5), "left", 500)
+
+
+const KEY_LABEL := {"left": "Links", "right": "Rechts", "up": "Hoch", "down": "Runter", "ollie": "Ollie", "flip": "Flip", "grab": "Grab", "grind": "Grind / Lip", "pause": "Pause"}
+
+
+func keys_event(nav: String, ok: bool, back: bool, tap) -> void:
+	if kcap != "":
+		return
+	var n := Ctl.REMAP.size() + 1
+	if nav == "up": ksel = posmod(ksel - 1, n); Audio.play("ui")
+	elif nav == "down": ksel = (ksel + 1) % n; Audio.play("ui")
+	elif back or (tap is String and tap == "back"): main.go("options")
+	elif ok or tap is int:
+		if tap is int: ksel = tap
+		if ksel >= Ctl.REMAP.size():
+			Ctl.reset_keys(); flash("Standard-Belegung wiederhergestellt"); Audio.play("buy")
+		else:
+			kcap = Ctl.REMAP[ksel]
+			Ctl.typing = true
+			Ctl.release_all()
+			Audio.play("ui")
+
+
+## Nächste Taste / nächsten Gamepad-Knopf übernehmen (Esc bricht ab)
+func _input(e: InputEvent) -> void:
+	if kcap == "" or main.state != "keys":
+		return
+	var ok := false
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ESCAPE:
+			kcap = ""
+			Ctl.typing = false
+			get_viewport().set_input_as_handled()
+			return
+		ok = true
+	elif e is InputEventJoypadButton and e.pressed:
+		ok = true
+	if ok:
+		Ctl.bind(kcap, e)
+		flash(Loc.T(KEY_LABEL[kcap]) + ": " + (Ctl.key_name(kcap, e is InputEventJoypadButton)))
+		kcap = ""
+		get_viewport().set_input_as_handled()
+		Ctl.typing = false
+		Audio.play("buy")
+
+
+func draw_keys() -> void:
+	ut("Tastenbelegung", 16, 12, 16, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	ut("Tastatur", 190, 26, 8, Color("#7cc4ff"), "left", 600)
+	ut("Gamepad", 262, 26, 8, Color("#7cc4ff"), "left", 600)
+	for i in Ctl.REMAP.size():
+		var a: String = Ctl.REMAP[i]
+		var y := 36 + i * 21
+		var on := ksel == i
+		btn(i, KEY_LABEL[a], 16, y, 310, 18, on)
+		var waiting := kcap == a
+		ut("Taste drücken …" if waiting else Ctl.key_name(a, false), 190, y + 4, 9, INK if on else Color.WHITE, "left", 700, on)
+		if not waiting:
+			ut(Ctl.key_name(a, true), 262, y + 4, 9, INK if on else Color("#ffd166"), "left", 700, on)
+	var ry := 36 + Ctl.REMAP.size() * 21
+	btn(Ctl.REMAP.size(), "Standard wiederherstellen", 16, ry, 310, 18, ksel == Ctl.REMAP.size())
+	panel(340, 36, 124, 110, 0.88)
+	var yy := 44.0
+	for part in _wrap("Eintrag wählen, Enter drücken, dann die neue Taste oder den Gamepad-Knopf drücken. Esc bricht ab.", 110, 8):
+		ut(part, 348, yy, 8, Color.WHITE, "left", 600)
+		yy += 11
 
 
 func draw_credits() -> void:
@@ -1100,6 +1235,7 @@ func draw_credits() -> void:
 
 
 func _wrap(txt: String, w: float, sz: float) -> Array:
+	txt = Loc.T(txt)
 	var out := []
 	var line := ""
 	for word in txt.split(" "):

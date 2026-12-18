@@ -651,6 +651,8 @@ func bank_combo() -> void:
 	if rule == "combo" and total > 0:
 		_combo_over = true
 	last_combo = {"text": "+" + CC.fmt(total), "tricks": combo.tricks, "t": 2.4, "bad": false, "sub": ""}
+	if total >= 8000:
+		Audio.play("cheer", clampf(0.45 + total / 60000.0, 0.45, 1.0))
 	var was := special_on
 	spec = minf(1.0, spec + total / 4500.0)
 	if spec >= 1.0 and not was:
@@ -917,6 +919,7 @@ func takeoff(vz: float, vx: float, vy: float) -> void:
 func place_on_ramp(r: LevelGeo.Ramp, t: float) -> void:
 	if r.dir == "W": p.x = r.x + r.w * (1 - t)
 	elif r.dir == "E": p.x = r.x + r.w * t
+	elif r.dir == "S": p.y = r.y + r.h * t
 	else: p.y = r.y + r.h * (1 - t)
 	p.z = r.height_at(t)
 
@@ -1034,6 +1037,8 @@ func start_grind(r: LevelGeo.Grind) -> void:
 		"bang": atan2(r.uy * sgn, r.ux * sgn) + (PI / 2 if perp else 0.0)}
 	p.hd = atan2(r.uy * sgn, r.ux * sgn)
 	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.h; p.vz = 0
+	Audio.grind_material(_grind_mat(r))
+	Ctl.rumble(0.25, 0.0, 0.08)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.grinds[r.tag] = true
 	if ev.get("kind", "") == "gold" and ev.g == r:
@@ -1053,6 +1058,28 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	check_gaps()
 	Audio.play("land", 0.4)
 	Audio.set_grind(true)
+
+
+func _grind_mat(r: LevelGeo.Grind) -> String:
+	if r.kind == "rail": return "metal"
+	if r.kind == "coping": return "metal"
+	var gq := geo.ground_at(r.x1 + r.ux * 2 + r.uy * 3, r.y1 + r.uy * 2 - r.ux * 3)
+	if gq.box and gq.box.kind in ["bench", "table", "deck", "crate", "cabin"]: return "wood"
+	return "concrete"
+
+
+## Lande-Klang nach Untergrund
+func _land_pitch() -> float:
+	var m := geo.mat_at(p.x, p.y)
+	var gq := geo.ground_at(p.x, p.y)
+	if gq.ramp:
+		if gq.ramp.mat != "":
+			m = gq.ramp.mat
+	match m:
+		"wood", "planks": return 0.82
+		"metal", "steel": return 1.22
+		"grass", "snow": return 0.7
+	return 1.0
 
 
 func start_manual(nose: bool) -> void:
@@ -1113,7 +1140,8 @@ func bail() -> void:
 	stars(p.x, p.y, p.z, 6, Color("#ffd166"))
 	big_moment(0.07, 0.0, 0.0)
 	Prog.add("bails")
-	p.st = "bail"; p.bail_t = 1.4; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
+	Ctl.rumble(0.6, 0.9, 0.35)
+	p.st = "bail"; p.bail_t = 1.05; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
 	shake = 0.3
 
 
@@ -1203,7 +1231,8 @@ func land(gn: LevelGeo.Ground) -> void:
 	p.m = m; p.s = sp; p.vz = 0; p.st = "ground"; p.vert_ramp = null; p.flip = null; p.grab = null; p.land_t = 0.12
 	p.queued = null; p.fakie_t = 0.0
 	p.hd = m + PI if d > PI / 2 else m
-	Audio.play("land", 0.7 if pump else 1.0)
+	Audio.play("land", 0.7 if pump else 1.0, _land_pitch() * randf_range(0.95, 1.05))
+	Ctl.rumble(clampf(impact / 600.0, 0.1, 0.6), clampf((impact - 200.0) / 600.0, 0.0, 0.7), 0.12)
 	dust(p.x, p.y, p.z, 7)
 	if p.man_buf != null and now - p.man_buf.t < Data.DF().manWin + 0.1:
 		start_manual(p.man_buf.nose)
@@ -1355,6 +1384,7 @@ func up_air(dt: float) -> void:
 			if r.t_at(nx, ny) > 0.985:
 				if r.dir == "W": nx = r.x + r.w * 0.015
 				elif r.dir == "E": nx = r.x + r.w * 0.985
+				elif r.dir == "S": ny = r.y + r.h * 0.985
 				else: ny = r.y + r.h * 0.015
 		else:
 			p.vert_ramp = null
@@ -1740,10 +1770,12 @@ func _world(dt: float) -> void:
 		MP.tick(dt, p)
 	var v := cur_vel()
 	var vs := vis()
-	var tx := p.x + v.x * 0.3 - vs.x / 2
-	var ty := p.y - p.z * 0.6 + v.y * 0.25 - vs.y / 2 + 14
-	cam.x += (tx - cam.x) * minf(1, dt * 5)
-	cam.y += (ty - cam.y) * minf(1, dt * 5)
+	# Kamera schaut bei Tempo weiter voraus (mehr Sicht auf Rails und Landungen), in der Luft Richtung Landepunkt
+	var la := clampf(v.length() / 260.0, 0.0, 1.0)
+	var tx := p.x + v.x * lerpf(0.3, 0.48, la) - vs.x / 2
+	var ty := p.y - p.z * (0.45 if p.st == "air" else 0.6) + v.y * lerpf(0.25, 0.4, la) - vs.y / 2 + 14
+	cam.x += (tx - cam.x) * minf(1, dt * 4.5)
+	cam.y += (ty - cam.y) * minf(1, dt * 4.5)
 	clamp_cam()
 	for q in parts:
 		q.vz -= q.g * dt

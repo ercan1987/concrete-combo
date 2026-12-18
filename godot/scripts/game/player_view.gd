@@ -101,7 +101,7 @@ func _draw() -> void:
 		while yy > y1:
 			draw_rect(Rect2(sx, yy, 1, 2), Color(1, 1, 1, 0.22))
 			yy -= 5
-	if p.st == "air" and hgt > 6:
+	if p.st == "air" and hgt > 6 and Save.d.get("land_hint", true):
 		_landing_marker(p, geo, ox, oy)
 	var sx2: float = round(p.x - ox)
 	var sy2: float = round(p.y - p.z - oy)
@@ -135,12 +135,24 @@ func _landing_marker(p, geo: LevelGeo, ox: float, oy: float) -> void:
 	var t := 0.0
 	var hit := false
 	var gz := 0.0
+	var snap: float = Data.DF().snap
 	for i in 150:
+		var pz := z
 		vz -= g * dt
 		z += vz * dt
 		x += p.vx * dt
 		y += p.vy * dt
 		t += dt
+		# Rail in Reichweite? Dann die Rail markieren statt des Landepunkts
+		if vz < 0 and i % 2 == 0:
+			for gr in geo.grinds_in(x - snap, y - snap, x + snap, y + snap):
+				if z <= gr.h + 12 and pz >= gr.h - 1:
+					var tt: float = (x - gr.x1) * gr.ux + (y - gr.y1) * gr.uy
+					if tt < -2 or tt > gr.len + 2:
+						continue
+					if absf((x - gr.x1) * gr.uy - (y - gr.y1) * gr.ux) < snap:
+						_rail_glow(gr, ox, oy)
+						return
 		var gq := geo.ground_at(x, y)
 		if gq.h >= CC.WALL:
 			return
@@ -172,3 +184,12 @@ func _landing_marker(p, geo: LevelGeo, ox: float, oy: float) -> void:
 		pts.append(Vector2(cx + cos(a) * rx, cy + sin(a) * ry))
 	draw_polyline(pts, col, 1.0)
 	draw_rect(Rect2(cx - 1, cy - 1, 2, 2), col)
+
+
+## Rail aufleuchten lassen, auf der man gleich landen würde (Grind-Taste drücken!)
+func _rail_glow(gr, ox: float, oy: float) -> void:
+	var pulse := 0.55 + 0.35 * sin(Time.get_ticks_msec() / 80.0)
+	var a := Vector2(round(gr.x1 - ox), round(gr.y1 - gr.h - oy))
+	var b := Vector2(round(gr.x2 - ox), round(gr.y2 - gr.h - oy))
+	draw_line(a, b, Color(1, 0.82, 0.4, 0.35 * pulse), 5.0)
+	draw_line(a, b, Color(1, 0.9, 0.55, pulse), 1.0)

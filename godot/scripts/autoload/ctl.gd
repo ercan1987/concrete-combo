@@ -13,10 +13,93 @@ var ana_on := false
 var ana_src := ""
 
 
+var last_dev := "key"   ## key / pad / touch – für passende Tasten-Symbole
+const REMAP := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind", "pause"]
+const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "↑", 12: "↓", 13: "←", 14: "→"}
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for a in ACTS:
 		held[a] = false
+	apply_keys()
+
+
+## Gespeicherte Belegung anwenden (ersetzt jeweils die erste Taste / den ersten Knopf einer Aktion)
+func apply_keys() -> void:
+	InputMap.load_from_project_settings()
+	var ks: Dictionary = Save.d.get("keys", {})
+	for a in ks:
+		if not InputMap.has_action(a):
+			continue
+		var e: Dictionary = ks[a]
+		if e.has("k"):
+			_replace(a, true, int(e.k))
+		if e.has("j"):
+			_replace(a, false, int(e.j))
+
+
+func _replace(a: String, key: bool, code: int) -> void:
+	for ev in InputMap.action_get_events(a):
+		if (key and ev is InputEventKey) or (not key and ev is InputEventJoypadButton):
+			InputMap.action_erase_event(a, ev)
+			break
+	if key:
+		var k := InputEventKey.new()
+		k.physical_keycode = code
+		InputMap.action_add_event(a, k)
+	else:
+		var j := InputEventJoypadButton.new()
+		j.button_index = code
+		InputMap.action_add_event(a, j)
+
+
+func bind(a: String, ev: InputEvent) -> void:
+	var ks: Dictionary = Save.d.get("keys", {})
+	var e: Dictionary = ks.get(a, {})
+	if ev is InputEventKey:
+		e.k = int(ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode)
+	elif ev is InputEventJoypadButton:
+		e.j = int(ev.button_index)
+	ks[a] = e
+	Save.d.keys = ks
+	Save.persist()
+	apply_keys()
+
+
+func reset_keys() -> void:
+	Save.d.keys = {}
+	Save.persist()
+	apply_keys()
+
+
+## Name der Taste bzw. des Knopfs für eine Aktion (pad = Gamepad-Symbol)
+func key_name(a: String, pad := false) -> String:
+	if not InputMap.has_action(a):
+		return "?"
+	for ev in InputMap.action_get_events(a):
+		if pad and ev is InputEventJoypadButton:
+			return PAD_NAMES.get(ev.button_index, "B%d" % ev.button_index)
+		if not pad and ev is InputEventKey:
+			var kc: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
+			var use_phys: bool = ev.physical_keycode != 0 and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
+			var s := OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(kc) if use_phys else kc)
+			return {"Space": "Leertaste", "Escape": "Esc", "Enter": "Enter"}.get(s, s) if Loc.lang == "de" else s
+	return "—"
+
+
+## Taste für die gerade benutzte Eingabe (Tastatur oder Gamepad)
+func hint(a: String) -> String:
+	return key_name(a, last_dev == "pad")
+
+
+func rumble(weak: float, strong: float, dur: float) -> void:
+	if not Save.d.get("vib", true):
+		return
+	if Input.get_connected_joypads().size() > 0:
+		Input.start_joy_vibration(0, weak, strong, dur)
+	elif last_dev == "touch" and strong >= 0.6:
+		Input.vibrate_handheld(int(dur * 1000))
 
 
 func press(a: String) -> void:
@@ -46,6 +129,7 @@ func _input(e: InputEvent) -> void:
 	if typing:
 		return
 	if e is InputEventKey or e is InputEventJoypadButton:
+		last_dev = "pad" if e is InputEventJoypadButton else "key"
 		Audio.kick()
 		for a in ACTS:
 			if e.is_action_pressed(a, false, true):
@@ -64,6 +148,7 @@ func _process(_d: float) -> void:
 		ana = v.limit_length(1.0)
 		ana_on = true
 		ana_src = "pad"
+		last_dev = "pad"
 		set_digital()
 	elif ana_src == "pad":
 		ana_on = false

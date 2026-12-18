@@ -23,6 +23,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	process_priority = -200   ## Eingaben vor der Spielphysik verteilen
+	apply_window.call_deferred()
 	var cs := Node.new()
 	cs.name = "CamStep"
 	cs.set_script(load("res://scripts/game/cam_step.gd"))
@@ -60,6 +61,14 @@ func _ready() -> void:
 		var ct := Node.new()
 		ct.set_script(load("res://scripts/dev/ctltest.gd"))
 		add_child(ct)
+	if "--loctest" in OS.get_cmdline_user_args():
+		var lt := Node.new()
+		lt.set_script(load("res://scripts/dev/loctest.gd"))
+		add_child(lt)
+	if "--uitest" in OS.get_cmdline_user_args():
+		var u := Node.new()
+		u.set_script(load("res://scripts/dev/uitest.gd"))
+		add_child(u)
 	if "--perftest" in OS.get_cmdline_user_args():
 		var pt := Node.new()
 		pt.set_script(load("res://scripts/dev/perftest.gd"))
@@ -171,6 +180,32 @@ func start_level(i: int, m: String, opts := {}) -> void:
 
 func restart() -> void:
 	start_level(level_idx, game.mode, last_opts)
+
+
+const WINDOWS := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(0, 0)]
+
+
+func window_label() -> String:
+	var w: Vector2i = WINDOWS[int(Save.d.get("window", 0)) % WINDOWS.size()]
+	return "Vollbild" if w.x == 0 else "%d × %d" % [w.x, w.y]
+
+
+func cycle_window() -> void:
+	Save.d.window = (int(Save.d.get("window", 0)) + 1) % WINDOWS.size()
+	apply_window()
+
+
+func apply_window() -> void:
+	if OS.has_feature("web") or OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+		return
+	var w: Vector2i = WINDOWS[int(Save.d.get("window", 0)) % WINDOWS.size()]
+	if w.x == 0:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(w)
+		var sc := DisplayServer.screen_get_size()
+		DisplayServer.window_set_position((sc - w) / 2)
 
 
 func go(s: String) -> void:

@@ -7,7 +7,8 @@ extends SkatePiece
 @export var size := Vector2i(44, 200):
 	set(v): size = v.max(Vector2i(4, 4)); _changed()
 ## N = steigt nach oben (Norden) an, W = steigt nach links an, E = steigt nach rechts an
-@export_enum("N", "W", "E") var dir := "W":
+## S = steigt nach unten (zur Kamera) an – man sieht dann vor allem die Rückwand
+@export_enum("N", "W", "E", "S") var dir := "W":
 	set(v): dir = v; _changed()
 @export_range(2, 120) var height := 40:
 	set(v): height = v; _changed()
@@ -62,7 +63,7 @@ func rh(t: float) -> float:
 
 
 func rslope(t: float) -> float:
-	var depth := size.y if dir == "N" else size.x
+	var depth := size.y if (dir == "N" or dir == "S") else size.x
 	return (2.0 * height * t if curve() == "qp" else float(height)) / depth
 
 
@@ -102,6 +103,30 @@ func paint(t: Dictionary) -> Image:
 		else:
 			F.call(CC.rgb(lite), 0, -height - 1, w, 1)
 		F.call(CC.rgb(CC.mixc(side, [0, 0, 0], 0.2)), 0, h - 1, w, 1)
+		return img
+	if dir == "S":
+		# Fahrfläche (von Norden nach Süden ansteigend), danach die Rückwand nach unten
+		for wy in h:
+			var ta := float(wy) / h
+			var tb := float(wy + 1) / h
+			var y1 := wy - rh(ta)
+			var y2 := wy + 1 - rh(tb)
+			var yt := minf(y1, y2)
+			var yb := maxf(y1, y2)
+			var kk := clampf(rslope((ta + tb) / 2) / 2, 0, 1)
+			var col := CC.mixc(base, dark, kk * 0.55)
+			if stairs and (wy / 6) % 2: col = CC.mixc(base, dark, 0.35)
+			elif wood and wy % 6 == 0: col = CC.mixc(base, dark, 0.6)
+			F.call(CC.rgb(col), 0, int(floor(yt)), w, int(ceil(yb - yt)) + 1)
+		var wall_top := h - height
+		F.call(CC.rgb(side), 0, wall_top, w, height)
+		for yy in range(wall_top + 4, h, 6):
+			F.call(CC.rgb(CC.mixc(side, lite, 0.22)), 0, yy, w, 1)
+		if is_vert():
+			F.call(Color("#4a5068"), 0, wall_top - 2, w, 4); F.call(Color("#c9d0de"), 0, wall_top - 2, w, 2); F.call(Color("#f4f7fc"), 0, wall_top - 2, w, 1)
+		else:
+			F.call(CC.rgb(lite), 0, wall_top, w, 1)
+		F.call(Color(0, 0, 0, 0.25), 0, h - 1, w, 1)
 		return img
 	var W2 := dir == "W"
 	for wx in w:

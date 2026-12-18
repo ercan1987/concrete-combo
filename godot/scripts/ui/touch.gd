@@ -143,6 +143,7 @@ func _upd_joy() -> void:
 	Ctl.ana = Vector2(dx / R, dy / R)
 	Ctl.ana_on = true
 	Ctl.ana_src = "touch"
+	Ctl.last_dev = "touch"
 	Ctl.set_digital()
 
 
@@ -164,7 +165,7 @@ func _draw() -> void:
 		var tb := Vector2(chat_btn.x, chat_btn.y + 44)
 		draw_circle(tb, chat_btn.r, Color(0.49, 0.95, 1, 0.75))
 		var f2 := Art.font_bold
-		draw_string(f2, tb + Vector2(-13, 4), "REDEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#1d1430"))
+		draw_string(f2, tb + Vector2(-13, 4), Loc.T("REDEN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#1d1430"))
 	# Chat
 	if MP.active():
 		var cb := Vector2(chat_btn.x, chat_btn.y)

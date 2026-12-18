@@ -77,7 +77,7 @@ func ask_name() -> void:
 	var cur: String = Save.d.get("name", "")
 	var n := ""
 	if OS.has_feature("web"):
-		var v = JavaScriptBridge.eval("prompt('Dein Name für die Bestenliste (2–14 Zeichen):', %s) || ''" % JSON.stringify(cur if cur != "" else "Skater"))
+		var v = JavaScriptBridge.eval("prompt(%s, %s) || ''" % [JSON.stringify(Loc.T("Dein Name für die Bestenliste (2–14 Zeichen):")), JSON.stringify(cur if cur != "" else "Skater")])
 		n = str(v).strip_edges()
 	else:
 		n = cur if cur != "" else "Skater%d" % (randi() % 9000 + 1000)

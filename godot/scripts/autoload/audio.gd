@@ -1,7 +1,7 @@
 extends Node
 ## Musik (Jukebox mit 10 Tracks, 3 s Pause zwischen den Songs) und Soundeffekte.
 
-const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5", "chime", "jet"]
+const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5", "chime", "jet", "cheer"]
 
 var music: AudioStreamPlayer
 var roll: AudioStreamPlayer
@@ -17,8 +17,14 @@ var _grind_target := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for bn in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bn) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bn)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 	music = AudioStreamPlayer.new()
 	music.volume_db = 2.0
+	music.bus = "Music"
 	add_child(music)
 	music.finished.connect(_on_finished)
 	for n in SFX_NAMES:
@@ -27,11 +33,29 @@ func _ready() -> void:
 			_sfx[n] = load(p)
 	for i in 10:
 		var a := AudioStreamPlayer.new()
+		a.bus = "SFX"
 		add_child(a)
 		_pool.append(a)
 	roll = _loop("res://assets/sfx/roll_loop.wav")
 	grind = _loop("res://assets/sfx/grind_loop.wav")
+	roll.bus = "SFX"
+	grind.bus = "SFX"
 	idx = int(Save.d.track)
+	apply_volumes()
+
+
+## Lautstärke-Regler (0–10) auf die Busse anwenden
+func apply_volumes() -> void:
+	var vm := float(Save.d.get("vol_music", 8)) / 10.0
+	var vs := float(Save.d.get("vol_sfx", 8)) / 10.0
+	var bm := AudioServer.get_bus_index("Music")
+	var bs := AudioServer.get_bus_index("SFX")
+	if bm >= 0:
+		AudioServer.set_bus_volume_db(bm, linear_to_db(maxf(0.0001, vm)))
+		AudioServer.set_bus_mute(bm, vm <= 0.0)
+	if bs >= 0:
+		AudioServer.set_bus_volume_db(bs, linear_to_db(maxf(0.0001, vs)))
+		AudioServer.set_bus_mute(bs, vs <= 0.0)
 
 
 func _loop(path: String) -> AudioStreamPlayer:
@@ -120,17 +144,23 @@ func set_roll(v: float) -> void:
 	roll.pitch_scale = 0.7 + v * 0.7
 
 
+## Grind-Geräusch nach Material: Metall hell, Holz dumpf, Beton dazwischen
+func grind_material(m: String) -> void:
+	grind.pitch_scale = {"metal": 1.25, "wood": 0.78, "concrete": 0.95}.get(m, 1.0) * randf_range(0.97, 1.03)
+
+
 func set_grind(on: bool) -> void:
 	_grind_target = 1.4 if (on and Save.d.sfx) else 0.0
 
 
-func play(n: String, vol: float = 1.0) -> void:
+func play(n: String, vol: float = 1.0, pitch: float = 1.0) -> void:
 	if not Save.d.sfx or not _sfx.has(n):
 		return
 	for a in _pool:
 		if not a.playing:
 			a.stream = _sfx[n]
 			a.volume_db = linear_to_db(maxf(0.001, vol))
+			a.pitch_scale = pitch
 			a.play()
 			return
 	_pool[0].stream = _sfx[n]
