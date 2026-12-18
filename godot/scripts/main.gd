@@ -416,6 +416,8 @@ func _dbg(cmd: String) -> void:
 		var a := cmd.substr(3).split(",")
 		dbg_ov = float(a[0])
 		dbg_ov_pos = Vector2(float(a[1]), float(a[2])) if a.size() > 2 else Vector2(0, -CC.TOP)
+	elif cmd.begins_with("char:"):
+		Save.d.char = int(cmd.substr(5))
 	elif cmd == "bail":
 		game.bail()
 	elif cmd.begins_with("hp:"):

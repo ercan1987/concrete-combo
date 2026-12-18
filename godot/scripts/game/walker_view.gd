@@ -18,6 +18,7 @@ func _process(dt: float) -> void:
 		return
 	if not _ready_rig:
 		canvas.rig.setup(int(w.ci), int(w.skin), 0)
+		canvas.rig.generic(int(w.get("seed", hash(str(w.get("id", randi()))))))
 		canvas.rig.show_board = false
 		_ready_rig = true
 	position = Vector2(w.x, w.y).round()

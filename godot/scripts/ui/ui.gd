@@ -288,10 +288,39 @@ func img(tex: Texture2D, x: float, y: float, w: float, h: float, region := Rect2
 		draw_texture_rect_region(tex, Rect2((x + ox) * s, y * s, w * s, h * s), region, mod)
 
 
-func portrait_draw(ci: int, skin: int, x: float, y: float, h: float) -> void:
-	var p := Art.portrait(ci, skin)
-	var sc := h / p.get_height()
-	img(p, x, y, round(p.get_width() * sc), round(h))
+## Figur als lebendige Rig-Darstellung (gleiche Grafik wie im Spiel), dreht sich langsam.
+## x/y = linke obere Ecke wie früher beim Porträt, h = Höhe.
+func portrait_draw(ci: int, skin: int, x: float, y: float, h: float, key := "") -> void:
+	var cx := x + h * 0.243
+	rig_idle(key if key != "" else "p%d_%d_%d" % [ci, int(x), int(y)], ci, skin, cx, y, h)
+
+
+const CHAR_COL := {"kai": "#4f8cff", "mila": "#ff6b9a", "theo": "#3ddc97", "yuki": "#b48cff", "bruno": "#ffa24c"}
+
+
+func rig_idle(key: String, ci: int, skin: int, cx: float, y: float, h: float) -> void:
+	if not _prev.has(key):
+		var cv := RigCanvas.new()
+		add_child(cv)
+		_prev[key] = {"cv": cv, "setup": "", "ph": randf() * 6.0}
+	var e: Dictionary = _prev[key]
+	var cv: RigCanvas = e.cv
+	var sk := "%d|%d|%d" % [ci, skin, int(Save.d.board)]
+	if e.setup != sk:
+		cv.rig.setup(ci, skin, int(Save.d.board))
+		e.setup = sk
+	var tt: float = t + float(e.ph)
+	var st := {"st": "idle", "hd": 1.0 + sin(tt * 0.55) * 0.5, "speed": 0.0, "crouch": 0.0}
+	var dt := get_process_delta_time()
+	cv.rig.update(dt, st)
+	cv.rig.update_hair(dt, Vector3.ZERO)
+	cv.redraw()
+	var tex := cv.get_texture()
+	var rw := 44.0
+	var rh := 74.0
+	var sc := h / rh
+	var src := Rect2(RigCanvas.ORIGIN - Vector2(rw / 2, rh - 12), Vector2(rw, rh))
+	draw_texture_rect_region(tex, Rect2((cx + ox - rw / 2 * sc) * s, y * s, rw * sc * s, h * s), src)
 
 
 func frame_draw(ci: int, skin: int, fr: int, x: float, y: float, sc: float, left: bool) -> void:
@@ -1755,12 +1784,22 @@ func draw_chars() -> void:
 		var ch: Dictionary = Data.CHARS[i]
 		var cx := 16 + i * 90
 		var on := csel == i
-		R(cx, 34, 84, 100, Color("#ffd166") if on else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.92))
+		var cc := Color(CHAR_COL.get(ch.id, "#ffd166"))
+		# Karte: dunkler Grund mit Charakterfarbe, ausgewählt hell umrandet
+		RR(cx + 1, 36, 84, 100, Color(0, 0, 0, 0.35), 3)
+		grad(cx, 34, 84, 100, cc.darkened(0.55), Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.95))
+		R(cx, 34, 84, 3, cc)
+		for k2 in 3:
+			R(cx + 6 + k2 * 26, 44 + k2 * 9, 2, 60, Color(cc.r, cc.g, cc.b, 0.08))
 		if on:
-			rig_preview("chars", i, int(Save.char_save(ch.id).skin), cx + 42, 104, 1.0, 0.0)
+			R(cx - 1, 33, 86, 1, Color("#ffd166")); R(cx - 1, 134, 86, 1, Color("#ffd166"))
+			R(cx - 1, 33, 1, 102, Color("#ffd166")); R(cx + 84, 33, 1, 102, Color("#ffd166"))
+			rig_preview("chars", i, int(Save.char_save(ch.id).skin), cx + 42, 108, 1.0, 0.0)
 		else:
-			portrait_draw(i, int(Save.char_save(ch.id).skin), cx + 20, 38, 78)
-		ut(ch.name.split(" ")[0], cx + 42, 118, 9, INK if on else Color.WHITE, "center", 700, on)
+			rig_idle("card%d" % i, i, int(Save.char_save(ch.id).skin), cx + 42, 42, 78)
+		R(cx, 114, 84, 20, Color(0, 0, 0, 0.45))
+		ut(ch.name.split(" ")[0], cx + 42, 116, 9, Color("#ffd166") if on else Color.WHITE, "center", 700)
+		ut(ch.tag, cx + 42, 126, 6, cc.lightened(0.3), "center", 600)
 		rects.append({"id": i, "x": cx, "y": 34, "w": 84, "h": 100})
 	var ch2: Dictionary = Data.CHARS[csel]
 	var cs := Save.char_save(ch2.id)

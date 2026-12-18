@@ -50,8 +50,37 @@ const BASE := {
 	"pants": [78, 66, 88], "pants_l": [114, 100, 126], "pants_d": [48, 36, 52],
 	"acc": [214, 54, 64], "acc_d": [158, 34, 48],
 }
-const HAIR := {"kai": "spiky", "mila": "long", "theo": "short", "yuki": "bob", "bruno": "cap"}
-const SCALE := {"kai": 1.0, "mila": 0.98, "theo": 1.02, "yuki": 0.95, "bruno": 1.07}
+const HAIR := {"kai": "spiky", "mila": "pony", "theo": "locs", "yuki": "bob", "bruno": "cap"}
+const SCALE := {"kai": 1.0, "mila": 1.02, "theo": 1.04, "yuki": 0.93, "bruno": 1.06}
+
+## Charakter-Design: Statur, Kleidung, Schuhe, Extras – macht jede Figur unverwechselbar.
+## sh/hip/torso/head/arm/leg = Maße (1.0 = normal)
+## top: hoodie · crop · flannel · track · vest · jacket   sleeve: long · rolled · none
+## pants: baggy · skinny · shorts · track · cargo · regular   shoe: high · chunky · low
+const DESIGN := {
+	"kai": {"stance": 0.0, "armw": 1.0, "sh": 1.0, "hip": 1.0, "torso": 1.0, "head": 1.0, "arm": 1.0, "leg": 1.08,
+		"top": "hoodie", "sleeve": "long", "pants": "baggy", "shoe": "high",
+		"extras": ["headphones"], "iris": [60, 110, 230]},
+	"mila": {"stance": -0.04, "armw": 1.1, "sh": 0.9, "hip": 0.94, "torso": 1.04, "head": 0.96, "arm": 0.86, "leg": 0.86,
+		"top": "crop", "sleeve": "long", "pants": "skinny", "shoe": "chunky",
+		"extras": ["kneepads", "earrings"], "iris": [60, 170, 120]},
+	"theo": {"stance": 0.06, "armw": 0.9, "sh": 1.0, "hip": 0.94, "torso": 1.06, "head": 1.0, "arm": 0.95, "leg": 0.94,
+		"top": "flannel", "sleeve": "rolled", "pants": "shorts", "shoe": "low",
+		"extras": ["headband", "backpack", "socks"], "iris": [96, 62, 38]},
+	"yuki": {"stance": 0.14, "armw": 0.8, "sh": 0.86, "hip": 0.9, "torso": 0.94, "head": 1.04, "arm": 0.86, "leg": 0.9,
+		"top": "track", "sleeve": "long", "pants": "track", "shoe": "low",
+		"extras": ["goggles", "gloves"], "iris": [52, 46, 70]},
+	"bruno": {"stance": -0.06, "armw": 1.25, "sh": 1.26, "hip": 1.12, "torso": 1.0, "head": 1.02, "arm": 1.32, "leg": 1.16,
+		"top": "vest", "sleeve": "none", "pants": "cargo", "shoe": "chunky",
+		"extras": ["beard", "chain", "wristbands"], "iris": [110, 72, 40]},
+}
+const GENERIC := {"stance": 0.0, "armw": 1.0, "sh": 1.0, "hip": 1.0, "torso": 1.0, "head": 1.0, "arm": 1.0, "leg": 1.0,
+	"top": "jacket", "sleeve": "long", "pants": "regular", "shoe": "low", "extras": [], "iris": [60, 80, 160]}
+var D: Dictionary = GENERIC
+
+
+func has_x(x: String) -> bool:
+	return (D.extras as Array).has(x)
 
 
 func setup(char_idx: int, skin: int, board_idx: int) -> void:
@@ -60,6 +89,7 @@ func setup(char_idx: int, skin: int, board_idx: int) -> void:
 	var sk: Dictionary = ch.skins[skin] if skin < ch.skins.size() else ch.skins[0]
 	hair_style = HAIR.get(ch.id, "spiky")
 	k = SCALE.get(ch.id, 1.0)
+	D = DESIGN.get(ch.id, GENERIC)
 	C = {}
 	for key in BASE:
 		var cat: String = key.split("_")[0]
@@ -70,6 +100,13 @@ func setup(char_idx: int, skin: int, board_idx: int) -> void:
 			var sat := 0.0 if float(tp[1]) == 0.0 else minf(1.0, tp[1] * (1.0 if cat == "skin" else maxf(0.5, hsv.y / 0.6)))
 			c = CC.hsv2rgb(fmod(tp[0], 360.0), sat, minf(1.0, hsv.z * tp[2]))
 		C[key] = CC.rgb(c)
+	# eigene Farbpalette des Outfits (kräftige, gestaltete Farben)
+	if sk.has("p"):
+		for cat in sk.p:
+			var col := CC.rgb(sk.p[cat])
+			C[cat] = col
+			if C.has(cat + "_l"): C[cat + "_l"] = col.lightened(0.25)
+			if C.has(cat + "_d"): C[cat + "_d"] = col.darkened(0.3 if cat != "skin" else 0.14)
 	var bd: Dictionary = Data.BOARDS[board_idx] if board_idx < Data.BOARDS.size() else Data.BOARDS[0]
 	bcol = CC.rgb(CC.hsv2rgb(bd.h, bd.s, minf(1.0, 0.75 * bd.vm)))
 	bcol_d = CC.rgb(CC.hsv2rgb(bd.h, bd.s, minf(1.0, 0.45 * bd.vm)))
@@ -77,8 +114,28 @@ func setup(char_idx: int, skin: int, board_idx: int) -> void:
 	pony_v = []
 
 
+## Passanten: schlichtes, zufällig variiertes Design (damit sie nicht wie die Profis aussehen)
+func generic(seed_v: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v
+	D = GENERIC.duplicate()
+	D.top = ["jacket", "hoodie", "jacket", "track"][r.randi() % 4]
+	D.pants = ["regular", "regular", "shorts", "baggy"][r.randi() % 4]
+	D.sh = r.randf_range(0.9, 1.12)
+	D.arm = D.sh
+	hair_style = ["short", "bob", "long", "cap", "short"][r.randi() % 5]
+	pony = []
+	pony_v = []
+
+
 ## Eigenes Aussehen für Figuren (NPCs): Farben [r,g,b] pro Teil + Frisur + Größe
 func set_look(lk: Dictionary) -> void:
+	D = GENERIC.duplicate()
+	for key in ["top", "sleeve", "pants", "shoe"]:
+		if lk.get(key + "_t", null) is String:
+			D[key] = lk[key + "_t"]
+	if lk.has("extras"):
+		D.extras = lk.extras
 	for cat in ["hair", "skin", "shirt", "jacket", "pants", "acc"]:
 		if lk.has(cat):
 			var c := CC.rgb(lk[cat])
@@ -156,7 +213,7 @@ func update(dt: float, st: Dictionary) -> void:
 
 	match state:
 		"idle", "ground":
-			crouch = 0.2 + 0.55 * float(st.get("crouch", 0.0))
+			crouch = 0.2 + float(D.get("stance", 0.0)) + 0.55 * float(st.get("crouch", 0.0))
 			if st.get("land_t", 0.0) > 0:
 				crouch += 0.6 * st.land_t / 0.12
 			crouch += sin(t * 2.2) * 0.02
@@ -378,13 +435,13 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 	var up := Vector3(lean_f, lean_b * 0.8, 1).normalized()
 	up = up.rotated(Vector3(0, 0, 1), body_yaw) if body_yaw != 0 else up
 	var hip_lat := by * Vector3(cos(torso_yaw * 0.4), sin(torso_yaw * 0.4), 0)
-	var chest := hc + up * (9.6 * k)
+	var chest := hc + up * (9.6 * k * float(D.torso))
 	var neck := chest + up * (1.4 * k)
 	var head := neck + up * (7.2 * k) + Vector3(0, 0, sin(t * 2.2) * 0.3)
-	var sh_f := chest + lat * (4.8 * k)
-	var sh_b := chest - lat * (4.8 * k)
-	var hp_f := hc + hip_lat * (2.8 * k)
-	var hp_b := hc - hip_lat * (2.8 * k)
+	var sh_f := chest + lat * (4.8 * k * float(D.sh))
+	var sh_b := chest - lat * (4.8 * k * float(D.sh))
+	var hp_f := hc + hip_lat * (2.8 * k * float(D.hip))
+	var hp_b := hc - hip_lat * (2.8 * k * float(D.hip))
 	# Füße
 	var ff0 := bpt(Vector3(6 * k + spread, 0.6, 0)) + Vector3(0, 0, feet_lift)
 	var bf0 := bpt(Vector3(-6.5 * k - spread, 0.6, 0)) + Vector3(0, 0, feet_lift)
@@ -406,8 +463,9 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 			hf = sh_f + lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 11.5 * k)
 			hb = sh_b - lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 11.5 * k)
 		"ride":
-			hf = sh_f + lat * (5.5 + sw) + fwd * 1.5 - Vector3(0, 0, 8 * k)
-			hb = sh_b - lat * (4.5 - sw) + fwd * 2.0 - Vector3(0, 0, 9 * k)
+			var aw2 := float(D.get("armw", 1.0))
+			hf = sh_f + lat * (5.5 + sw) * aw2 + fwd * 1.5 - Vector3(0, 0, 8 * k)
+			hb = sh_b - lat * (4.5 - sw) * aw2 + fwd * 2.0 - Vector3(0, 0, 9 * k)
 			if push_amt > 0.1:
 				# Arme pendeln gegen den Schritt
 				var a := sin(push_ph * TAU) * 4.5 * push_amt
@@ -487,7 +545,9 @@ func update_hair(dt: float, world_origin: Vector3) -> void:
 		return
 	var lk: Vector3 = J.look
 	var anchor := world_origin + world(J.head - lk * 5.0 * k + Vector3(0, 0, 2.5 * k))
-	var n := 4 if hair_style == "spiky" else (5 if hair_style == "long" else 0)
+	if hair_style == "pony":
+		anchor = world_origin + world(J.head - lk * 5.5 * k + Vector3(0, 0, 6.0 * k))
+	var n := 4 if hair_style == "spiky" else (5 if hair_style == "long" else (6 if hair_style == "pony" else 0))
 	if n == 0:
 		return
 	if pony.size() != n:
@@ -528,29 +588,73 @@ func draw(cv: CanvasItem, o: Vector2, world_origin: Vector3, alpha := 1.0, aura 
 	if show_board:
 		_board_prims(o)
 	# Beine
+	var pants: String = D.pants
+	var lw := 6.0 * k * float(D.leg)
+	if pants == "baggy": lw *= 1.22
+	elif pants == "skinny": lw *= 0.86
+	elif pants == "cargo": lw *= 1.12
 	for side in ["b", "f"]:
 		var hp: Vector3 = W.call("hp_" + side)
 		var kn: Vector3 = W.call("kn_" + side)
 		var ft: Vector3 = W.call(side + "f")
-		prims.append({"k": "seg", "a": hp, "b": kn, "w": 6.4 * k, "c": C.pants, "l": C.pants_l, "d": (hp.y + kn.y) / 2})
-		prims.append({"k": "seg", "a": kn, "b": ft + Vector3(0, 0, 2.2), "w": 6.0 * k, "c": C.pants, "l": C.pants_l, "cuff": true, "d": (kn.y + ft.y) / 2})
+		var dthigh := (hp.y + kn.y) / 2
+		var dshin := (kn.y + ft.y) / 2
+		var ank := ft + Vector3(0, 0, 2.2)
+		if pants == "shorts":
+			# Shorts bis übers Knie, darunter Haut und hohe Socken
+			var kn2 := hp.lerp(kn, 1.08)
+			prims.append({"k": "seg", "a": hp, "b": kn2, "w": lw * 1.18, "c": C.pants, "l": C.pants_l, "d": dthigh, "pocket": true})
+			prims.append({"k": "seg", "a": kn, "b": ank, "w": lw * 0.62, "c": C.skin, "l": C.skin, "d": dshin - 0.01})
+			prims.append({"k": "seg", "a": kn.lerp(ank, 0.5), "b": ank, "w": lw * 0.7, "c": C.shirt, "l": C.shirt, "socks": true, "d": dshin})
+		else:
+			var th := {"k": "seg", "a": hp, "b": kn, "w": lw * 1.06, "c": C.pants, "l": C.pants_l, "d": dthigh}
+			var sh := {"k": "seg", "a": kn, "b": ank, "w": lw, "c": C.pants, "l": C.pants_l, "cuff": pants in ["baggy", "regular", "cargo"], "d": dshin}
+			if pants == "track":
+				th.stripe = true; sh.stripe = true
+			if pants == "cargo":
+				th.pocket = true
+			if pants == "skinny":
+				th.rips = true
+			prims.append(th)
+			prims.append(sh)
+		if has_x("kneepads"):
+			prims.append({"k": "pad", "a": kn, "d": kn.y + 0.3})
 		var sdir: Vector3 = wdir(J.fwd)
 		if side == "b" and push_state != 0:
 			sdir = world(Vector3(1, 0.25, 0)).normalized()   # Schubfuß zeigt in Fahrtrichtung
 		var heel := ft - sdir * 1.2 * k
 		var toe := ft + sdir * 2.8 * k
-		prims.append({"k": "shoe", "a": heel, "b": toe, "d": ft.y + 0.4})
-	# Torso
+		prims.append({"k": "shoe", "a": heel, "b": toe, "top": ank, "d": ft.y + 0.4})
+	# Rucksack (hinter dem Rücken)
 	var hc: Vector3 = W.call("hc")
 	var ch: Vector3 = W.call("chest")
-	prims.append({"k": "torso", "hc": hc, "ch": ch, "lat": wdir(J.lat), "fw": fw, "d": (hc.y + ch.y) / 2})
+	if has_x("backpack"):
+		prims.append({"k": "pack", "c": ch.lerp(hc, 0.4) - fw * 3.6 * k, "lat": wdir(J.lat), "fw": fw, "d": (hc.y + ch.y) / 2 - fw.y * 3.0})
+	# Torso
+	prims.append({"k": "torso", "hc": hc, "ch": ch, "lat": wdir(J.lat), "fw": fw, "neck": W.call("neck"), "d": (hc.y + ch.y) / 2})
 	# Arme
+	var sleeve: String = D.sleeve
+	var aw := 4.0 * k * float(D.arm)
 	for side in ["b", "f"]:
-		var sh: Vector3 = W.call("sh_" + side)
+		var sh2: Vector3 = W.call("sh_" + side)
 		var el: Vector3 = W.call("el_" + side)
 		var hd: Vector3 = W.call("h" + side)
-		prims.append({"k": "seg", "a": sh, "b": el, "w": 4.0 * k, "c": C.jacket, "l": C.jacket_l, "stripe": true, "d": (sh.y + el.y) / 2 + 0.2})
-		prims.append({"k": "seg", "a": el, "b": hd, "w": 3.4 * k, "c": C.jacket, "l": C.jacket_l, "d": (el.y + hd.y) / 2 + 0.2})
+		var up_c: Color = C.skin if sleeve == "none" else C.jacket
+		var up_l: Color = C.skin.lightened(0.15) if sleeve == "none" else C.jacket_l
+		var lo_c: Color = C.jacket if sleeve == "long" else C.skin
+		var lo_l: Color = C.jacket_l if sleeve == "long" else C.skin.lightened(0.15)
+		var upper := {"k": "seg", "a": sh2, "b": el, "w": aw, "c": up_c, "l": up_l, "d": (sh2.y + el.y) / 2 + 0.2}
+		var lower := {"k": "seg", "a": el, "b": hd, "w": aw * 0.86, "c": lo_c, "l": lo_l, "d": (el.y + hd.y) / 2 + 0.2}
+		if D.top == "track":
+			upper.stripe2 = true; lower.stripe2 = true
+		elif D.top in ["hoodie", "jacket"]:
+			upper.stripe = true
+		if sleeve == "rolled":
+			lower.roll = true
+		if sleeve == "none":
+			upper.shade = true
+		prims.append(upper)
+		prims.append(lower)
 		prims.append({"k": "hand", "a": hd, "dir": (hd - el).normalized(), "d": hd.y + 0.25})
 	# Kopf
 	var hdp: Vector3 = W.call("head")
@@ -634,6 +738,29 @@ func _draw_prim(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: fl
 					cv.draw_line((a + off + dv * 0.15).round(), (b + off - dv * 0.2).round(), pr.l, 1.0, false)
 					if pr.get("stripe", false):
 						cv.draw_line((a - off * 0.2).round(), (b - off * 0.2).round(), Color(1, 1, 1, 0.85), 1.0, false)
+					if pr.get("stripe2", false):
+						cv.draw_line((a - off * 0.1).round(), (b - off * 0.1).round(), Color(1, 1, 1, 0.9), 1.0, false)
+						cv.draw_line((a - off * 0.6).round(), (b - off * 0.6).round(), C.acc, 1.0, false)
+					if pr.get("shade", false):
+						# Muskeln: Schatten auf der Unterseite
+						cv.draw_line((a - off * 0.7).round(), (b - off * 0.7).round(), C.skin_d, 1.0, false)
+					if pr.get("pocket", false):
+						var pm := a.lerp(b, 0.55) - off * 0.2
+						cv.draw_rect(Rect2((pm - Vector2(1.5, 1.5)).round(), Vector2(3, 3)), pr.c.darkened(0.25))
+						cv.draw_rect(Rect2((pm - Vector2(1.5, 1.5)).round(), Vector2(3, 1)), pr.l)
+					if pr.get("rips", false):
+						var rp := a.lerp(b, 0.5)
+						cv.draw_rect(Rect2(rp.round(), Vector2(2, 1)), C.skin)
+						cv.draw_rect(Rect2((rp + Vector2(-1, 2)).round(), Vector2(1, 1)), C.skin)
+					if pr.get("roll", false):
+						# hochgekrempelter Ärmel am Ellbogen
+						var nn := Vector2(-dv.normalized().y, dv.normalized().x) * (float(pr.w) / 2.0 + 0.6)
+						cv.draw_line((a + dv.normalized() * 1.0 + nn).round(), (a + dv.normalized() * 1.0 - nn).round(), C.jacket, 2.0, false)
+					if pr.get("socks", false):
+						var nn2 := Vector2(-dv.normalized().y, dv.normalized().x) * (float(pr.w) / 2.0)
+						var s0 := a.lerp(b, 0.3)
+						cv.draw_line((s0 + nn2).round(), (s0 - nn2).round(), C.acc, 1.0, false)
+						cv.draw_line((s0 + dv * 0.15 + nn2).round(), (s0 + dv * 0.15 - nn2).round(), C.acc, 1.0, false)
 					if pr.get("cuff", false):
 						# umgekrempelter Hosensaum
 						var cdir := dv.normalized()
@@ -642,22 +769,50 @@ func _draw_prim(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: fl
 		"shoe":
 			var a2 := _p(o, pr.a)
 			var b2 := _p(o, pr.b)
+			var shoe: String = D.shoe
+			var sw := 4.6 * k * (1.15 if shoe == "chunky" else 1.0)
+			if shoe == "high" and pr.has("top"):
+				var tp := _p(o, pr.top)
+				if outline: _seg(cv, a2, tp, 4.8 * k + grow * 2, out)
+				else:
+					_seg(cv, a2, tp, 4.8 * k, C.acc)
+					cv.draw_line(tp + Vector2(-2, 0), tp + Vector2(2, 0), Color("#f2eee8"), 1.0, false)
 			if outline:
-				_seg(cv, a2, b2, 4.6 * k + grow * 2, out)
+				_seg(cv, a2, b2, sw + grow * 2, out)
 			else:
-				_seg(cv, a2, b2, 4.6 * k, C.acc)
-				_seg(cv, a2 + Vector2(0, 1.2), b2 + Vector2(0, 1.2), 2.2, Color("#f2eee8"))
+				_seg(cv, a2, b2, sw, C.acc)
+				var sole := 1.2 if shoe != "chunky" else 1.8
+				_seg(cv, a2 + Vector2(0, sole), b2 + Vector2(0, sole), 2.2 if shoe != "chunky" else 3.0, Color("#f2eee8"))
 				cv.draw_circle(b2 + Vector2(0, -0.2), 1.4 * k, C.acc_d, true, -1, false)
 				cv.draw_line(a2 + Vector2(0, -1.4), a2.lerp(b2, 0.6) + Vector2(0, -1.4), Color(1, 1, 1, 0.55), 1.0, false)
+				if shoe == "low":
+					cv.draw_line(a2.lerp(b2, 0.3) + Vector2(0, -0.6), a2.lerp(b2, 0.7) + Vector2(0, -0.6), C.acc_d, 1.0, false)
+		"pad":
+			var pp := _p(o, pr.a)
+			if outline:
+				cv.draw_circle(pp, 3.4 * k + grow, out, true, -1, false)
+			else:
+				cv.draw_circle(pp, 3.4 * k, Color("#2b2838"), true, -1, false)
+				cv.draw_circle(pp + Vector2(-0.8, -0.8), 1.8 * k, Color("#4a4660"), true, -1, false)
+				cv.draw_line(pp + Vector2(-2.5, 1.5), pp + Vector2(2.5, 1.5), C.acc, 1.0, false)
+		"pack":
+			_pack(cv, o, pr, out, grow)
 		"hand":
 			var a3 := _p(o, pr.a)
 			if outline:
 				cv.draw_circle(a3, 2.2 * k + grow, out, true, -1, false)
 			else:
-				cv.draw_circle(a3, 2.2 * k, C.skin, true, -1, false)
-				cv.draw_circle(a3 + Vector2(0.6, 0.6), 1.2 * k, C.skin_d, true, -1, false)
+				var hand_c: Color = Color("#2b2838") if has_x("gloves") else C.skin
+				cv.draw_circle(a3, 2.2 * k, hand_c, true, -1, false)
+				cv.draw_circle(a3 + Vector2(0.6, 0.6), 1.2 * k, hand_c.darkened(0.2) if has_x("gloves") else C.skin_d, true, -1, false)
+				if has_x("gloves"):
+					cv.draw_rect(Rect2(a3 + Vector2(-1, -1), Vector2(1, 1)), C.skin)
 				var wb := (a3 - Vector2(pr.dir.x, pr.dir.y - pr.dir.z) * 2.0).round()
-				cv.draw_line(wb + Vector2(-1.5, 0), wb + Vector2(1.5, 0), C.acc, 2.0, false)
+				if has_x("wristbands"):
+					cv.draw_line(wb + Vector2(-2, 0), wb + Vector2(2, 0), Color("#f2eee8"), 3.0, false)
+					cv.draw_line(wb + Vector2(-2, 0), wb + Vector2(2, 0), C.acc, 1.0, false)
+				elif D.sleeve != "none":
+					cv.draw_line(wb + Vector2(-1.5, 0), wb + Vector2(1.5, 0), C.acc, 2.0, false)
 		"torso":
 			_torso(cv, o, pr, out, grow)
 		"head":
@@ -665,7 +820,7 @@ func _draw_prim(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: fl
 		"pony":
 			var pts: Array = pr.pts
 			for i in range(pts.size() - 1):
-				var w := (4.2 - i * 0.7) * k if hair_style == "spiky" else (5.5 - i * 0.6) * k
+				var w := (4.2 - i * 0.7) * k if hair_style == "spiky" else ((4.6 - i * 0.45) * k if hair_style == "pony" else (5.5 - i * 0.6) * k)
 				var a4 := _p(o, pts[i])
 				var b4 := _p(o, pts[i + 1])
 				if outline: _seg(cv, a4, b4, w + grow * 2, out)
@@ -680,7 +835,12 @@ func _torso(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float)
 	var lat: Vector3 = pr.lat
 	var hc: Vector3 = pr.hc
 	var ch: Vector3 = pr.ch
-	var poly := PackedVector2Array([_p(o, hc + lat * 4.2 * k), _p(o, ch + lat * 5.2 * k), _p(o, ch - lat * 5.2 * k), _p(o, hc - lat * 4.2 * k)])
+	var top: String = D.top
+	var cw := 5.2 * k * float(D.sh)
+	var hw := 4.2 * k * float(D.hip)
+	if top == "crop": hw *= 0.9
+	var poly := PackedVector2Array([_p(o, hc + lat * hw), _p(o, ch + lat * cw), _p(o, ch - lat * cw), _p(o, hc - lat * hw)])
+	var cr := 5.0 * k * lerpf(1.0, float(D.sh), 0.6)
 	if grow > 0:
 		var cen := Vector2.ZERO
 		for q in poly: cen += q
@@ -689,87 +849,290 @@ func _torso(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float)
 		for q in poly:
 			big.append(q + (q - cen).normalized() * grow * 1.2)
 		_poly(cv, big, out)
-		cv.draw_circle(_p(o, ch), 5.0 * k + grow, out, true, -1, false)
+		cv.draw_circle(_p(o, ch), cr + grow, out, true, -1, false)
 		return
-	_poly(cv, poly, C.jacket)
-	cv.draw_circle(_p(o, ch), 5.0 * k, C.jacket, true, -1, false)
 	var fw: Vector3 = pr.fw
-	# Shirt sichtbar, wenn die Brust zur Kamera zeigt
-	if fw.y > -0.25:
-		var sx := Vector2(fw.x, fw.y) * 1.2
-		var top := _p(o, ch + Vector3(0, 0, 3.2 * k)) + sx
+	var front := fw.y > -0.25
+	var sx := Vector2(fw.x, fw.y) * 1.2
+	# Grundform
+	var body_c: Color = C.jacket
+	if top == "vest":
+		# ärmelloses Shirt unter der Weste
+		_poly(cv, poly, C.shirt)
+		cv.draw_circle(_p(o, ch), cr, C.shirt, true, -1, false)
+		var vin := 0.28
+		var lpoly := PackedVector2Array([_p(o, hc + lat * hw), _p(o, ch + lat * cw), _p(o, ch + lat * cw * vin), _p(o, hc + lat * hw * vin)])
+		var rpoly := PackedVector2Array([_p(o, hc - lat * hw), _p(o, ch - lat * cw), _p(o, ch - lat * cw * vin), _p(o, hc - lat * hw * vin)])
+		if front:
+			_poly(cv, lpoly, C.jacket); _poly(cv, rpoly, C.jacket)
+			# Puffer-Steppnähte
+			for f in [0.3, 0.6]:
+				var a := _p(o, hc.lerp(ch, f) + lat * hw * 0.95)
+				var b := _p(o, hc.lerp(ch, f) + lat * hw * 0.5)
+				cv.draw_line(a, b, C.jacket_d, 1.0, false)
+				var a2 := _p(o, hc.lerp(ch, f) - lat * hw * 0.95)
+				var b2 := _p(o, hc.lerp(ch, f) - lat * hw * 0.5)
+				cv.draw_line(a2, b2, C.jacket_d, 1.0, false)
+		else:
+			_poly(cv, poly, C.jacket)
+			cv.draw_circle(_p(o, ch), cr - 0.5, C.jacket, true, -1, false)
+			for f in [0.3, 0.6]:
+				cv.draw_line(_p(o, hc.lerp(ch, f) + lat * hw), _p(o, hc.lerp(ch, f) - lat * hw), C.jacket_d, 1.0, false)
+		_neckwear(cv, o, pr, front)
+		return
+	if top == "crop":
+		# kurze Jacke, darunter Top in Shirtfarbe
+		_poly(cv, poly, C.shirt)
+		var mid := hc.lerp(ch, 0.42)
+		var mw := lerpf(hw, cw, 0.42)
+		var jp := PackedVector2Array([_p(o, mid + lat * mw), _p(o, ch + lat * cw), _p(o, ch - lat * cw), _p(o, mid - lat * mw)])
+		_poly(cv, jp, C.jacket)
+		cv.draw_circle(_p(o, ch), cr, C.jacket, true, -1, false)
+		# Farbblock quer über die Brust
+		cv.draw_line(_p(o, ch.lerp(mid, 0.35) + lat * cw), _p(o, ch.lerp(mid, 0.6) - lat * cw), C.acc, 2.0, false)
+		cv.draw_line(_p(o, mid + lat * mw) + Vector2(0, -1), _p(o, mid - lat * mw) + Vector2(0, -1), C.jacket_d, 1.0, false)
+		if front:
+			var tt := _p(o, ch + Vector3(0, 0, 3.0 * k)) + sx
+			cv.draw_rect(Rect2(tt + Vector2(-1.5, 0), Vector2(3, 3)), C.shirt)
+		_neckwear(cv, o, pr, front)
+		return
+	_poly(cv, poly, body_c)
+	cv.draw_circle(_p(o, ch), cr, body_c, true, -1, false)
+	if top == "flannel":
+		# Karomuster
+		for f in [0.25, 0.55, 0.85]:
+			cv.draw_line(_p(o, hc.lerp(ch, f) + lat * lerpf(hw, cw, f)), _p(o, hc.lerp(ch, f) - lat * lerpf(hw, cw, f)), C.jacket_d, 1.0, false)
+		for g in [-0.55, 0.0, 0.55]:
+			cv.draw_line(_p(o, hc + lat * hw * g), _p(o, ch + lat * cw * g), C.jacket_d.lerp(C.acc, 0.35), 1.0, false)
+	if front:
+		var top_p := _p(o, ch + Vector3(0, 0, 3.2 * k)) + sx
 		var bot := _p(o, hc) + sx
 		var wv := 1.6 + 1.2 * clampf(fw.y, 0, 1)
-		_poly(cv, PackedVector2Array([top + Vector2(-wv, 0), top + Vector2(wv, 0), bot + Vector2(wv * 0.8, 0), bot + Vector2(-wv * 0.8, 0)]), C.shirt)
+		match top:
+			"flannel":
+				# offenes Hemd über weißem Shirt
+				wv += 1.6
+				_poly(cv, PackedVector2Array([top_p + Vector2(-wv, 0), top_p + Vector2(wv, 0), bot + Vector2(wv * 0.9, 0), bot + Vector2(-wv * 0.9, 0)]), C.shirt)
+				cv.draw_line(top_p + Vector2(-wv, 0), bot + Vector2(-wv * 0.9, 0), C.jacket_l, 1.0, false)
+				cv.draw_line(top_p + Vector2(wv, 0), bot + Vector2(wv * 0.9, 0), C.jacket_l, 1.0, false)
+			"track":
+				# Reißverschluss, hoher Kragen, Streifen über die Brust
+				cv.draw_line(top_p, bot, C.jacket_l, 1.0, false)
+				cv.draw_rect(Rect2(top_p + Vector2(-2.5, -1.5), Vector2(5, 2)), C.jacket_l)
+				var y0 := _p(o, ch.lerp(hc, 0.25) + lat * cw * 0.95)
+				var y1 := _p(o, ch.lerp(hc, 0.25) - lat * cw * 0.95)
+				cv.draw_line(y0, y1, Color(1, 1, 1, 0.85), 1.0, false)
+				cv.draw_line(y0 + Vector2(0, 2), y1 + Vector2(0, 2), C.acc, 1.0, false)
+			"hoodie":
+				# Kängurutasche und Kordeln
+				var pk0 := _p(o, hc.lerp(ch, 0.12)) + sx
+				var pk1 := _p(o, hc.lerp(ch, 0.42)) + sx
+				_poly(cv, PackedVector2Array([pk1 + Vector2(-2.5, 0), pk1 + Vector2(2.5, 0), pk0 + Vector2(3.8, 0), pk0 + Vector2(-3.8, 0)]), C.jacket_d)
+				cv.draw_line(pk1 + Vector2(-2.5, 0), pk1 + Vector2(2.5, 0), C.jacket_l, 1.0, false)
+				cv.draw_line(top_p + Vector2(-1, 0), top_p + Vector2(-1, 3), Color("#f2eee8"), 1.0, false)
+				cv.draw_line(top_p + Vector2(1, 0), top_p + Vector2(1, 3), Color("#f2eee8"), 1.0, false)
+				# Kapuze liegt um den Hals
+				cv.draw_line(top_p + Vector2(-3.5, -1), top_p + Vector2(3.5, -1), C.jacket_d, 2.0, false)
+			_:
+				_poly(cv, PackedVector2Array([top_p + Vector2(-wv, 0), top_p + Vector2(wv, 0), bot + Vector2(wv * 0.8, 0), bot + Vector2(-wv * 0.8, 0)]), C.shirt)
 	else:
-		# Kapuze am Rücken
-		cv.draw_circle(_p(o, ch + Vector3(0, 0, 3)) - Vector2(fw.x, fw.y) * 1.0, 2.6 * k, C.jacket_d, true, -1, false)
-	cv.draw_line(_p(o, hc + lat * 3.4 * k) + Vector2(0, -1), _p(o, hc - lat * 3.4 * k) + Vector2(0, -1), C.jacket_d, 1.0, false)
-	cv.draw_line(_p(o, ch + lat * 4.4 * k) + Vector2(0, -2), _p(o, ch - lat * 4.4 * k) + Vector2(0, -2), C.jacket_l, 1.0, false)
+		if top == "hoodie" or top == "jacket":
+			# Kapuze am Rücken
+			cv.draw_circle(_p(o, ch + Vector3(0, 0, 3)) - Vector2(fw.x, fw.y) * 1.0, 3.0 * k, C.jacket_d, true, -1, false)
+			cv.draw_circle(_p(o, ch + Vector3(0, 0, 3.4)) - Vector2(fw.x, fw.y) * 1.0, 1.6 * k, C.jacket_d.darkened(0.3), true, -1, false)
+		elif top == "track":
+			cv.draw_line(_p(o, ch.lerp(hc, 0.3) + lat * cw), _p(o, ch.lerp(hc, 0.3) - lat * cw), Color(1, 1, 1, 0.8), 1.0, false)
+	cv.draw_line(_p(o, hc + lat * hw * 0.8) + Vector2(0, -1), _p(o, hc - lat * hw * 0.8) + Vector2(0, -1), C.jacket_d, 1.0, false)
+	cv.draw_line(_p(o, ch + lat * cw * 0.85) + Vector2(0, -2), _p(o, ch - lat * cw * 0.85) + Vector2(0, -2), C.jacket_l, 1.0, false)
+	_neckwear(cv, o, pr, front)
+
+
+## Kopfhörer um den Hals, Kette
+func _neckwear(cv: CanvasItem, o: Vector2, pr: Dictionary, front: bool) -> void:
+	var lat: Vector3 = pr.lat
+	var nk: Vector3 = pr.neck
+	if has_x("headphones"):
+		var a := _p(o, nk + lat * 3.6 * k + Vector3(0, 0, -0.5))
+		var b := _p(o, nk - lat * 3.6 * k + Vector3(0, 0, -0.5))
+		var mid := (a + b) / 2 + Vector2(0, 2.5 if front else -1.5)
+		cv.draw_polyline(PackedVector2Array([a, mid, b]), Color("#2b2838"), 2.0)
+		for q in [a, b]:
+			cv.draw_circle(q, 2.4 * k, Color("#2b2838"), true, -1, false)
+			cv.draw_circle(q, 1.5 * k, C.acc, true, -1, false)
+	if has_x("chain") and front:
+		var c0 := _p(o, nk + lat * 2.6 * k)
+		var c1 := _p(o, nk - lat * 2.6 * k)
+		var cm := (c0 + c1) / 2 + Vector2(0, 4)
+		var gold := Color("#f4c430")
+		for i in 7:
+			var f := i / 6.0
+			var q := c0.lerp(cm, f * 2) if f < 0.5 else cm.lerp(c1, (f - 0.5) * 2)
+			cv.draw_rect(Rect2(q.round(), Vector2(1, 1)), gold)
+		cv.draw_rect(Rect2((cm + Vector2(-1, 0)).round(), Vector2(2, 2)), gold)
+
+
+## Rucksack: Kasten am Rücken mit Trägern
+func _pack(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) -> void:
+	var c: Vector3 = pr.c
+	var lat: Vector3 = pr.lat
+	var up := Vector3(0, 0, 1)
+	var w := 3.6 * k
+	var h := 5.0 * k
+	var poly := PackedVector2Array([_p(o, c + lat * w + up * h), _p(o, c - lat * w + up * h), _p(o, c - lat * w - up * h), _p(o, c + lat * w - up * h)])
+	if grow > 0:
+		_poly(cv, _grow_tri(poly, grow), out)
+		return
+	var pc := Color("#d9822b")
+	_poly(cv, poly, pc)
+	var flap := PackedVector2Array([poly[0], poly[1], poly[1].lerp(poly[2], 0.4), poly[0].lerp(poly[3], 0.4)])
+	_poly(cv, flap, pc.darkened(0.2))
+	cv.draw_line(poly[0].lerp(poly[3], 0.4), poly[1].lerp(poly[2], 0.4), pc.lightened(0.3), 1.0, false)
 
 
 func _head(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) -> void:
 	var hc := _p(o, pr.a)
 	var lk: Vector3 = pr.look
 	var l2 := Vector2(lk.x, lk.y)
-	var R := 7.3 * k
+	var hk := k * float(D.head)
+	var R := 7.3 * hk
 	var hair_c := hc - l2 * 2.0 + Vector2(0, -3.0)
-	var HR := 7.6 * k
-	if hair_style == "bob": HR = 8.0 * k
-	if hair_style == "short": HR = 7.0 * k
+	var HR := 7.6 * hk
+	match hair_style:
+		"bob": HR = 8.2 * hk
+		"short", "locs": HR = 7.2 * hk
+		"pony": HR = 7.4 * hk
+	var face := lk.y > -0.2
 	if grow > 0:
 		cv.draw_circle(hc, R + grow, out, true, -1, false)
 		cv.draw_circle(hair_c, HR + grow, out, true, -1, false)
-		if hair_style == "spiky":
-			for sp in _spikes(hair_c, l2):
-				_poly(cv, _grow_tri(sp, grow), out)
-		elif hair_style == "long":
-			_poly(cv, _grow_tri(_long_hair(hair_c, l2), grow), out)
-		elif hair_style == "cap":
-			_poly(cv, _grow_tri(_brim(hc, l2), grow), out)
+		match hair_style:
+			"spiky":
+				for sp in _spikes(hair_c, l2):
+					_poly(cv, _grow_tri(sp, grow), out)
+			"long":
+				_poly(cv, _grow_tri(_long_hair(hair_c, l2), grow), out)
+			"cap":
+				_poly(cv, _grow_tri(_brim(hc, -l2 if l2.length() > 0.1 else Vector2(-1, 0)), grow), out)
+			"locs":
+				for st in _locs(hair_c, l2, HR):
+					_seg(cv, st[0], st[1], 2.6 + grow * 2, out)
+			"bob":
+				_poly(cv, _grow_tri(_bob(hair_c, l2, HR), grow), out)
 		return
-	var face := lk.y > -0.2
 	# Haare hinten, wenn das Gesicht sichtbar ist
 	if hair_style == "long":
 		_poly(cv, _long_hair(hair_c, l2), C.hair_d)
+	if hair_style == "bob":
+		_poly(cv, _bob(hair_c, l2, HR), C.hair_d)
+	if hair_style == "locs" and face:
+		for st in _locs(hair_c, l2, HR):
+			_seg(cv, st[0], st[1], 2.6, C.hair_d)
 	cv.draw_circle(hc, R, C.skin, true, -1, false)
 	cv.draw_circle(hc + Vector2(1.2, 1.4), R - 1.6, C.skin_d, true, -1, false)
 	cv.draw_circle(hc + Vector2(-0.6, -0.4), R - 1.4, C.skin, true, -1, false)
 	if hair_style == "cap":
+		# Kappe verkehrt herum: Schirm zeigt nach hinten
 		cv.draw_circle(hair_c + Vector2(0, -0.8), HR - 0.6, C.acc, true, -1, false)
 		cv.draw_circle(hair_c + Vector2(-1.5, -2.2), HR - 3.4, CC.rgb([255, 255, 255], 0.25), true, -1, false)
-		_poly(cv, _brim(hc, l2), C.acc_d)
+		var back := -l2 if l2.length() > 0.1 else Vector2(-1, 0)
+		_poly(cv, _brim(hc, back), C.acc_d)
 		if face:
-			cv.draw_rect(Rect2(hc + l2 * 2.5 + Vector2(-2.5, 3), Vector2(5, 2)), C.hair_d)
+			# Verschluss-Öffnung vorne sichtbar
+			cv.draw_rect(Rect2((hair_c + l2 * 3.0 + Vector2(-1.5, 0.5)).round(), Vector2(3, 2)), C.hair)
 	else:
 		cv.draw_circle(hair_c, HR, C.hair, true, -1, false)
 		cv.draw_circle(hair_c + Vector2(-1.6, -1.8), HR - 2.8, C.hair_l, true, -1, false)
 		cv.draw_circle(hair_c + Vector2(1.6, 1.6), HR - 3.0, C.hair_d, true, -1, false)
 		cv.draw_circle(hair_c + Vector2(-0.6, -0.6), HR - 2.2, C.hair, true, -1, false)
-		if hair_style == "spiky":
-			for sp in _spikes(hair_c, l2):
-				_poly(cv, sp, C.hair)
-		if hair_style == "short":
-			cv.draw_line(hc + Vector2(-R, -1.5), hc + Vector2(R, -1.5), C.acc, 2.0, false)
+		match hair_style:
+			"spiky":
+				for sp in _spikes(hair_c, l2):
+					_poly(cv, sp, C.hair)
+			"short":
+				cv.draw_line(hc + Vector2(-R, -1.5), hc + Vector2(R, -1.5), C.acc, 2.0, false)
+			"pony":
+				# Zopfgummi oben am Hinterkopf
+				var tie := hair_c - l2 * 4.5 + Vector2(0, -3.5)
+				cv.draw_circle(tie, 1.6 * hk, C.acc, true, -1, false)
+			"locs":
+				# Locs oben gebündelt, hinten herunterhängend
+				for i in 5:
+					var a := -PI + i * PI / 4.0
+					var q := hair_c + Vector2(cos(a), sin(a) * 0.6) * (HR - 1.5)
+					cv.draw_circle(q, 1.6, C.hair_l, true, -1, false)
+				if not face:
+					for st in _locs(hair_c, l2, HR):
+						_seg(cv, st[0], st[1], 2.6, C.hair)
+						cv.draw_line(st[0], st[1], C.hair_l, 1.0, false)
+		if has_x("headband"):
+			var hb0 := hair_c + Vector2(-HR + 0.5, 2.5)
+			var hb1 := hair_c + Vector2(HR - 0.5, 2.5)
+			cv.draw_line(hb0.round(), hb1.round(), C.acc, 2.0, false)
+	if has_x("goggles"):
+		# Skibrille auf der Stirn
+		var gb := hair_c + Vector2(0, 1.5)
+		cv.draw_line((gb + Vector2(-HR + 0.5, 0)).round(), (gb + Vector2(HR - 0.5, 0)).round(), Color("#2b2838"), 2.0, false)
+		if face:
+			var gc := (hc + l2 * 2.4 + Vector2(0, -4.6)).round()
+			cv.draw_rect(Rect2(gc + Vector2(-5, -2), Vector2(10, 4)), Color("#2b2838"))
+			cv.draw_rect(Rect2(gc + Vector2(-4, -1), Vector2(8, 2)), C.acc)
+			cv.draw_rect(Rect2(gc + Vector2(-4, -1), Vector2(2, 1)), Color(1, 1, 1, 0.9))
 	# Gesicht freilegen: unteren vorderen Teil wieder mit Haut füllen
 	if face:
 		var fc := hc + l2 * 1.7 + Vector2(0, 1.6)
 		cv.draw_circle(fc, R - 2.0, C.skin, true, -1, false)
 		cv.draw_circle(fc + Vector2(1.8, 1.8), R - 3.8, C.skin_d, true, -1, false)
 		cv.draw_circle(fc + Vector2(-0.4, -0.2), R - 2.8, C.skin, true, -1, false)
-		if hair_style == "spiky" or hair_style == "bob":
-			# Pony / Strähnen über der Stirn
-			for i in 3:
-				var bx := fc + Vector2(-3 + i * 3, -4.4) + l2 * 1.2
-				_poly(cv, PackedVector2Array([bx + Vector2(-1.8, -1.5), bx + Vector2(1.8, -1.5), bx + Vector2(l2.x * 1.5, 2.4)]), C.hair)
+		match hair_style:
+			"spiky":
+				for i in 3:
+					var bx := fc + Vector2(-3 + i * 3, -4.4) + l2 * 1.2
+					_poly(cv, PackedVector2Array([bx + Vector2(-1.8, -1.5), bx + Vector2(1.8, -1.5), bx + Vector2(l2.x * 1.5, 2.4)]), C.hair)
+			"bob":
+				# gerader Pony
+				var bb := fc + Vector2(0, -4.2) + l2 * 1.0
+				cv.draw_rect(Rect2((bb + Vector2(-5, -2)).round(), Vector2(10, 3)), C.hair)
+				cv.draw_line((bb + Vector2(-5, 1)).round(), (bb + Vector2(5, 1)).round(), C.hair_d, 1.0, false)
+			"pony":
+				# seitlich gescheitelte Strähne
+				var sb := fc + Vector2(-2, -4.6) + l2 * 1.0
+				_poly(cv, PackedVector2Array([sb + Vector2(-3, -1.5), sb + Vector2(4, -1.8), sb + Vector2(-2.5, 2.8)]), C.hair)
+		if has_x("beard"):
+			# Vollbart unten im Gesicht
+			var bc := fc + Vector2(0, 3.6)
+			cv.draw_circle(bc, R - 4.4, C.hair_d, true, -1, false)
+			cv.draw_rect(Rect2((fc + Vector2(-R + 2.5, 0.5)).round(), Vector2(2, 3)), C.hair_d)
+			cv.draw_rect(Rect2((fc + Vector2(R - 4.5, 0.5)).round(), Vector2(2, 3)), C.hair_d)
+			cv.draw_rect(Rect2((fc + Vector2(-1.5, 2.6) + l2).round(), Vector2(3, 1)), C.skin_d.darkened(0.3))
 		_eyes(cv, fc, lk)
-		if hair_style == "cap":
-			cv.draw_rect(Rect2((fc + Vector2(-2.5, 2.6) + l2).round(), Vector2(5, 2)), C.hair_d)
+		if has_x("earrings"):
+			for sd in [-1.0, 1.0]:
+				var ep := hc + Vector2(sd * (R - 0.5) - l2.x * 1.5, 2.5)
+				if absf(l2.x) < 0.35 or signf(l2.x) != sd:
+					cv.draw_circle(ep.round(), 1.0, Color("#f4c430"), true, -1, false)
+
+
+func _bob(hcn: Vector2, l2: Vector2, HR: float) -> PackedVector2Array:
+	var b := -l2 * 2.0
+	return PackedVector2Array([(hcn + Vector2(-HR, -1)).round(), (hcn + Vector2(HR, -1)).round(), (hcn + b + Vector2(HR - 0.5, 8)).round(), (hcn + b + Vector2(-HR + 0.5, 8)).round()])
+
+
+## Locs: Strähnen am Hinterkopf, schwingen leicht
+func _locs(hcn: Vector2, l2: Vector2, HR: float) -> Array:
+	var out := []
+	var back := -l2 * 2.5
+	for i in 6:
+		var x := -HR + 1.5 + i * (2 * HR - 3) / 5.0
+		var a := (hcn + Vector2(x, 1) + back * 0.4).round()
+		var sway := sin(t * 2.4 + i) * 0.8
+		var b := (a + back * 0.5 + Vector2(sway + x * 0.15, 9 + (i % 3) * 2)).round()
+		out.append([a, b])
+	return out
 
 
 func _eyes(cv: CanvasItem, fc: Vector2, lk: Vector3) -> void:
 	var ink := Color("#1a1530")
-	var iris := Color("#3c55c8")
+	var iris: Color = CC.rgb(D.iris)
 	var ex := lk.x * 2.0
 	if lk.y > 0.3:
 		var sep := 1.2 + lk.y * 2.2
