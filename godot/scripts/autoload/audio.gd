@@ -1,7 +1,12 @@
 extends Node
-## Musik (Jukebox mit 10 Tracks, 3 s Pause zwischen den Songs) und Soundeffekte.
+## Musik (Jukebox mit 16 Tracks, 3 s Pause zwischen den Songs) und Soundeffekte.
 
-const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5", "chime", "jet", "cheer"]
+const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5", "chime", "jet", "cheer",
+	"whoosh", "wallhit", "land_wood", "land_metal", "bail2", "bail3"]
+## Untergrund → Roll-Geräusch
+const SURF := {"concrete": "smooth", "smooth": "smooth", "tiles": "smooth", "court": "smooth", "carpet": "smooth", "carpetb": "smooth", "ice": "smooth",
+	"asphalt": "rough", "pavers": "rough", "gravel": "rough", "planks": "wood", "wood": "wood", "metal": "metal", "steel": "metal",
+	"convE": "metal", "convW": "metal", "convN": "metal", "convS": "metal", "grass": "soft", "snow": "soft"}
 
 var music: AudioStreamPlayer
 var roll: AudioStreamPlayer
@@ -12,6 +17,8 @@ var idx := 0
 var changed_at := 0.0
 var _gap := -1.0
 var _roll_target := 0.0
+var rolls := {}            ## Untergrund → Loop-Player
+var _roll_kind := "smooth"
 var _grind_target := 0.0
 
 
@@ -37,6 +44,10 @@ func _ready() -> void:
 		add_child(a)
 		_pool.append(a)
 	roll = _loop("res://assets/sfx/roll_loop.wav")
+	for k in ["smooth", "rough", "wood", "metal", "soft"]:
+		var pl := _loop("res://assets/sfx/roll_%s.wav" % k)
+		pl.bus = "SFX"
+		rolls[k] = pl
 	grind = _loop("res://assets/sfx/grind_loop.wav")
 	roll.bus = "SFX"
 	grind.bus = "SFX"
@@ -119,8 +130,12 @@ func _process(d: float) -> void:
 		_gap -= d
 		if _gap < 0.0:
 			next()
-	# Roll-/Grind-Geräusch weich ein- und ausblenden
-	_fade(roll, _roll_target, d, 0.08)
+	# Roll-/Grind-Geräusch weich ein- und ausblenden, zwischen Untergründen überblenden
+	if rolls.is_empty() or rolls.smooth.stream == null:
+		_fade(roll, _roll_target, d, 0.08)
+	else:
+		for k in rolls:
+			_fade(rolls[k], _roll_target * (0.55 if k == "soft" else 1.0) if k == _roll_kind else 0.0, d, 0.06)
 	_fade(grind, _grind_target, d, 0.04)
 
 
@@ -139,9 +154,18 @@ func _fade(a: AudioStreamPlayer, target: float, d: float, tc: float) -> void:
 			a.play()
 
 
-func set_roll(v: float) -> void:
+func set_roll(v: float, mat := "") -> void:
 	_roll_target = v * 1.6 if Save.d.sfx else 0.0
 	roll.pitch_scale = 0.7 + v * 0.7
+	if mat != "":
+		_roll_kind = SURF.get(mat, "smooth")
+	for k in rolls:
+		rolls[k].pitch_scale = 0.75 + v * 0.55
+
+
+## Untergrund-Kategorie für Landegeräusche
+func surf(mat: String) -> String:
+	return SURF.get(mat, "smooth")
 
 
 ## Grind-Geräusch nach Material: Metall hell, Holz dumpf, Beton dazwischen

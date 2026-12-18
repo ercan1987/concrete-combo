@@ -16,6 +16,12 @@ func rig_state() -> Dictionary:
 	var p = game.p
 	var st := {"hd": p.hd, "st": p.st, "speed": Vector2(p.vx, p.vy).length() if p.st == "air" else p.s, "crouch": p.crouch,
 		"land_t": p.land_t, "pushing": p.pushing, "bal": p.bal, "vz": p.vz, "bail_t": p.bail_t}
+	if p.wr != null:
+		st.wr = p.wr.side
+	if p.st == "bail":
+		st.bail_k = p.bail_k; st.bail_hard = p.bail_hard; st.bail_t = p.bail_t / game.BAIL_T * 1.4
+	if p.st == "air":
+		st.spin_dir = (1 if Ctl.held.get("spinr", false) else 0) - (1 if Ctl.held.get("spinl", false) else 0)
 	if p.flip != null:
 		st.flip = {"id": p.flip.get("id", ""), "ph": p.flip.t / p.flip.dur}
 	if p.grab != null:
@@ -119,17 +125,47 @@ func _draw() -> void:
 		draw_texture(tex, Vector2(round(q.x - ox), round(q.y - q.z - oy)) - RigCanvas.ORIGIN, Color(0.6, 0.8, 1, 0.08 + i * 0.035))
 	draw_texture(tex, Vector2(sx2, sy2) - RigCanvas.ORIGIN)
 	if p.st == "grind":
-		var mx := sx2
-		var my := sy2 - 58
-		draw_rect(Rect2(mx - 17, my - 2, 34, 5), Color(14 / 255.0, 10 / 255.0, 30 / 255.0, 0.8))
-		draw_rect(Rect2(mx - 16, my - 1, 5, 3), Color("#ff6b81")); draw_rect(Rect2(mx + 11, my - 1, 5, 3), Color("#ff6b81"))
-		draw_rect(Rect2(mx - 4, my - 1, 8, 3), Color("#3ddc97")); draw_rect(Rect2(mx + round(p.bal * 15), my - 3, 1, 7), Color.WHITE)
+		_bal_meter(Vector2(sx2, sy2 - 60), p.bal, false)
 	elif p.st == "manual" or p.st == "lip":
-		var mx2 := sx2 + 24
-		var my2 := sy2 - 28
-		draw_rect(Rect2(mx2 - 2, my2 - 16, 5, 33), Color(14 / 255.0, 10 / 255.0, 30 / 255.0, 0.8))
-		draw_rect(Rect2(mx2 - 1, my2 - 15, 3, 5), Color("#ff6b81")); draw_rect(Rect2(mx2 - 1, my2 + 11, 3, 5), Color("#ff6b81"))
-		draw_rect(Rect2(mx2 - 1, my2 - 4, 3, 8), Color("#3ddc97")); draw_rect(Rect2(mx2 - 3, my2 - round(p.bal * 15), 7, 1), Color.WHITE)
+		_bal_meter(Vector2(sx2 + 26, sy2 - 30), p.bal, true)
+
+
+## Balance-Anzeige: grüne Mitte, rote Enden, Zeiger; ab halbem Ausschlag blinkt ein Pfeil in die Gegenrichtung
+func _bal_meter(c: Vector2, bal: float, vertical: bool) -> void:
+	var L := 23.0
+	var ink := Color(14 / 255.0, 10 / 255.0, 30 / 255.0, 0.85)
+	var danger := absf(bal) > 0.72
+	var t := Time.get_ticks_msec() / 1000.0
+	var ax := Vector2(0, 1) if vertical else Vector2(1, 0)
+	var px := Vector2(1, 0) if vertical else Vector2(0, 1)
+	# Rahmen
+	var r := Rect2(c - ax * (L + 2) - px * 3, ax * (2 * L + 4) + px * 6)
+	r = r.abs()
+	draw_rect(r, ink)
+	if danger and int(t * 10) % 2 == 0:
+		draw_rect(r, Color(1, 0.3, 0.4, 0.5), false, 1.0)
+	# Farbverlauf: rot – gelb – grün – gelb – rot
+	var n := 23
+	for i in n:
+		var f := (i + 0.5) / n * 2.0 - 1.0
+		var k := absf(f)
+		var col := Color("#3ddc97").lerp(Color("#ffd166"), clampf((k - 0.3) / 0.35, 0, 1)).lerp(Color("#ff6b81"), clampf((k - 0.65) / 0.25, 0, 1))
+		var a := c + ax * (f * L) - px * 1.5
+		var seg := (ax * (2.0 * L / n + 0.4) + px * 3).abs()
+		draw_rect(Rect2(a - ax * (L / n), seg), col)
+	# Zeiger (bei vertikal: positiv = nach oben)
+	var off := bal * L * (-1.0 if vertical else 1.0)
+	var pc := c + ax * off
+	draw_rect(Rect2(pc - px * 5 - ax * 1, (px * 10 + ax * 2).abs()).abs(), Color.WHITE)
+	draw_rect(Rect2(pc - px * 5 - ax * 1, (px * 10 + ax * 2).abs()).abs(), Color(0, 0, 0, 0.5), false, 1.0)
+	# Pfeil: in welche Richtung gegensteuern
+	if absf(bal) > 0.45:
+		var pulse := 0.55 + 0.45 * sin(t * 18)
+		var dir := -signf(bal) * (-1.0 if vertical else 1.0)
+		var tip := c + ax * dir * (L + 11)
+		var base := c + ax * dir * (L + 5)
+		var col2 := Color(1, 0.42, 0.5, pulse) if danger else Color(1, 0.82, 0.4, pulse)
+		draw_colored_polygon(PackedVector2Array([tip, base + px * 4, base - px * 4]), col2)
 
 
 ## Landepunkt vorausberechnen und markieren: grün = saubere Landung, rot = Sturz (schief oder Flip nicht fertig)

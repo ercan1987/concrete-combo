@@ -64,7 +64,13 @@ const TRACKS=[
   {title:'Bordstein Cypher',artist:'Bordstein Kollektiv',genre:'Rap-Beat',style:'rap',bpm:96,root:43,mode:'minor',seed:71},
   {title:'Wheelbite Boogie',artist:'The Wheelbites',genre:'Garage Rock',style:'garage',bpm:150,root:45,mode:'mixo',seed:83},
   {title:'Neon Owls',artist:'Lo-Fi Plaza',genre:'Lo-Fi Hip-Hop',style:'lofi',bpm:80,root:48,mode:'dorian',seed:97},
-  {title:'Final Grind',artist:'Bailout',genre:'Skate Punk',style:'skatepunk',bpm:186,root:40,mode:'minor',seed:101}
+  {title:'Final Grind',artist:'Bailout',genre:'Skate Punk',style:'skatepunk',bpm:186,root:40,mode:'minor',seed:101},
+  {title:'Grind Time Ghosts',artist:'Kugellager Crew',genre:'Post-Punk',style:'indie',bpm:138,root:47,mode:'minor',seed:113},
+  {title:'Manual Mondays',artist:'Coping Club',genre:'Lo-Fi Hip-Hop',style:'lofi',bpm:84,root:46,mode:'dorian',seed:127},
+  {title:'Bowl Burner',artist:'Grip Tape Riot',genre:'Skate Punk',style:'skatepunk',bpm:178,root:45,mode:'major',seed:131},
+  {title:'Nachtschicht',artist:'808 Haie',genre:'Trap',style:'trap',bpm:146,root:44,mode:'minor',seed:149},
+  {title:'Pool Party Panic',artist:'The Wheelbites',genre:'Surf-Garage',style:'garage',bpm:160,root:50,mode:'mixo',seed:157},
+  {title:'Asphalt Anthem',artist:'Halfpipe Heroes',genre:'Hard Rock',style:'hardrock',bpm:126,root:42,mode:'minor',seed:163}
 ];
 const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],mixo:[0,2,4,5,7,9,10]};
 const MUS={song:null,bar:0,step:0,next:0,timer:null,gapUntil:0,idx:0,changedAt:0};

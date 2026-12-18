@@ -69,7 +69,13 @@ func _escape(s: String) -> String:
 
 
 ## Text für die Anzeige (Deutsch = unverändert)
+## Text mit vorangestelltem RAW wird nie übersetzt (Namen, Songtitel)
+const RAW := "\u200b"
+
+
 func T(s: String) -> String:
+	if s.begins_with(RAW):
+		return s.substr(1)
 	if lang == "de" or s == "":
 		return s
 	if _cache.has(s):

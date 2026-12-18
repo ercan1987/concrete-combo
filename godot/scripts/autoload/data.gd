@@ -120,6 +120,12 @@ const TRACKS := [
 	{"title": "Wheelbite Boogie", "artist": "The Wheelbites", "genre": "Garage Rock", "file": "res://assets/music/08_wheelbite_boogie.ogg"},
 	{"title": "Neon Owls", "artist": "Lo-Fi Plaza", "genre": "Lo-Fi Hip-Hop", "file": "res://assets/music/09_neon_owls.ogg"},
 	{"title": "Final Grind", "artist": "Bailout", "genre": "Skate Punk", "file": "res://assets/music/10_final_grind.ogg"},
+	{"title": "Grind Time Ghosts", "artist": "Kugellager Crew", "genre": "Post-Punk", "file": "res://assets/music/11_grind_time_ghosts.ogg"},
+	{"title": "Manual Mondays", "artist": "Coping Club", "genre": "Lo-Fi Hip-Hop", "file": "res://assets/music/12_manual_mondays.ogg"},
+	{"title": "Bowl Burner", "artist": "Grip Tape Riot", "genre": "Skate Punk", "file": "res://assets/music/13_bowl_burner.ogg"},
+	{"title": "Nachtschicht", "artist": "808 Haie", "genre": "Trap", "file": "res://assets/music/14_nachtschicht.ogg"},
+	{"title": "Pool Party Panic", "artist": "The Wheelbites", "genre": "Surf-Garage", "file": "res://assets/music/15_pool_party_panic.ogg"},
+	{"title": "Asphalt Anthem", "artist": "Halfpipe Heroes", "genre": "Hard Rock", "file": "res://assets/music/16_asphalt_anthem.ogg"},
 ]
 
 ## Level-Themes: Boden, Wandstil, Rampenmaterial, Farbtönung, Nacht, Ambient-Partikel

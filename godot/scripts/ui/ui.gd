@@ -842,8 +842,11 @@ func ui_event(e: Dictionary) -> void:
 			elif ok: t_assign()
 		return
 	if st == "music":
-		if nav == "up": jsel = (jsel + 9) % 10; Audio.play("ui")
-		elif nav == "down": jsel = (jsel + 1) % 10; Audio.play("ui")
+		var nt := Data.TRACKS.size()
+		if nav == "up": jsel = posmod(jsel - 1, nt); Audio.play("ui")
+		elif nav == "down": jsel = (jsel + 1) % nt; Audio.play("ui")
+		elif nav == "left": jsel = posmod(jsel - 8, nt); Audio.play("ui")
+		elif nav == "right": jsel = mini(nt - 1, jsel + 8); Audio.play("ui")
 		elif back or (tap is String and tap == "back"): main.go("menu")
 		elif (tap is String and tap == "mus") or nav == "flip": Save.d.music = not Save.d.music; Save.persist(); Audio.set_volumes()
 		elif tap is String and tap == "next": Audio.next(); jsel = Audio.idx; Save.persist()
@@ -900,7 +903,7 @@ func now_playing_badge(x: float, y: float, align := "left") -> void:
 	if playing and age > 5:
 		return
 	var a := minf(1, (5 - age) * 2) if playing else 1.0
-	ut("♪ " + tr.title + " – " + tr.artist, x, y, 8, Color(1, 209 / 255.0, 102 / 255.0, a), align, 600)
+	ut(Loc.RAW + "♪ " + tr.title + " – " + tr.artist, x, y, 8, Color(1, 209 / 255.0, 102 / 255.0, a), align, 600)
 
 
 func _draw() -> void:
@@ -1898,17 +1901,19 @@ func draw_music() -> void:
 	btn("mus", "Musik: " + ("An" if Save.d.music else "Aus"), 186, 8, 100, 18, false)
 	btn("next", "Nächster ▶", 290, 8, 86, 18, false)
 	panel(16, 32, 448, 232, 0.92)
+	# zweispaltig, damit alle Songs auf einen Bildschirm passen
+	var per := 10
 	for i in Data.TRACKS.size():
 		var tr: Dictionary = Data.TRACKS[i]
-		var y := 38 + i * 21
+		var colx := 0.0 if i < per else 224.0
+		var y := 38 + (i % per) * 21
 		var on := jsel == i
 		var pl := Audio.idx == i and Audio.music.playing
-		R(22, y, 436, 19, Color(1, 209 / 255.0, 102 / 255.0, 0.25) if on else Color(1, 1, 1, 0.04))
-		rects.append({"id": i, "x": 22, "y": y, "w": 436, "h": 19})
-		ut(("▶ " if pl else "") + "%d. %s" % [i + 1, tr.title], 28, y + 5, 9, Color("#ffd166") if pl else Color.WHITE)
-		ut(tr.artist, 232, y + 5, 8, Color("#7cc4ff"), "left", 600)
-		ut(tr.genre, 452, y + 6, 7, Color(1, 1, 1, 0.7), "right", 600)
-	ut("Eigene Instrumentals · ca. 3 Min pro Track, 3 Sek Pause · eigene Songs: assets/music", 22, 250, 7, Color(1, 1, 1, 0.6), "left", 600)
+		R(22 + colx, y, 212, 19, Color(1, 209 / 255.0, 102 / 255.0, 0.25) if on else Color(1, 1, 1, 0.04))
+		rects.append({"id": i, "x": 22 + colx, "y": y, "w": 212, "h": 19})
+		ut(Loc.RAW + ("▶ " if pl else "") + "%d. %s" % [i + 1, tr.title], 27 + colx, y + 2, 8, Color("#ffd166") if pl else Color.WHITE, "left", 700)
+		ut(Loc.RAW + tr.artist + " · " + Loc.T(tr.genre), 27 + colx, y + 11, 6, Color("#7cc4ff"), "left", 600)
+	ut("16 eigene Instrumentals · ca. 3 Min pro Track, 3 Sek Pause", 22, 250, 7, Color(1, 1, 1, 0.6), "left", 600)
 
 
 func draw_result() -> void:

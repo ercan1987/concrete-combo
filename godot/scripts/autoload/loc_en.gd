@@ -37,6 +37,7 @@ const T := {
 	"Ollie: Halte %s gedrückt und lass los – je länger du hältst, desto höher springst du.": "Ollie: hold %s and release – the longer you hold, the higher you jump.",
 	"Drehen: Halte in der Luft %s oder %s für einen Spin (mindestens 180°). Mit den Richtungstasten lenkst du in der Luft.": "Spin: hold %s or %s in the air to spin (at least 180°). Use the direction keys to steer in the air.",
 	"Drehen links": "Spin Left",
+	"16 eigene Instrumentals · ca. 3 Min pro Track, 3 Sek Pause": "16 original instrumentals · about 3 min per track, 3 s gap",
 	"Drehen: Halte in der Luft ⟲ oder ⟳ für einen Spin (mindestens 180°). Mit dem Joystick lenkst du in der Luft.": "Spin: hold ⟲ or ⟳ in the air to spin (at least 180°). Use the joystick to steer in the air.",
 	"Ollie: Halte OLLIE gedrückt und lass los – je länger du hältst, desto höher springst du.": "Ollie: hold OLLIE and release – the longer you hold, the higher you jump.",
 	"Drehen rechts": "Spin Right",

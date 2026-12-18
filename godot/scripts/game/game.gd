@@ -23,6 +23,9 @@ class P:
 	var trick_end_t := -9.0; var tricks_in_air := 0
 	var fakie_t := 0.0          ## wie lange schon rückwärts (Boden) → automatischer Revert
 	var queued = null           ## vorgemerkter Trick {"k": "flip"/"grab", "dir": String, "t": float}
+	var bail_k := 0; var bail_hard := false   ## Sturz-Art (vorwärts/rückwärts/seitlich) und ob mit Überschlag
+	var wr = null               ## Wallride {"n": Vector2, "t": Vector2, "spd", "time", "e", "side"}
+	var air_ollie_t := -9.0     ## Ollie in der Luft gedrückt (für Wallplant)
 
 var geo: LevelGeo
 var level: SkateLevel
@@ -73,6 +76,7 @@ var last_combo = null
 var shake := 0.0
 var hitstop := 0.0      ## Mini-Standbild bei großen Momenten
 var zoom_kick := 0.0    ## kurzer Kamera-Zoom
+var zoom_out := 0.0     ## Kamera zoomt bei hohen Sprüngen und viel Tempo etwas heraus
 var flash := 0.0        ## Bildschirmblitz
 var flash_col := Color.WHITE
 var rings: Array = []   ## Schockwellen-Ringe
@@ -187,7 +191,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 			b.node.visible = true
 	ev = {}; dbl = 0.0; drops = []
 	ev_next = randf_range(22, 32)
-	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; flash = 0.0
+	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; zoom_out = 0.0; flash = 0.0
 	var v := vis()
 	cam = Vector2(p.x - v.x / 2, p.y - v.y / 2)
 	for a in Ctl.ACTS:
@@ -847,6 +851,112 @@ func _start_flip(dk: String) -> void:
 	Audio.play("flick")
 
 
+# ---------- Wände: Wallride & Wallplant ----------
+
+const WR_MAX := 1.15        ## längster Wallride (s)
+
+## Wand in der Luft berührt: Grind-Taste = Wallride, Ollie kurz davor/danach = Wallplant
+func _wall_contact(hx: bool, hy: bool) -> bool:
+	var v := Vector2(p.vx, p.vy)
+	var n := Vector2(-signf(p.vx), 0) if hx else Vector2(0, -signf(p.vy))
+	if n == Vector2.ZERO:
+		return false
+	var vin := -v.dot(n)
+	if vin < 35:
+		return false
+	var gq := geo.ground_at(p.x, p.y)
+	var floor_h := 0.0 if gq.h >= CC.WALL else gq.h
+	if p.z - floor_h < 7:
+		return false
+	var wq := geo.ground_at(p.x - n.x * 10, p.y - n.y * 10)
+	if wq.h < p.z + 10:
+		return false
+	var tv := Vector2(-n.y, n.x)
+	var along := v.dot(tv)
+	if absf(along) < 20:
+		along = Vector2(cos(p.hd), sin(p.hd)).dot(tv) * 60.0
+	if now - p.air_ollie_t < 0.3:
+		# Wallplant: abstoßen, Schwung nach oben
+		var out := tv * along * 0.55 + n * maxf(vin * 0.75, 95.0)
+		p.vx = out.x; p.vy = out.y
+		p.vz = maxf(p.vz, 175.0)
+		p.air_ollie_t = -9.0
+		p.hd = atan2(out.y, out.x)
+		add_trick("Wallplant", 300, "wall")
+		Audio.play("wallhit", 0.9)
+		combo.tags["wallplant"] = true
+		popup("WALLPLANT", Color("#ffd166"), 10.0)
+		Audio.play("pop", 1.0, 0.8)
+		Audio.play("bump", 0.7)
+		dust(p.x, p.y, p.z, 8)
+		Ctl.rumble(0.3, 0.2, 0.12)
+		return true
+	if want_grind() and p.flip == null:
+		var dirv := tv * signf(along)
+		var spd := maxf(absf(along), maxf(vin * 0.6, 150.0))
+		p.wr = {"n": n, "t": dirv, "spd": minf(spd, 330.0), "time": 0.0, "side": signf(dirv.x * n.y - dirv.y * n.x),
+			"e": add_trick("Wallride", 120, "wall")}
+		p.grab = null
+		p.vz = maxf(p.vz, 70.0)
+		p.vx = dirv.x * spd; p.vy = dirv.y * spd
+		p.hd = atan2(dirv.y, dirv.x)
+		combo.tags["wallride"] = true
+		Audio.grind_material("concrete")
+		Audio.set_grind(true)
+		Audio.play("wallhit", 0.6, 1.2)
+		dust(p.x, p.y, p.z, 4)
+		return true
+	return false
+
+
+func _up_wallride(dt: float) -> void:
+	var w: Dictionary = p.wr
+	w.time += dt
+	p.vz -= grav() * 0.32 * dt
+	p.z += p.vz * dt
+	p.peak = maxf(p.peak, p.z - p.z0)
+	var nx: float = p.x + w.t.x * w.spd * dt
+	var ny: float = p.y + w.t.y * w.spd * dt
+	w.spd = maxf(90.0, w.spd - 40.0 * dt)
+	w.e.pts += 240.0 * dt * w.e.f
+	recalc()
+	if randf() < dt * 14:
+		dust(p.x - w.n.x * 3, p.y - w.n.y * 3, p.z + 4, 1)
+	var gq := geo.ground_at(nx, ny)
+	var floor_h := 0.0 if gq.h >= CC.WALL else gq.h
+	var still_wall := geo.ground_at(nx - w.n.x * 10, ny - w.n.y * 10).h > p.z + 4
+	if _blk(gq) or not still_wall or w.time > WR_MAX or p.z <= floor_h + 3:
+		_wall_off(false)
+		return
+	p.x = nx; p.y = ny
+	p.vx = w.t.x * w.spd; p.vy = w.t.y * w.spd
+
+
+## Wallride beenden: mit Ollie (Wallie) oder einfach abfallen
+func _wall_off(jump: bool) -> void:
+	var w: Dictionary = p.wr
+	p.wr = null
+	Audio.set_grind(false)
+	var v: Vector2 = w.t * w.spd * 0.95 + w.n * (85.0 if jump else 35.0)
+	p.vx = v.x; p.vy = v.y
+	if jump:
+		p.vz = maxf(p.vz, 185.0)
+		add_trick("Wallie", 220, "wall")
+		Audio.play("pop")
+		dust(p.x, p.y, p.z, 6)
+	p.trick_end_t = now
+
+
+## Material unter dem Skater (Rampe, Kiste oder Bodenzone) – für Geräusche
+func surface_mat() -> String:
+	var gq := geo.ground_at(p.x, p.y)
+	if gq.ramp != null:
+		return gq.ramp.mat
+	if gq.box != null:
+		return {"container": "metal", "crate": "wood", "deck": "wood", "bench": "wood", "table": "wood", "snowbox": "snow"}.get(gq.box.kind, "concrete")
+	return geo.mat_at(p.x, p.y)
+
+
 func _air_steer(dt: float) -> void:
 	var k := Ctl.dir_vec()
 	if k == Vector2.ZERO:
@@ -917,6 +1027,7 @@ func _start_grab(dk: String) -> void:
 	if tr == null:
 		return
 	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "dk": dk, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p, "grab")}
+	Audio.play("whoosh", 0.3, 1.3)
 
 
 ## Beim Absprung (Ollie, Rampe, Kante): auf dem Boden vorgemerkten Trick ausführen, gehaltenen Grab starten
@@ -966,6 +1077,7 @@ func takeoff(vz: float, vx: float, vy: float) -> void:
 	p.fakie_air = is_fakie() if (p.st == "ground" or p.st == "manual") else false
 	p.st = "air"; p.vz = vz; p.vx = vx; p.vy = vy; p.takeoff_x = p.x; p.takeoff_y = p.y; p.z0 = p.z; p.peak = 0
 	p.spin = 0; p.auto_spin = 0; p.flip = null; p.grab = null; p.vert_ramp = null; p.land_win = 0; p.man = null; p.gr = null; p.lip = null; p.charge = 0; p.air_at = now
+	p.wr = null
 
 
 func place_on_ramp(r: LevelGeo.Ramp, t: float) -> void:
@@ -1158,7 +1270,11 @@ func balance(dt: float, input: float, t: float, K: float) -> bool:
 		p.wind = (randf() - 0.5) * 2.4 * d
 	p.bal_v += (p.bal * 2.6 * d + p.wind) * dt + input * 6 * dt
 	p.bal_v *= 1 - 0.8 * dt
+	var was := absf(p.bal)
 	p.bal += p.bal_v * dt
+	if was <= 0.72 and absf(p.bal) > 0.72:
+		Audio.play("ui", 0.5, 0.7)
+		Ctl.rumble(0.25, 0.0, 0.08)
 	if absf(p.bal) >= 1:
 		bail()
 		return false
@@ -1178,8 +1294,9 @@ func award_air() -> void:
 
 
 func bail() -> void:
+	p.wr = null
 	Audio.set_grind(false)
-	Audio.play("bail")
+	Audio.play(["bail", "bail2", "bail3"][randi() % 3])
 	var lost: int = int(round(combo.base)) * combo.tricks.size()
 	if rule == "combo" and lost > 0:
 		_combo_over = true
@@ -1197,8 +1314,15 @@ func bail() -> void:
 	big_moment(0.07, 0.0, 0.0)
 	Prog.add("bails")
 	Ctl.rumble(0.6, 0.9, 0.35)
-	p.st = "bail"; p.bail_t = 1.05; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
+	p.bail_hard = v.length() > 170 or p.st == "air" and p.z - geo.ground_at(p.x, p.y).h > 30
+	# vorwärts, wenn man in Fahrtrichtung fällt; seitlich bei schiefen Landungen
+	var side := absf(CC.norm(p.hd - atan2(v.y, v.x))) > 0.9 and absf(CC.norm(p.hd - atan2(v.y, v.x))) < 2.2
+	p.bail_k = (2 + randi() % 2) if side else (0 if randf() < 0.65 else 1)
+	p.st = "bail"; p.bail_t = BAIL_T; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
 	shake = 0.3
+
+
+const BAIL_T := 1.5
 
 
 func recover() -> void:
@@ -1288,6 +1412,9 @@ func land(gn: LevelGeo.Ground) -> void:
 	p.queued = null; p.fakie_t = 0.0
 	p.hd = m + PI if d > PI / 2 else m
 	Audio.play("land", 0.7 if pump else 1.0, _land_pitch() * randf_range(0.95, 1.05))
+	var sk := Audio.surf(surface_mat())
+	if sk == "wood": Audio.play("land_wood", 0.75, randf_range(0.92, 1.08))
+	elif sk == "metal": Audio.play("land_metal", 0.55, randf_range(0.92, 1.08))
 	Ctl.rumble(clampf(impact / 600.0, 0.1, 0.6), clampf((impact - 200.0) / 600.0, 0.0, 0.7), 0.12)
 	dust(p.x, p.y, p.z, 7)
 	if p.man_buf != null and now - p.man_buf.t < Data.DF().manWin + 0.1:
@@ -1428,6 +1555,9 @@ func _blk(g: LevelGeo.Ground) -> bool:
 
 
 func up_air(dt: float) -> void:
+	if p.wr != null:
+		_up_wallride(dt)
+		return
 	var pz := p.z
 	p.vz -= grav() * dt
 	p.z += p.vz * dt
@@ -1445,9 +1575,13 @@ func up_air(dt: float) -> void:
 		else:
 			p.vert_ramp = null
 	if _blk(geo.ground_at(nx, ny)):
-		if _blk(geo.ground_at(nx, p.y)):
+		var hx := _blk(geo.ground_at(nx, p.y))
+		var hy := _blk(geo.ground_at(p.x, ny))
+		if (hx or hy) and _wall_contact(hx, hy):
+			return
+		if hx:
 			nx = p.x; p.vx = 0
-		if _blk(geo.ground_at(p.x, ny)):
+		if hy:
 			ny = p.y; p.vy = 0
 		if _blk(geo.ground_at(nx, ny)):
 			nx = p.x; ny = p.y
@@ -1462,7 +1596,10 @@ func up_air(dt: float) -> void:
 			p.auto_spin = 0
 	elif sp != 0:
 		var a2: float = sp * PS.spin * dt
+		var half0 := int(absf(p.spin) / PI)
 		p.hd += a2; p.spin += a2
+		if int(absf(p.spin) / PI) > half0 or absf(p.spin) < absf(a2) * 1.5:
+			Audio.play("whoosh", 0.45, 0.9 + 0.12 * half0)
 	else:
 		var T = null
 		if p.vert_ramp:
@@ -1669,8 +1806,14 @@ func game_event(e: Dictionary) -> void:
 	if e.d:
 		prev_press[a] = last_press.get(a, -9.0)
 		last_press[a] = now
+		if a == "ollie" and p.st == "air":
+			p.air_ollie_t = now
+			if p.wr != null:
+				_wall_off(true)
+				p.skip_release = true
+				return
 		if a == "flip":
-			if p.st == "air": try_flip()
+			if p.st == "air" and p.wr == null: try_flip()
 			elif p.st in ["ground", "manual", "grind", "lip"]: p.queued = {"k": "flip", "dir": Ctl.dir_key(), "t": now, "ground": true}
 		elif a == "grab":
 			if p.st == "air": try_grab()
@@ -1907,8 +2050,20 @@ func _world(dt: float) -> void:
 	var la := clampf(v.length() / 260.0, 0.0, 1.0)
 	var tx := p.x + v.x * lerpf(0.3, 0.48, la) - vs.x / 2
 	var ty := p.y - p.z * (0.45 if p.st == "air" else 0.6) + v.y * lerpf(0.25, 0.4, la) - vs.y / 2 + 14
-	cam.x += (tx - cam.x) * minf(1, dt * 4.5)
-	cam.y += (ty - cam.y) * minf(1, dt * 4.5)
+	# hohe Sprünge: etwas herauszoomen, damit Landung und Umgebung sichtbar bleiben
+	var hz := 0.0
+	if p.st == "air" or p.st == "lip":
+		var gq := geo.ground_at(p.x, p.y)
+		var fh := 0.0 if gq.h >= CC.WALL else gq.h
+		hz = clampf((p.z - fh - 40.0) / 160.0, 0.0, 1.0) * 0.13
+	hz = maxf(hz, clampf((v.length() - 230.0) / 200.0, 0.0, 1.0) * 0.04)
+	if Save.d.get("camzoom", true) == false:
+		hz = 0.0
+	zoom_out += (hz - zoom_out) * minf(1, dt * (2.2 if hz > zoom_out else 1.4))
+	# beim Grinden/Manual ruhiger nachführen, in der Luft schneller
+	var follow := 6.0 if p.st == "air" else (3.6 if p.st in ["grind", "manual"] else 4.5)
+	cam.x += (tx - cam.x) * minf(1, dt * follow)
+	cam.y += (ty - cam.y) * minf(1, dt * follow)
 	clamp_cam()
 	for q in parts:
 		q.vz -= q.g * dt
@@ -1937,7 +2092,7 @@ func _world(dt: float) -> void:
 		p.trail.append(Vector3(p.x, p.y, p.z))
 	elif not p.trail.is_empty():
 		p.trail.pop_front()
-	Audio.set_roll(minf(1, p.s / 260) if (p.st == "ground" or p.st == "manual") else 0.0)
+	Audio.set_roll(minf(1, p.s / 260) if (p.st == "ground" or p.st == "manual") else 0.0, surface_mat())
 	if (p.st == "ground" or p.st == "air" or p.st == "grind") and (spd > 220 or special_on) and randf() < dt * 30:
 		var a := atan2(v.y, v.x) + randf_range(-0.25, 0.25)
 		parts.append({"x": p.x + randf_range(-14, 14), "y": p.y + randf_range(-10, 10), "z": p.z + randf_range(4, 40), "vx": -cos(a) * 30, "vy": -sin(a) * 30, "vz": 0.0, "life": 0.25, "max": 0.25, "col": Color(1, 1, 1, 0.5) if not special_on else Color(1, 0.82, 0.4, 0.7), "g": 0.0, "s": 1, "type": "streak", "dx": cos(a) * 14, "dy": sin(a) * 14})

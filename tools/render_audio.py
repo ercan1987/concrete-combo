@@ -28,7 +28,9 @@ async def main():
             for k in ['roll','grind']:
                 a=pcm(await pg.evaluate(f"renderLoop('{k}')")); wav(os.path.join(SFX,k+'_loop.wav'),a); print('loop',k)
         if not only or 'music' in only:
+            first=int(os.environ.get('FIRST','0'))
             for i,t in enumerate(tracks):
+                if i<first: continue
                 f=np.frombuffer(base64.b64decode(await pg.evaluate(f"renderTrack({i})")),dtype=np.float32)
                 tmp=f'/tmp/track{i}.f32'; f.tofile(tmp)
                 out=os.path.join(MUS,f"{i+1:02d}_{t['title'].lower().replace(' ','_').replace('-','_')}.ogg")

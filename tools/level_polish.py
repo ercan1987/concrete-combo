@@ -116,7 +116,7 @@ class Polish:
             self.grid.mark(x - 10, y - 10, 20, 20, 50)
             self.dgrid.mark(x - 10, y - 10, 20, 20, 26)
         for (x, y, w, h, s) in self.zones:
-            if s in ("water", "lava", "void", "ice", "grass", "court") or s.startswith("conv"):
+            if s in ("water", "lava", "void", "ice", "grass", "court", "planks", "wood") or s.startswith("conv"):
                 self.grid.mark(x, y, w, h, 40)
             if s in ("water", "lava", "void") or s.startswith("conv"):
                 self.dgrid.mark(x, y, w, h, 20)
@@ -465,6 +465,176 @@ class Polish:
         return n
 
 
+# ---------------------------------------------------------------- Handgebaute Linien
+class Hand:
+    """Bauteile an festen Koordinaten (von Hand geplant) – mit Kollisionsprüfung gegen vorhandene Teile."""
+    def __init__(self, P):
+        self.P = P
+        self.new = []
+
+    def chk(self, x, y, w, h, what, m=10):
+        for (ox, oy, ow, oh, k) in self.P.occ:
+            if x < ox + ow + m and x + w + m > ox and y < oy + oh + m and y + h + m > oy:
+                print("   ! %s %s überlappt %s" % (self.P.lv, what, k))
+                break
+        for (dx, dy, k) in self.P.deco:
+            if k != "light" and x - 8 < dx < x + w + 8 and y - 8 < dy < y + h + 14:
+                print("   ! %s %s überdeckt Deko/Pickup bei (%d,%d)" % (self.P.lv, what, dx, dy))
+                break
+        for (nx, ny, nw, nh, k) in self.new:
+            if x < nx + nw and x + w > nx and y < ny + nh and y + h > ny and not k.startswith(what.split(":")[0]):
+                print("   ! %s %s überlappt neues %s" % (self.P.lv, what, k))
+                break
+        self.new.append((x, y, w, h, what))
+        self.P.grid.mark(x, y, w, h, 60)
+        self.P.dgrid.mark(x, y, w, h, 22)
+
+    def box(self, x, y, w, h, H, kind="ledge", what="Box", **kw):
+        self.chk(x, y, w, h, what)
+        self.P.box(x, y, w, h, H, kind, **kw)
+
+    def ramp(self, x, y, w, h, H, d, kind="kicker", what="Rampe", mat=""):
+        self.chk(x, y, w, h, what)
+        self.P.ramp(x, y, w, h, H, d, kind, mat)
+
+    def rail(self, x, y, ex, ey, H=10, kind="rail", what="Rail"):
+        self.chk(min(x, x + ex) - 4, min(y, y + ey) - 4, abs(ex) + 8, abs(ey) + 8, what)
+        self.P.rail(x, y, ex, ey, H, kind)
+
+    def gap(self, name, pts, a, b, both=False):
+        self.P._node("Gaps", "Gap", "gap", {"gap_name": '"%s"' % name, "points": pts, "takeoff": "Rect2i(%d, %d, %d, %d)" % a,
+                     "landing": "Rect2i(%d, %d, %d, %d)" % b, "both_ways": "true" if both else "false"})
+
+    # --- Bausteine
+    def hubba(self, x, y, w=200, H=20, name="Hubba"):
+        """Podest mit Treppe nach Süden und Handlauf rechts."""
+        self.box(x, y, w, 60, H, "platform", name + ":Podest")
+        self.ramp(x + 20, y + 60, w - 70, 44, H, "N", "stairs", name + ":Treppe")
+        self.rail(x + w - 28, y + 58, 0, 52, 12, "rail", name + ":Handlauf")
+
+    def pyramid(self, cx, cy, pw=120, ph=50, H=16, d=46, mat="concrete", name="Pyramide"):
+        px, py = cx - pw / 2, cy - ph / 2
+        self.ramp(px, py - d, pw, d, H, "S", "bank", name + ":N", mat)
+        self.ramp(px - d, py, d, ph, H, "E", "bank", name + ":W", mat)
+        self.box(px, py, pw, ph, H, "platform", name + ":Mitte")
+        self.ramp(px + pw, py, d, ph, H, "W", "bank", name + ":O", mat)
+        self.ramp(px, py + ph, pw, d, H, "N", "bank", name + ":S", mat)
+
+    def funbox(self, x, y, w=140, H=14, mat="concrete", name="Funbox"):
+        self.box(x, y, w, 60, H, "funbox", name + ":Box")
+        self.ramp(x - 40, y + 8, 40, 44, H, "E", "kicker", name + ":KW", mat)
+        self.ramp(x + w, y + 8, 40, 44, H, "W", "kicker", name + ":KO", mat)
+
+    def pad(self, x, y, w=200, h=50, name="Pad"):
+        self.box(x, y, w, h, 6, "ledge", name)
+
+
+def hand_plan(fn):
+    """Erst die handgebauten Teile, dann wenige automatische Lückenfüller, Deko und Bodenkunst."""
+    def extra(P):
+        H = Hand(P)
+        fn(H)
+        return len(H.new)
+    return extra
+
+
+def L_freibad(H):
+    H.box(1540, 100, 220, 20, 14, "ledge", "Sonnendeck-Ledge")
+    H.rail(1540, 190, 230, 0, 10, "rail", "Sonnendeck-Rail")
+    H.funbox(140, 400, 140, name="Liegewiesen-Box")
+    H.pyramid(1430, 965, name="Beckenpyramide")
+    H.gap("Kassen-Drop", 500, (30, 140, 300, 70), (100, 390, 230, 90))
+    H.gap("Kiosk-Überflug", 800, (600, 690, 95, 120), (950, 690, 110, 120))
+
+
+def L_schule(H):
+    H.hubba(140, 350, 180, name="Hof-Hubba")
+    H.box(90, 870, 200, 22, 12, "ledge", "Grünstreifen-Ledge")
+    H.pad(650, 790, 200, name="Pausen-Pad")
+    H.pyramid(1460, 725, name="Hofpyramide")
+    H.gap("Podest-Pyramide", 600, (900, 20, 210, 106), (1190, 60, 280, 240))
+
+
+def L_docks(H):
+    H.hubba(780, 500, 200, name="Lager-Hubba")
+    H.box(80, 680, 260, 24, 14, "crate", "Kistenreihe")
+    H.pad(400, 560, 160, name="Kai-Pad")
+    H.pyramid(1580, 245, mat="wood", name="Hafenpyramide")
+    H.ramp(880, 950, 44, 60, 14, "E", "kicker", "Becken-Kicker", "wood")
+    H.gap("Hafenbecken-Sprung", 700, (880, 940, 70, 80), (1090, 920, 120, 110))
+
+
+def L_mall(H):
+    H.box(130, 380, 120, 40, 14, "planter", "Kübel A")
+    H.box(340, 380, 120, 40, 14, "planter", "Kübel B")
+    H.box(120, 260, 110, 44, 46, "kiosk", "Mall-Kiosk")
+    H.box(1100, 700, 300, 22, 12, "ledge", "Atrium-Ledge")
+    H.pad(1150, 820, 220, name="Atrium-Pad")
+    H.rail(480, 240, 340, 0, 10, "rail", "Schaufenster-Rail")
+    H.gap("Kübel-Kette", 350, (130, 370, 120, 60), (340, 370, 120, 60), True)
+    H.gap("Springbrunnen-Sprung", 800, (700, 360, 160, 60), (700, 580, 160, 60), True)
+
+
+def L_park(H):
+    H.funbox(780, 230, 140, name="Flow-Box")
+    H.rail(680, 360, 300, 0, 10, "rail", "Flow-Rail")
+    H.hubba(700, 880, 200, name="Werk-Hubba")
+    H.pad(1280, 640, 220, name="Werk-Pad")
+    H.gap("Treppen-Monster", 500, (1200, 400, 210, 100), (1190, 575, 230, 90))
+
+
+def L_plaza(H):
+    H.hubba(450, 140, 200, name="Plaza-Hubba")
+    H.pad(1000, 180, 220, name="Plaza-Pad")
+    H.rail(700, 300, 300, 0, 10, "rail", "Plaza-Rail")
+    H.box(180, 380, 24, 260, 12, "ledge", "Neon-Bank")
+    H.pyramid(1620, 505, name="Neon-Pyramide")
+    H.gap("Plaza-Sprung", 600, (820, 380, 160, 60), (820, 610, 160, 60))
+
+
+def L_kanal(H):
+    H.funbox(220, 900, 140, name="Flut-Box")
+    H.box(100, 700, 240, 24, 14, "ledge", "Ufer-Ledge")
+    H.hubba(150, 1350, 200, name="Schleusen-Hubba")
+    H.pad(380, 1580, 200, name="Kanal-Pad")
+    H.pyramid(1050, 520, name="Kanal-Pyramide")
+    H.box(900, 1550, 300, 24, 14, "ledge", "Damm-Ledge")
+    H.ramp(600, 780, 44, 60, 14, "E", "kicker", "Kanal-Kicker")
+    H.gap("Kanal-Sprung", 400, (590, 770, 70, 80), (740, 760, 110, 100))
+
+
+def L_dach(H):
+    H.hubba(100, 620, 200, name="Dach-Hubba")
+    H.rail(450, 780, 250, 0, 10, "rail", "Dach-Rail")
+    H.funbox(90, 1080, 140, mat="metal", name="Dach-Box")
+    H.pad(1000, 470, 220, name="Dach-Pad")
+    H.box(1300, 430, 300, 24, 14, "ledge", "Brüstung")
+    H.box(1650, 330, 80, 60, 60, "watertower", "Wasserturm")
+    H.ramp(1100, 662, 80, 44, 16, "N", "kicker", "Schacht-Kicker", "metal")
+    H.gap("Schacht-Sprung", 600, (1090, 650, 100, 70), (1060, 380, 160, 160))
+
+
+def L_winter(H):
+    H.pyramid(1400, 470, mat="wood", name="Schneepyramide")
+    H.rail(1200, 620, 350, 0, 10, "log", "Stamm-Rail")
+    H.hubba(120, 520, 200, name="Holzpodest")
+    H.pad(700, 1040, 220, name="Eis-Pad")
+    H.gap("Holzpodest-Drop", 450, (120, 520, 200, 60), (100, 612, 240, 230))
+
+
+def L_giesserei(H):
+    H.hubba(450, 760, 200, name="Gießerei-Hubba")
+    H.pad(1200, 800, 220, name="Hallen-Pad")
+    H.box(1350, 920, 160, 96, 32, "container", "Hallen-Container", color=0)
+    H.pyramid(960, 440, mat="metal", name="Ofenpyramide")
+    H.box(80, 1000, 260, 24, 14, "ledge", "Schlacke-Ledge")
+    H.gap("Förderband-Sprung", 400, (800, 640, 300, 80), (800, 775, 300, 90))
+
+
+HAND = {"freibad": L_freibad, "schule": L_schule, "docks": L_docks, "mall": L_mall, "park": L_park, "plaza": L_plaza,
+        "kanal": L_kanal, "dach": L_dach, "winter": L_winter, "giesserei": L_giesserei}
+
+
 def remove_old(txt):
     return re.sub(r'\n\[node name="P_[^"]*"[^\n]*(?:\n(?!\[)[^\n]*)*', "", txt)
 
@@ -479,12 +649,15 @@ def apply(lv, plan):
     print("%-10s +%d Teile %s" % (lv, len(P.nodes), out))
 
 
+SPOTS_OFF = os.environ.get("NOSPOTS") == "1"
+
+
 def std(spots, dress=True, ground=6, grass=True, extra=None):
     def plan(P):
         r = {}
         if extra:
             r["extra"] = extra(P)
-        r["spots"] = P.place_spots(spots)
+        r["spots"] = 0 if SPOTS_OFF else P.place_spots(spots)
         if P.theme in ("plaza", "foundry", "roof"):
             col = {"plaza": (190, 150, 255), "foundry": (255, 150, 70), "roof": (255, 200, 140)}[P.theme]
             for (cx, cy) in P.centers:
@@ -499,16 +672,16 @@ def std(spots, dress=True, ground=6, grass=True, extra=None):
 
 
 PLANS = {
-    "freibad": std(8),
-    "schule": std(12),
-    "docks": std(12),
-    "mall": std(12, ground=4),
-    "park": std(12),
-    "plaza": std(12),
-    "kanal": std(12),
-    "dach": std(10),
-    "winter": std(12),
-    "giesserei": std(10, ground=5),
+    "freibad": std(2, extra=hand_plan(L_freibad)),
+    "schule": std(3, extra=hand_plan(L_schule)),
+    "docks": std(3, extra=hand_plan(L_docks)),
+    "mall": std(3, ground=4, extra=hand_plan(L_mall)),
+    "park": std(4, extra=hand_plan(L_park)),
+    "plaza": std(3, extra=hand_plan(L_plaza)),
+    "kanal": std(3, extra=hand_plan(L_kanal)),
+    "dach": std(3, extra=hand_plan(L_dach)),
+    "winter": std(4, extra=hand_plan(L_winter)),
+    "giesserei": std(3, ground=5, extra=hand_plan(L_giesserei)),
 }
 
 if __name__ == "__main__":

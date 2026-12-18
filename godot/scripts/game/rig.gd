@@ -210,7 +210,15 @@ func update(dt: float, st: Dictionary) -> void:
 			feet_lift = 0.0
 			var fl = st.get("flip", null)
 			var gb = st.get("grab", null)
-			if fl != null:
+			if st.has("wr"):
+				# Wallride: Brett kippt Richtung Wand, Körper lehnt sich hinein
+				var sd := float(st.wr)
+				board_basis = rot(Vector3(1, 0, 0), -62.0 * sd)
+				board_c = Vector3(0, 0, DECK_Z + 2.0)
+				lean_b = -0.55 * sd
+				crouch = 0.6
+				arms = "balance"
+			elif fl != null:
 				var spec: Dictionary = TrickAnims.FLIP.get(fl.id, {"roll": 360})
 				var ph: float = clampf(fl.ph, 0, 1)
 				var e := smooth(ph)
@@ -247,7 +255,8 @@ func update(dt: float, st: Dictionary) -> void:
 			elif gb != null:
 				var spec2: Dictionary = TrickAnims.GRAB.get(gb.id, {"hand": "b", "pt": 0.0, "side": "toe"})
 				grab_in = minf(1.0, float(gb.t) / 0.16)
-				var e2 := smooth(grab_in)
+				var tweak := smooth(clampf((float(gb.t) - 0.35) / 0.5, 0, 1))
+				var e2 := smooth(grab_in) * (1.0 + 0.35 * tweak)
 				var legs: float = spec2.get("legs", 0.8)
 				crouch = lerpf(0.55, 0.45 + legs * 0.55, e2)
 				var spin_r := float(spec2.get("spin_roll", 0)) * fmod(float(gb.t) / 0.6, 1.0)
@@ -272,6 +281,12 @@ func update(dt: float, st: Dictionary) -> void:
 				grab_in = 0.0
 				var vz: float = st.get("vz", 0.0)
 				crouch = 0.45 + clampf(-vz / 400.0, -0.2, 0.3)
+			# Drehen: Oberkörper führt die Drehung an, Arme öffnen sich
+			var sd2 := float(st.get("spin_dir", 0))
+			if sd2 != 0 and fl == null:
+				torso_yaw = lerpf(torso_yaw, deg_to_rad(28.0) * sd2, 0.7)
+				if gb == null:
+					arms = "flail"
 		"grind":
 			var spec3: Dictionary = TrickAnims.GRIND.get(st.get("gid", ""), {})
 			draw_hd = hd + deg_to_rad(float(spec3.get("yaw", 0)))
@@ -326,17 +341,27 @@ func update(dt: float, st: Dictionary) -> void:
 				hand_t["f"] = Vector3(1, -7 * k, 34 * k)
 				hand_t["b"] = Vector3(1, 7 * k, 34 * k)
 		"bail":
+			# Phasen (bt läuft von 1.4 bis 0): Fallen/Überschlag (1.4–1.0), Liegen/Rutschen (1.0–0.45), Aufstehen (0.45–0)
 			var bt: float = st.get("bail_t", 0.0)
-			var a := 0.0
-			if bt > 1.0: a = smooth((1.4 - bt) / 0.4)
-			elif bt > 0.4: a = 1.0
-			else: a = 1.0 - smooth((0.4 - bt) / 0.4)
-			global_basis = rot(Vector3(0, 1, 0), 82 * a) * rot(Vector3(1, 0, 0), sin(t * 9) * 8 * a)
-			global_pivot = Vector3(0, 0, 0)
-			crouch = 0.3 + 0.3 * a
-			arms = "flail" if bt > 1.0 else "relaxed"
-			ff_free = Vector3(6 * k, 3 + 3 * a, 0.5)
-			bf_free = Vector3(-6 * k, -2 * a, 0.5)
+			var kind := int(st.get("bail_k", 0))
+			var hard: bool = st.get("bail_hard", false)
+			var axis := Vector3(0, 1, 0) if kind < 2 else Vector3(1, 0, 0)
+			var sg := 1.0 if kind % 2 == 0 else -1.0
+			var fall := smooth(clampf((1.4 - bt) / 0.4, 0, 1))
+			var up := smooth(clampf(bt / 0.45, 0, 1))
+			var a := fall * up
+			var ang := 84.0 * a * sg
+			if hard:
+				# Überschlag: eine volle Rolle während des Fallens
+				ang += 360.0 * sg * smooth(clampf((1.4 - bt) / 0.45, 0, 1)) * up
+			var wob := sin(t * 11) * 6 * a * clampf((bt - 0.45) / 0.55, 0, 1)
+			global_basis = rot(axis, ang) * rot(Vector3(0, 0, 1), wob)
+			global_pivot = Vector3(0, 0, 9 * k * a)
+			crouch = 0.25 + 0.45 * a
+			lean_f = -0.2 * a * sg if kind < 2 else 0.0
+			arms = "flail" if bt > 1.0 else ("plant" if bt < 0.45 else "relaxed")
+			ff_free = Vector3(6 * k, 3 + 4 * a, 0.5 + 3 * a)
+			bf_free = Vector3(-6 * k, -2 - 3 * a, 0.5 + 2 * a)
 
 	crouch_s = lerpf(crouch_s, clampf(crouch, 0, 1), minf(1, dt * 18))
 	_build(torso_yaw, deg_to_rad(body_yaw), lean_f, lean_b, arms, hand_t, ff_free, bf_free, feet_lift, spread, bal, st)

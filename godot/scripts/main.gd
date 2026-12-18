@@ -61,6 +61,18 @@ func _ready() -> void:
 		var ct := Node.new()
 		ct.set_script(load("res://scripts/dev/ctltest.gd"))
 		add_child(ct)
+	if "--walltest" in OS.get_cmdline_user_args():
+		var wt := Node.new()
+		wt.set_script(load("res://scripts/dev/walltest.gd"))
+		add_child(wt)
+	if "--gaptest" in OS.get_cmdline_user_args():
+		var gt := Node.new()
+		gt.set_script(load("res://scripts/dev/gaptest.gd"))
+		add_child(gt)
+	if "--audit" in OS.get_cmdline_user_args():
+		var au := Node.new()
+		au.set_script(load("res://scripts/dev/audit.gd"))
+		add_child(au)
 	if "--jumptest" in OS.get_cmdline_user_args():
 		var jt := Node.new()
 		jt.set_script(load("res://scripts/dev/jumptest.gd"))
@@ -336,9 +348,11 @@ func update_cam(d: float) -> void:
 		var c: Vector2 = game.cam
 		if game.shake > 0:
 			c += Vector2(randf_range(-3, 3), randf_range(-3, 3)) * game.shake * 3
-		c.x = clampf(c.x, 0, maxf(0, level.size.x - vs.x))
-		c.y = clampf(c.y, -CC.TOP, level.size.y - vs.y)
-		var z: float = 1.0 + game.zoom_kick
+		var z: float = 1.0 + game.zoom_kick - game.zoom_out
+		# Rand: beim Herauszoomen nicht über den Levelrand hinaus zeigen
+		var ext := vs * (1.0 / z - 1.0) / 2.0
+		c.x = clampf(c.x, ext.x, maxf(ext.x, level.size.x - vs.x - ext.x))
+		c.y = clampf(c.y, -CC.TOP + ext.y, maxf(-CC.TOP + ext.y, level.size.y - vs.y - ext.y))
 		if dbg_ov > 0:
 			cam.zoom = Vector2(dbg_ov, dbg_ov); cam.position = dbg_ov_pos
 			return
@@ -396,6 +410,8 @@ func _dbg(cmd: String) -> void:
 		var a := cmd.substr(3).split(",")
 		dbg_ov = float(a[0])
 		dbg_ov_pos = Vector2(float(a[1]), float(a[2])) if a.size() > 2 else Vector2(0, -CC.TOP)
+	elif cmd == "bail":
+		game.bail()
 	elif cmd.begins_with("hud:"):
 		ui.visible = cmd.ends_with("1")
 	elif cmd.begins_with("tp:"):

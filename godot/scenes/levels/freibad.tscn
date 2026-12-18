@@ -834,28 +834,28 @@ length = 90
 
 [node name="P_Box1" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(126, 400)
-size = Vector2i(180, 20)
-height = 12
+position = Vector2(1540, 100)
+size = Vector2i(220, 20)
+height = 14
 kind = "ledge"
 
-[node name="P_Box2" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(156, 452)
-size = Vector2i(120, 20)
-height = 8
-kind = "ledge"
+[node name="P_Rail2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1540, 190)
+end = Vector2i(230, 0)
+height = 10
+kind = "rail"
 
 [node name="P_Box3" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1380, 938)
+position = Vector2(140, 400)
 size = Vector2i(140, 60)
 height = 14
 kind = "funbox"
 
 [node name="P_Ramp4" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(1340, 946)
+position = Vector2(100, 408)
 size = Vector2i(40, 44)
 dir = "E"
 height = 14
@@ -864,95 +864,187 @@ mat = "concrete"
 
 [node name="P_Ramp5" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(1520, 946)
+position = Vector2(280, 408)
 size = Vector2i(40, 44)
 dir = "W"
 height = 14
 kind = "kicker"
 mat = "concrete"
 
-[node name="P_Deco6" type="Node2D" parent="Objects"]
+[node name="P_Ramp6" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1370, 894)
+size = Vector2i(120, 46)
+dir = "S"
+height = 16
+kind = "bank"
+mat = "concrete"
+
+[node name="P_Ramp7" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1324, 940)
+size = Vector2i(46, 50)
+dir = "E"
+height = 16
+kind = "bank"
+mat = "concrete"
+
+[node name="P_Box8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1370, 940)
+size = Vector2i(120, 50)
+height = 16
+kind = "platform"
+
+[node name="P_Ramp9" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1490, 940)
+size = Vector2i(46, 50)
+dir = "W"
+height = 16
+kind = "bank"
+mat = "concrete"
+
+[node name="P_Ramp10" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1370, 990)
+size = Vector2i(120, 46)
+dir = "N"
+height = 16
+kind = "bank"
+mat = "concrete"
+
+[node name="P_Gap11" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Kassen-Drop"
+points = 500
+takeoff = Rect2i(30, 140, 300, 70)
+landing = Rect2i(100, 390, 230, 90)
+both_ways = false
+
+[node name="P_Gap12" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Kiosk-Überflug"
+points = 800
+takeoff = Rect2i(600, 690, 95, 120)
+landing = Rect2i(950, 690, 110, 120)
+both_ways = false
+
+[node name="P_Deco13" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(209, 1214)
 kind = "tree"
 variant = 2
 
-[node name="P_Deco7" type="Node2D" parent="Objects"]
+[node name="P_Deco14" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(394, 1200)
 kind = "bush"
 variant = 0
 
-[node name="P_Deco8" type="Node2D" parent="Objects"]
+[node name="P_Deco15" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(178, 594)
 kind = "bush"
 variant = 2
 
-[node name="P_Deco9" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(958, 1248)
-kind = "bush"
-variant = 0
-
-[node name="P_Deco10" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(623, 1244)
-kind = "bin"
-variant = 2
-
-[node name="P_Deco11" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1048, 1250)
-kind = "bin"
-variant = 2
-
-[node name="P_Deco12" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1808, 86)
-kind = "bin"
-variant = 0
-
-[node name="P_Deco13" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(47, 521)
-kind = "tree"
-variant = 0
-
-[node name="P_Deco14" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1510, 1253)
-kind = "bin"
-variant = 1
-
-[node name="P_Deco15" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(724, 1247)
-kind = "lamp"
-variant = 0
-
 [node name="P_Deco16" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1700, 34)
+position = Vector2(284, 1247)
 kind = "tree"
 variant = 0
 
-[node name="P_Decal17" type="Node2D" parent="Ground"]
+[node name="P_Deco17" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(60, 537)
+kind = "tree"
+variant = 1
+
+[node name="P_Deco18" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1779, 1088)
+kind = "bush"
+variant = 1
+
+[node name="P_Deco19" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(593, 1246)
+kind = "bin"
+variant = 2
+
+[node name="P_Deco20" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1068, 1248)
+kind = "tree"
+variant = 2
+
+[node name="P_Deco21" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(36, 394)
+kind = "bin"
+variant = 2
+
+[node name="P_Deco22" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1158, 1250)
+kind = "tree"
+variant = 0
+
+[node name="P_Deco23" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1476, 1230)
+kind = "tree"
+variant = 1
+
+[node name="P_Deco24" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(834, 1247)
+kind = "tree"
+variant = 0
+
+[node name="P_Deco25" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(733, 1244)
+kind = "bush"
+variant = 1
+
+[node name="P_Deco26" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1712, 44)
+kind = "tree"
+variant = 2
+
+[node name="P_Deco27" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1390, 1222)
+kind = "tree"
+variant = 1
+
+[node name="P_Deco28" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(39, 1054)
+kind = "bush"
+variant = 2
+
+[node name="P_Decal29" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
-position = Vector2(1448, 222)
+position = Vector2(1434, 796)
 kind = "puddle"
 
-[node name="P_Decal18" type="Node2D" parent="Ground"]
+[node name="P_Decal30" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
 position = Vector2(137, 888)
 kind = "puddle"
 
-[node name="P_Decal19" type="Node2D" parent="Ground"]
+[node name="P_Decal31" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
-position = Vector2(1660, 140)
-kind = "manhole"
+position = Vector2(830, 871)
+kind = "graffiti"
+text = "RIDE"
+color = 4
+scale_px = 2
 
-[node name="P_Decal20" type="Node2D" parent="Ground"]
+[node name="P_Decal32" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
 position = Vector2(1012, 1095)
 kind = "graffiti"
@@ -960,12 +1052,12 @@ text = "FLOW"
 color = 3
 scale_px = 3
 
-[node name="P_Decal21" type="Node2D" parent="Ground"]
+[node name="P_Decal33" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
 position = Vector2(1121, 762)
 kind = "manhole"
 
-[node name="P_Decal22" type="Node2D" parent="Ground"]
+[node name="P_Decal34" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
 position = Vector2(1154, 610)
 kind = "tracks"
