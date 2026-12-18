@@ -91,6 +91,10 @@ func _chat_key(e: InputEvent) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F and not Ctl.typing and main.state != "editor":
+		main.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T and main.state == "play" and game.online and not game.paused and not Ctl.typing:
 		open_chat()
 		get_viewport().set_input_as_handled()
@@ -437,8 +441,16 @@ func ui_event(e: Dictionary) -> void:
 	var tap = tap_hit(e) if nav == "tap" else null
 	var st: String = main.state
 	if st == "title":
+		if tap is String and tap == "fs":
+			main.toggle_fullscreen()
+			return
 		if ok or nav == "tap":
+			if is_touch and not main.is_fs and main.fs_supported():
+				main.toggle_fullscreen()
 			main.go("menu")
+		return
+	if tap is String and tap == "fs":
+		main.toggle_fullscreen()
 		return
 	if st == "menu":
 		if nav == "up": sel = posmod(sel - 1, MENU.size()); Audio.play("ui")
@@ -650,6 +662,7 @@ func _draw() -> void:
 			else:
 				goals_panel(206, 32, 248, main.level.level_id, main.level.goals, true)
 			now_playing_badge(24, 170)
+			btn("fs", "Vollbild beenden" if main.is_fs else "Vollbild", 24, 186, 150, 18, false)
 	elif st == "editor":
 		main.editor.draw_ui()
 	elif st == "loading":
@@ -1105,6 +1118,11 @@ func draw_title() -> void:
 		rig_preview("title%d" % i, i, int(Save.char_save(Data.CHARS[i].id).skin), 80 + i * 80, 214, 1.6, i * 0.45)
 	if int(t * 2) % 2 == 0:
 		ut("Tippen zum Starten" if is_touch else "Enter oder Leertaste", 240, 240, 12, Color.WHITE, "center")
+	fs_btn()
+
+
+func fs_btn() -> void:
+	btn("fs", "Vollbild beenden" if main.is_fs else "Vollbild", 480 - 92, 250, 86, 16, false)
 
 
 func draw_menu() -> void:
@@ -1132,7 +1150,8 @@ func draw_menu() -> void:
 	ut("Ziele gesamt: %d/100" % Save.total_goals(), 280, 192, 8, Color("#bdf5d8"), "left", 600)
 	ut("Board: " + Data.BOARDS[int(Save.d.board)].name, 280, 204, 8, Color.WHITE, "left", 600)
 	now_playing_badge(210, 226)
-	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen", 16, 246, 8, Color(1, 1, 1, 0.65), "left", 600)
+	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen · F Vollbild", 16, 246, 8, Color(1, 1, 1, 0.65), "left", 600)
+	fs_btn()
 
 
 func draw_levels() -> void:

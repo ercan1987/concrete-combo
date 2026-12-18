@@ -36,6 +36,7 @@ func _ready() -> void:
 		return
 	_load_level_scene(Data.LEVELS[0])
 	_web_hooks()
+	_fs_setup()
 	_url_park.call_deferred()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--mptest="):
@@ -66,6 +67,57 @@ func set_level(n: SkateLevel) -> void:
 		world.remove_child(level)
 	level = n
 	world.add_child(level)
+
+
+var is_fs := false
+var _fs_t := 0.0
+
+const FS_JS := """
+(function(){
+  if (window.ccFSInit) return; window.ccFSInit = true;
+  window.ccFS = false; window.ccWantFS = false;
+  window.ccFSCan = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  function upd(){ window.ccFS = !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd);
+  window.ccDoFS = function(){
+    var d = document, e = d.documentElement;
+    try {
+      if (!(d.fullscreenElement || d.webkitFullscreenElement)) {
+        var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, {navigationUI: 'hide'});
+        var lock = function(){ try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); } catch(x){} };
+        if (r && r.then) r.then(lock).catch(function(){}); else lock();
+      } else { (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+    } catch (x) {}
+  };
+  // echter Nutzer-Klick im Browser (für Browser, die das verlangen)
+  document.addEventListener('pointerup', function(){ if (window.ccWantFS) { window.ccWantFS = false; window.ccDoFS(); } }, true);
+  document.addEventListener('touchend', function(){ if (window.ccWantFS) { window.ccWantFS = false; window.ccDoFS(); } }, true);
+})();
+"""
+
+
+func _fs_setup() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval(FS_JS, true)
+
+
+func fs_supported() -> bool:
+	if OS.has_feature("web"):
+		return bool(JavaScriptBridge.eval("window.ccFSCan === true", true))
+	return true
+
+
+## Vollbild an/aus (Browser: Fullscreen-API + Querformat auf dem Handy)
+func toggle_fullscreen() -> void:
+	if OS.has_feature("web"):
+		if not fs_supported():
+			ui.flash("Vollbild: im Browser-Menü „Zum Home-Bildschirm“ hinzufügen")
+			ui.msg_t = 4.0
+			return
+		JavaScriptBridge.eval("window.ccDoFS(); window.ccWantFS = !window.ccFS;", true)
+	else:
+		var m := DisplayServer.window_get_mode()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if m == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 ## Park aus dem Link (?park=CC1-…) öffnen
@@ -128,6 +180,13 @@ func _notification(what: int) -> void:
 
 func _process(d: float) -> void:
 	_t += d
+	_fs_t -= d
+	if _fs_t <= 0:
+		_fs_t = 0.5
+		if OS.has_feature("web"):
+			is_fs = bool(JavaScriptBridge.eval("window.ccFS === true", true))
+		else:
+			is_fs = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	# Eingabe-Ereignisse verteilen
 	while not Ctl.events.is_empty():
 		var e: Dictionary = Ctl.events.pop_front()

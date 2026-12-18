@@ -18,6 +18,10 @@ var bcol_d: Color
 var t := 0.0
 var push_ph := 0.0
 var push_amt := 0.0
+var push_state := 0      ## 0 aus · 1 Fuß runter · 2 Fuß am Boden · 3 zurück aufs Board
+var push_t := 0.0
+var plant := Vector3.ZERO
+var lift_from := Vector3.ZERO
 var lean_s := 0.0
 var crouch_s := 0.3
 var pony: Array = []
@@ -43,7 +47,7 @@ const BASE := {
 	"skin": [238, 190, 160], "skin_d": [206, 146, 124],
 	"shirt": [236, 236, 244], "shirt_d": [192, 192, 210],
 	"jacket": [46, 44, 62], "jacket_l": [82, 80, 106], "jacket_d": [30, 28, 42],
-	"pants": [70, 54, 74], "pants_l": [96, 78, 100], "pants_d": [48, 36, 52],
+	"pants": [78, 66, 88], "pants_l": [114, 100, 126], "pants_d": [48, 36, 52],
 	"acc": [214, 54, 64], "acc_d": [158, 34, 48],
 }
 const HAIR := {"kai": "spiky", "mila": "long", "theo": "short", "yuki": "bob", "bruno": "cap"}
@@ -118,7 +122,7 @@ func update(dt: float, st: Dictionary) -> void:
 	global_basis = Basis.IDENTITY
 	global_pivot = Vector3.ZERO
 	var body_yaw := 0.0
-	var torso_yaw := deg_to_rad(18)
+	var torso_yaw := deg_to_rad(-12)
 	var lean_f := 0.05
 	var lean_b := 0.0
 	var crouch := 0.25
@@ -143,26 +147,43 @@ func update(dt: float, st: Dictionary) -> void:
 			board_basis = rot(Vector3(1, 0, 0), rad_to_deg(lean_s) * 0.35)
 			lean_b = lean_s
 			# Pushen
+			# Pushen: Fuß setzt neben dem Board (Zehenseite, vorne) auf, bleibt am Boden stehen
+			# (wandert relativ zum Board mit dessen Tempo nach hinten) und kommt in einem Bogen zurück.
 			var pushing: bool = st.get("pushing", false) and spd < 200
-			push_amt = move_toward(push_amt, 1.0 if pushing else 0.0, dt * 4)
-			if push_amt > 0.01:
-				push_ph = fmod(push_ph + dt / 0.62, 1.0)
-				torso_yaw = lerpf(torso_yaw, deg_to_rad(62), push_amt)
-				crouch = lerpf(crouch, 0.45, push_amt)
-				var ph := push_ph
-				var fp: Vector3
-				var on_board := bpt(Vector3(-6.5 * k, 0.8, 0))
-				var g1 := Vector3(3, 5.5, 0.3)
-				var g2 := Vector3(-15, 5.5, 0.3)
-				if ph < 0.22:
-					fp = on_board.lerp(g1, smooth(ph / 0.22)) + Vector3(0, 0, sin(ph / 0.22 * PI) * 4)
-				elif ph < 0.7:
-					fp = g1.lerp(g2, (ph - 0.22) / 0.48)
-				else:
-					var q := (ph - 0.7) / 0.3
-					fp = g2.lerp(on_board, smooth(q)) + Vector3(0, 0, sin(q * PI) * 6)
-				bf_free = on_board.lerp(fp, push_amt)
+			var on_board := bpt(Vector3(-6.0 * k, 0.6, 0))
+			if pushing and push_state == 0:
+				push_state = 1; push_t = 0.0; lift_from = on_board
+			if push_state != 0:
+				push_t += dt
+				var fp := on_board
+				match push_state:
+					1:
+						var q := smooth(clampf(push_t / 0.17, 0, 1))
+						var tgt := Vector3(4.5 * k, 5.2, 0.3)
+						fp = lift_from.lerp(tgt, q) + Vector3(0, 0, sin(q * PI) * 3.5)
+						if push_t >= 0.17:
+							push_state = 2; push_t = 0.0; plant = tgt
+					2:
+						plant.x -= maxf(spd, 40.0) * dt * 0.9
+						fp = plant
+						if plant.x < -15.0 * k or push_t > 0.42:
+							push_state = 3; push_t = 0.0; lift_from = plant
+					3:
+						var q2 := smooth(clampf(push_t / 0.22, 0, 1))
+						fp = lift_from.lerp(on_board, q2) + Vector3(0, 0, sin(q2 * PI) * 5.0)
+						if push_t >= 0.22:
+							push_state = 1 if pushing else 0
+							push_t = 0.0; lift_from = on_board
+				push_amt = move_toward(push_amt, 1.0, dt * 8)
+				# Körper dreht nach vorne, Standbein beugt sich während der Fuß am Boden ist
+				var dip := 0.25 if push_state == 2 else 0.0
+				torso_yaw = lerpf(torso_yaw, deg_to_rad(-58), push_amt)
+				crouch = lerpf(crouch, 0.42 + dip, push_amt)
+				lean_f = 0.12 * push_amt
+				bf_free = fp
+				push_ph = fmod(push_ph + dt / 0.8, 1.0)
 			else:
+				push_amt = move_toward(push_amt, 0.0, dt * 6)
 				push_ph = 0.0
 			arms = "ride"
 			if spd < 8 and state == "ground":
@@ -308,7 +329,7 @@ func update(dt: float, st: Dictionary) -> void:
 func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arms: String, hand_t: Dictionary, ff_free, bf_free, feet_lift: float, spread: float, bal: float, st: Dictionary) -> void:
 	J = {}
 	var by := Basis(Vector3(0, 0, 1), body_yaw)
-	var hip_h := DECK_Z + (16.0 - 7.0 * crouch_s) * k
+	var hip_h := DECK_Z + (14.1 - 5.0 * crouch_s) * k
 	var hc := by * Vector3(-0.3 - lean_f * 2, -0.6 + lean_b * 2, 0) + Vector3(0, 0, hip_h + board_c.z - DECK_Z)
 	# Torso-Richtungen
 	var fwd := by * Vector3(-sin(torso_yaw), cos(torso_yaw), 0)       # Brust zeigt hierhin (Zehenseite)
@@ -316,13 +337,13 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 	var up := Vector3(lean_f, lean_b * 0.8, 1).normalized()
 	up = up.rotated(Vector3(0, 0, 1), body_yaw) if body_yaw != 0 else up
 	var hip_lat := by * Vector3(cos(torso_yaw * 0.4), sin(torso_yaw * 0.4), 0)
-	var chest := hc + up * (11.5 * k)
-	var neck := chest + up * (2.0 * k)
-	var head := neck + up * (6.0 * k) + Vector3(0, 0, sin(t * 2.2) * 0.3)
-	var sh_f := chest + lat * (4.6 * k)
-	var sh_b := chest - lat * (4.6 * k)
-	var hp_f := hc + hip_lat * (2.6 * k)
-	var hp_b := hc - hip_lat * (2.6 * k)
+	var chest := hc + up * (9.6 * k)
+	var neck := chest + up * (1.4 * k)
+	var head := neck + up * (7.2 * k) + Vector3(0, 0, sin(t * 2.2) * 0.3)
+	var sh_f := chest + lat * (4.8 * k)
+	var sh_b := chest - lat * (4.8 * k)
+	var hp_f := hc + hip_lat * (2.8 * k)
+	var hp_b := hc - hip_lat * (2.8 * k)
 	# Füße
 	var ff0 := bpt(Vector3(6 * k + spread, 0.6, 0)) + Vector3(0, 0, feet_lift)
 	var bf0 := bpt(Vector3(-6.5 * k - spread, 0.6, 0)) + Vector3(0, 0, feet_lift)
@@ -331,28 +352,29 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 		bf0 = by * Vector3(-6.5 * k - spread, 0.6, DECK_Z + feet_lift + 2)
 	var ff: Vector3 = ff_free if ff_free != null else ff0
 	var bf: Vector3 = bf_free if bf_free != null else bf0
-	var lt := 8.8 * k
+	var lt := 7.2 * k
 	var kn_f := ik(hp_f, ff, lt, lt, fwd + lat * 0.35)
 	var kn_b := ik(hp_b, bf, lt, lt, fwd - lat * 0.05)
 	# Arme
-	var la := 7.2 * k
+	var la := 6.3 * k
 	var hf: Vector3
 	var hb: Vector3
 	var sw := sin(t * 3.0) * 0.6
 	match arms:
 		"idle":
-			hf = sh_f + lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 13 * k)
-			hb = sh_b - lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 13 * k)
+			hf = sh_f + lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 11.5 * k)
+			hb = sh_b - lat * 1.5 + fwd * 1.0 - Vector3(0, 0, 11.5 * k)
 		"ride":
-			hf = sh_f + lat * (6 + sw) + fwd * 1.5 - Vector3(0, 0, 9 * k)
-			hb = sh_b - lat * (5 - sw) + fwd * 2.0 - Vector3(0, 0, 10 * k)
+			hf = sh_f + lat * (5.5 + sw) + fwd * 1.5 - Vector3(0, 0, 8 * k)
+			hb = sh_b - lat * (4.5 - sw) + fwd * 2.0 - Vector3(0, 0, 9 * k)
 			if push_amt > 0.1:
-				var a := sin(push_ph * TAU) * 6 * push_amt
-				hf += lat * a * 0.4 + fwd * a * 0.3
-				hb -= lat * a * 0.6
+				# Arme pendeln gegen den Schritt
+				var a := sin(push_ph * TAU) * 4.5 * push_amt
+				hf = hf.lerp(sh_f + fwd * (2.0 + a) - Vector3(0, 0, 10 * k), push_amt)
+				hb = hb.lerp(sh_b + fwd * (2.0 - a) - Vector3(0, 0, 10 * k), push_amt)
 		"air":
-			hf = sh_f + lat * 8 + Vector3(0, 0, 2)
-			hb = sh_b - lat * 8 + Vector3(0, 0, 0)
+			hf = sh_f + lat * 6.5 + fwd * 1.5 - Vector3(0, 0, 3)
+			hb = sh_b - lat * 6.0 + fwd * 1.5 - Vector3(0, 0, 4)
 		"flail":
 			hf = sh_f + lat * 7 + Vector3(0, 0, 6 + sin(t * 18) * 3)
 			hb = sh_b - lat * 7 + Vector3(0, 0, 5 + cos(t * 18) * 3)
@@ -367,8 +389,8 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 			hf = sh_f + lat * 6 + Vector3(0, 0, 6)
 			hb = Vector3(0, -1.5, 0.5)
 		_:
-			hf = sh_f + lat * 2 + fwd * 1.5 - Vector3(0, 0, 12 * k)
-			hb = sh_b - lat * 2 + fwd * 1.5 - Vector3(0, 0, 12 * k)
+			hf = sh_f + lat * 2 + fwd * 1.5 - Vector3(0, 0, 10.5 * k)
+			hb = sh_b - lat * 2 + fwd * 1.5 - Vector3(0, 0, 10.5 * k)
 	if arms.begins_with("grab_"):
 		var free := arms.substr(5)
 		var fa := Vector3.ZERO
@@ -469,10 +491,14 @@ func draw(cv: CanvasItem, o: Vector2, world_origin: Vector3, alpha := 1.0, aura 
 		var hp: Vector3 = W.call("hp_" + side)
 		var kn: Vector3 = W.call("kn_" + side)
 		var ft: Vector3 = W.call(side + "f")
-		prims.append({"k": "seg", "a": hp, "b": kn, "w": 5.8 * k, "c": C.pants, "l": C.pants_l, "d": (hp.y + kn.y) / 2})
-		prims.append({"k": "seg", "a": kn, "b": ft + Vector3(0, 0, 1.5), "w": 5.0 * k, "c": C.pants, "l": C.pants_l, "d": (kn.y + ft.y) / 2})
-		var toe := ft + wdir(J.fwd) * 2.6 * k
-		prims.append({"k": "shoe", "a": ft, "b": toe, "d": ft.y + 0.4})
+		prims.append({"k": "seg", "a": hp, "b": kn, "w": 6.4 * k, "c": C.pants, "l": C.pants_l, "d": (hp.y + kn.y) / 2})
+		prims.append({"k": "seg", "a": kn, "b": ft + Vector3(0, 0, 2.2), "w": 6.0 * k, "c": C.pants, "l": C.pants_l, "cuff": true, "d": (kn.y + ft.y) / 2})
+		var sdir: Vector3 = wdir(J.fwd)
+		if side == "b" and push_state != 0:
+			sdir = world(Vector3(1, 0.25, 0)).normalized()   # Schubfuß zeigt in Fahrtrichtung
+		var heel := ft - sdir * 1.2 * k
+		var toe := ft + sdir * 2.8 * k
+		prims.append({"k": "shoe", "a": heel, "b": toe, "d": ft.y + 0.4})
 	# Torso
 	var hc: Vector3 = W.call("hc")
 	var ch: Vector3 = W.call("chest")
@@ -482,8 +508,8 @@ func draw(cv: CanvasItem, o: Vector2, world_origin: Vector3, alpha := 1.0, aura 
 		var sh: Vector3 = W.call("sh_" + side)
 		var el: Vector3 = W.call("el_" + side)
 		var hd: Vector3 = W.call("h" + side)
-		prims.append({"k": "seg", "a": sh, "b": el, "w": 3.4 * k, "c": C.jacket, "l": C.jacket_l, "stripe": true, "d": (sh.y + el.y) / 2 + 0.2})
-		prims.append({"k": "seg", "a": el, "b": hd, "w": 3.0 * k, "c": C.jacket, "l": C.jacket_l, "d": (el.y + hd.y) / 2 + 0.2})
+		prims.append({"k": "seg", "a": sh, "b": el, "w": 4.0 * k, "c": C.jacket, "l": C.jacket_l, "stripe": true, "d": (sh.y + el.y) / 2 + 0.2})
+		prims.append({"k": "seg", "a": el, "b": hd, "w": 3.4 * k, "c": C.jacket, "l": C.jacket_l, "d": (el.y + hd.y) / 2 + 0.2})
 		prims.append({"k": "hand", "a": hd, "dir": (hd - el).normalized(), "d": hd.y + 0.25})
 	# Kopf
 	var hdp: Vector3 = W.call("head")
@@ -507,8 +533,8 @@ func draw(cv: CanvasItem, o: Vector2, world_origin: Vector3, alpha := 1.0, aura 
 func _board_prims(o: Vector2) -> void:
 	var L := 13.0 * k
 	var Wd := 3.5
-	var pts := [Vector3(-L, -3.0, 1.6), Vector3(-L + 3, -Wd, 0), Vector3(L - 3, -Wd, 0), Vector3(L, -3.0, 1.6),
-		Vector3(L, 3.0, 1.6), Vector3(L - 3, Wd, 0), Vector3(-L + 3, Wd, 0), Vector3(-L, 3.0, 1.6)]
+	var pts := [Vector3(-L, -2.2, 1.1), Vector3(-L + 3, -Wd, 0), Vector3(L - 3, -Wd, 0), Vector3(L, -2.2, 1.1),
+		Vector3(L, 2.2, 1.1), Vector3(L - 3, Wd, 0), Vector3(-L + 3, Wd, 0), Vector3(-L, 2.2, 1.1)]
 	var wp := []
 	var sy := 0.0
 	for q in pts:
@@ -567,20 +593,28 @@ func _draw_prim(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: fl
 					cv.draw_line((a + off + dv * 0.15).round(), (b + off - dv * 0.2).round(), pr.l, 1.0, false)
 					if pr.get("stripe", false):
 						cv.draw_line((a - off * 0.2).round(), (b - off * 0.2).round(), Color(1, 1, 1, 0.85), 1.0, false)
+					if pr.get("cuff", false):
+						# umgekrempelter Hosensaum
+						var cdir := dv.normalized()
+						var c0 := (b - cdir * 2.0).round()
+						cv.draw_line(c0 - nrm.orthogonal() * 0 - Vector2(-cdir.y, cdir.x) * (float(pr.w) / 2.0), c0 + Vector2(-cdir.y, cdir.x) * (float(pr.w) / 2.0), pr.l, 2.0, false)
 		"shoe":
 			var a2 := _p(o, pr.a)
 			var b2 := _p(o, pr.b)
 			if outline:
-				_seg(cv, a2, b2, 4.0 * k + grow * 2, out)
+				_seg(cv, a2, b2, 4.6 * k + grow * 2, out)
 			else:
-				_seg(cv, a2, b2, 4.0 * k, C.acc)
-				cv.draw_line(a2 + Vector2(0, 1.5), b2 + Vector2(0, 1.5), Color("#f2eee8"), 1.0, false)
+				_seg(cv, a2, b2, 4.6 * k, C.acc)
+				_seg(cv, a2 + Vector2(0, 1.2), b2 + Vector2(0, 1.2), 2.2, Color("#f2eee8"))
+				cv.draw_circle(b2 + Vector2(0, -0.2), 1.4 * k, C.acc_d, true, -1, false)
+				cv.draw_line(a2 + Vector2(0, -1.4), a2.lerp(b2, 0.6) + Vector2(0, -1.4), Color(1, 1, 1, 0.55), 1.0, false)
 		"hand":
 			var a3 := _p(o, pr.a)
 			if outline:
-				cv.draw_circle(a3, 2.0 * k + grow, out, true, -1, false)
+				cv.draw_circle(a3, 2.2 * k + grow, out, true, -1, false)
 			else:
-				cv.draw_circle(a3, 2.0 * k, C.skin, true, -1, false)
+				cv.draw_circle(a3, 2.2 * k, C.skin, true, -1, false)
+				cv.draw_circle(a3 + Vector2(0.6, 0.6), 1.2 * k, C.skin_d, true, -1, false)
 				var wb := (a3 - Vector2(pr.dir.x, pr.dir.y - pr.dir.z) * 2.0).round()
 				cv.draw_line(wb + Vector2(-1.5, 0), wb + Vector2(1.5, 0), C.acc, 2.0, false)
 		"torso":
@@ -605,7 +639,7 @@ func _torso(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float)
 	var lat: Vector3 = pr.lat
 	var hc: Vector3 = pr.hc
 	var ch: Vector3 = pr.ch
-	var poly := PackedVector2Array([_p(o, hc + lat * 3.4 * k), _p(o, ch + lat * 4.8 * k), _p(o, ch - lat * 4.8 * k), _p(o, hc - lat * 3.4 * k)])
+	var poly := PackedVector2Array([_p(o, hc + lat * 4.2 * k), _p(o, ch + lat * 5.2 * k), _p(o, ch - lat * 5.2 * k), _p(o, hc - lat * 4.2 * k)])
 	if grow > 0:
 		var cen := Vector2.ZERO
 		for q in poly: cen += q
@@ -614,10 +648,10 @@ func _torso(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float)
 		for q in poly:
 			big.append(q + (q - cen).normalized() * grow * 1.2)
 		_poly(cv, big, out)
-		cv.draw_circle(_p(o, ch), 4.6 * k + grow, out, true, -1, false)
+		cv.draw_circle(_p(o, ch), 5.0 * k + grow, out, true, -1, false)
 		return
 	_poly(cv, poly, C.jacket)
-	cv.draw_circle(_p(o, ch), 4.6 * k, C.jacket, true, -1, false)
+	cv.draw_circle(_p(o, ch), 5.0 * k, C.jacket, true, -1, false)
 	var fw: Vector3 = pr.fw
 	# Shirt sichtbar, wenn die Brust zur Kamera zeigt
 	if fw.y > -0.25:
@@ -637,11 +671,11 @@ func _head(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) 
 	var hc := _p(o, pr.a)
 	var lk: Vector3 = pr.look
 	var l2 := Vector2(lk.x, lk.y)
-	var R := 6.2 * k
-	var hair_c := hc - l2 * 1.9 + Vector2(0, -2.8)
-	var HR := 6.4 * k
-	if hair_style == "bob": HR = 6.8 * k
-	if hair_style == "short": HR = 5.9 * k
+	var R := 7.3 * k
+	var hair_c := hc - l2 * 2.0 + Vector2(0, -3.0)
+	var HR := 7.6 * k
+	if hair_style == "bob": HR = 8.0 * k
+	if hair_style == "short": HR = 7.0 * k
 	if grow > 0:
 		cv.draw_circle(hc, R + grow, out, true, -1, false)
 		cv.draw_circle(hair_c, HR + grow, out, true, -1, false)
@@ -678,10 +712,10 @@ func _head(cv: CanvasItem, o: Vector2, pr: Dictionary, out: Color, grow: float) 
 			cv.draw_line(hc + Vector2(-R, -1.5), hc + Vector2(R, -1.5), C.acc, 2.0, false)
 	# Gesicht freilegen: unteren vorderen Teil wieder mit Haut füllen
 	if face:
-		var fc := hc + l2 * 1.5 + Vector2(0, 1.4)
-		cv.draw_circle(fc, R - 1.9, C.skin, true, -1, false)
-		cv.draw_circle(fc + Vector2(1.6, 1.6), R - 3.6, C.skin_d, true, -1, false)
-		cv.draw_circle(fc + Vector2(-0.4, -0.2), R - 2.6, C.skin, true, -1, false)
+		var fc := hc + l2 * 1.7 + Vector2(0, 1.6)
+		cv.draw_circle(fc, R - 2.0, C.skin, true, -1, false)
+		cv.draw_circle(fc + Vector2(1.8, 1.8), R - 3.8, C.skin_d, true, -1, false)
+		cv.draw_circle(fc + Vector2(-0.4, -0.2), R - 2.8, C.skin, true, -1, false)
 		if hair_style == "spiky" or hair_style == "bob":
 			# Pony / Strähnen über der Stirn
 			for i in 3:
@@ -697,18 +731,22 @@ func _eyes(cv: CanvasItem, fc: Vector2, lk: Vector3) -> void:
 	var iris := Color("#3c55c8")
 	var ex := lk.x * 2.0
 	if lk.y > 0.3:
-		var sep := 0.8 + lk.y * 2.0
+		var sep := 1.2 + lk.y * 2.2
 		for sx in [-sep, sep]:
-			var p := (fc + Vector2(ex + sx - 0.5, -0.6)).round()
-			cv.draw_rect(Rect2(p, Vector2(2, 3)), ink)
-			cv.draw_rect(Rect2(p + Vector2(0, 1), Vector2(2, 2)), iris)
+			var p := (fc + Vector2(ex + sx - 1.0, -1.2)).round()
+			cv.draw_rect(Rect2(p + Vector2(0, -1), Vector2(3, 1)), ink)          # Lid
+			cv.draw_rect(Rect2(p, Vector2(2, 4)), ink)
+			cv.draw_rect(Rect2(p + Vector2(0, 1), Vector2(2, 3)), iris)
+			cv.draw_rect(Rect2(p + Vector2(0, 3), Vector2(2, 1)), iris.lightened(0.35))
 			cv.draw_rect(Rect2(p, Vector2(1, 1)), Color(1, 1, 1, 0.95))
-		cv.draw_rect(Rect2((fc + Vector2(ex - 1, 3.0)).round(), Vector2(2, 1)), C.skin_d)
+		cv.draw_rect(Rect2((fc + Vector2(ex - 1, 3.6)).round(), Vector2(2, 1)), C.skin_d.darkened(0.15))
 	elif absf(lk.x) > 0.35:
-		var p2 := (fc + Vector2(ex * 1.25 - 0.5, -0.6)).round()
-		cv.draw_rect(Rect2(p2, Vector2(2, 3)), ink)
-		cv.draw_rect(Rect2(p2 + Vector2(0, 1), Vector2(2, 2)), iris)
+		var p2 := (fc + Vector2(ex * 1.3 - 0.5, -1.2)).round()
+		cv.draw_rect(Rect2(p2 + Vector2(-0.5 if lk.x > 0 else 0, -1), Vector2(3, 1)), ink)
+		cv.draw_rect(Rect2(p2, Vector2(2, 4)), ink)
+		cv.draw_rect(Rect2(p2 + Vector2(0, 1), Vector2(2, 3)), iris)
 		cv.draw_rect(Rect2(p2, Vector2(1, 1)), Color(1, 1, 1, 0.95))
+		cv.draw_rect(Rect2((fc + Vector2(ex * 1.6, 3.6)).round(), Vector2(1, 1)), C.skin_d.darkened(0.15))
 
 
 func _spikes(hcn: Vector2, l2: Vector2) -> Array:
@@ -719,10 +757,10 @@ func _spikes(hcn: Vector2, l2: Vector2) -> Array:
 		var a := base_ang + (i - 2.5) * 0.42
 		var dir := Vector2(cos(a), sin(a))
 		dir = (dir + back * 0.7).normalized()
-		var r := 5.2 * k
+		var r := 6.2 * k
 		var p0 := hcn + Vector2(cos(a - 0.3), sin(a - 0.3)) * r
 		var p1 := hcn + Vector2(cos(a + 0.3), sin(a + 0.3)) * r
-		var tip := hcn + Vector2(cos(a), sin(a)) * r + dir * (4.0 + (i % 2) * 1.6) * k
+		var tip := hcn + Vector2(cos(a), sin(a)) * r + dir * (4.4 + (i % 2) * 1.8) * k
 		out.append(PackedVector2Array([p0.round(), tip.round(), p1.round()]))
 	return out
 
@@ -730,7 +768,7 @@ func _spikes(hcn: Vector2, l2: Vector2) -> Array:
 func _long_hair(hcn: Vector2, l2: Vector2) -> PackedVector2Array:
 	var b := -l2 * 3.0
 	var sway := sin(t * 3) * 1.0
-	return PackedVector2Array([(hcn + Vector2(-6, 0)).round(), (hcn + Vector2(6, 0)).round(), (hcn + b + Vector2(5 + sway, 13)).round(), (hcn + b + Vector2(-5 + sway, 13)).round()])
+	return PackedVector2Array([(hcn + Vector2(-7, 0)).round(), (hcn + Vector2(7, 0)).round(), (hcn + b + Vector2(6 + sway, 14)).round(), (hcn + b + Vector2(-6 + sway, 14)).round()])
 
 
 func _brim(hc: Vector2, l2: Vector2) -> PackedVector2Array:

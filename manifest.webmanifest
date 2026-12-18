@@ -1,0 +1,14 @@
+{
+  "name": "Concrete Combo",
+  "short_name": "Concrete Combo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0816",
+  "theme_color": "#0b0816",
+  "icons": [
+    {"src": "index.icon.png", "sizes": "128x128", "type": "image/png"},
+    {"src": "index.apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}

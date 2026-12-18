@@ -54,7 +54,7 @@ func _make() -> void:
 		rows.append(r2)
 		var r3 := []
 		for i in 8:
-			r3.append({"ci": 4, "st": {"st": "ground", "hd": i * TAU / 8, "speed": 120.0}})
+			r3.append({"ci": 0, "n": 4 + i * 6, "st": {"st": "ground", "hd": PI * 0.15, "speed": 90.0, "pushing": true}})
 		rows.append(r3)
 	for r in rows.size():
 		for c in rows[r].size():
@@ -62,7 +62,7 @@ func _make() -> void:
 			var cv := RigCanvas.new()
 			add_child(cv)
 			cv.rig.setup(e.ci, 0, 0)
-			for i in 30:
+			for i in int(e.get("n", 30)):
 				var st: Dictionary = e.st.duplicate(true)
 				if st.has("pushing") and i < 20:
 					pass
