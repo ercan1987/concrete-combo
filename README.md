@@ -19,8 +19,21 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 - Skater-Level mit XP, 31 Erfolge, 4 Sponsoren mit Aufträgen und Sponsor-Boards
 - Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen, Geheimtor im Hangar
 - **Online** mit eigenen Räumen (bis 8 Spieler), Raumliste, Challenges mit Bereit-Check und Chat
+- **Adventure-Modus**: Open-World-Flughafen mit Figuren, Aufträgen, Aufzügen und Verkehr
 - Vollbild-Button (auch Taste F)
 - **Park-Editor im Spiel:** eigene Parks bauen, als Link teilen (`?park=CC1-…`), Probefahrt und Score-Lauf
+
+## Adventure: CCX Flughafen (Open World)
+Hauptmenü → **Adventure**. Drei zusammenhängende Bereiche:
+- **Erdgeschoss** – Vorfeld mit Flugzeugen, Fluggastbrücken, Gepäckschleppern und Bus (außen), Terminal-Halle mit Check-in, Gepäckbändern, Laufbändern, Café und Info-Schalter, Vorplatz mit Straße, Taxis und Verkehr (außen)
+- **Obergeschoss** – Sicherheitskontrolle, Duty Free, Food Court, Gates mit Sitzreihen, Crew-Lounge, Aussichtsterrasse (außen)
+- **Parkdeck** – Dach des Parkhauses mit Funbox, Quarterpipes, Rails
+
+Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 14 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“); 13 Aufträge (Koffer suchen, Lieferungen gegen die Zeit, Rennen über das Vorfeld, Combo-, Manual-, Grind- und Gap-Aufgaben), 12 versteckte Bordkarten, Minikarte, Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert.
+
+- Inhalte (Figuren, Texte, Quests, Fahrzeuge): `godot/scripts/adventure/airport_data.gd`
+- Logik: `godot/scripts/adventure/adv.gd`, Oberfläche: `godot/scripts/ui/adv_ui.gd`
+- Karten: `godot/scenes/adventure/*.tscn` – erzeugt mit `python3 tools/gen_airport.py`, danach im Godot-Editor frei bearbeitbar (Figuren = `SkateNPC`, Übergänge = `SkatePortal`, Spawnpunkte = Marker unter „Spawns“)
 
 ## Online: Räume, Challenges & Chat
 Hauptmenü → **Online**:

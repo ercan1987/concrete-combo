@@ -8,6 +8,7 @@ const INFO := {
 	"combo": {"name": "Combo-Jagd", "desc": "Nur EINE Combo zählt – mach sie so lang wie möglich"},
 	"graffiti": {"name": "Graffiti", "desc": "Grinde Kanten, Rails & Copings, um sie zu taggen"},
 	"race": {"name": "Checkpoint-Rennen", "desc": "Fahre alle Checkpoints so schnell wie möglich ab"},
+	"adv": {"name": "Adventure", "desc": "Open World: Flughafen erkunden, Leute ansprechen, Aufträge erledigen"},
 	"daily": {"name": "Tages-Challenge", "desc": "Jeden Tag neu – gleiche Aufgabe für alle"},
 }
 

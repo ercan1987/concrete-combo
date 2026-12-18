@@ -6,7 +6,7 @@ extends Node2D
 
 @export var level_id := "neu"
 @export var display_name := "Neues Level"
-@export_enum("hangar", "school", "docks", "mall", "park", "plaza", "canal", "roof", "winter", "foundry") var theme := "hangar":
+@export_enum("hangar", "school", "docks", "mall", "park", "plaza", "canal", "roof", "winter", "foundry", "airport", "apron", "garage") var theme := "hangar":
 	set(v): theme = v; _refresh_all()
 ## Levelgröße in Pixeln (inkl. 16 px Wand rundum)
 @export var size := Vector2i(1600, 1100):

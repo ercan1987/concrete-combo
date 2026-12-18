@@ -4,13 +4,13 @@ extends SkatePiece
 ## Kiste / Kante / Plattform / Objekt mit Höhe. Kanten sind grindbar (außer ledge = false).
 ## Position = linke obere Ecke der Grundfläche, size = Grundfläche, height = Höhe in Pixeln.
 
-const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower"
+const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront"
 
 @export var size := Vector2i(64, 16):
 	set(v): size = v.max(Vector2i(2, 2)); _changed()
 @export_range(0, 200) var height := 16:
 	set(v): height = v; _changed()
-@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower") var kind := "ledge":
+@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront") var kind := "ledge":
 	set(v): kind = v; _changed()
 ## Name für Ziele wie „Grinde X“ (leer = Art der Kiste)
 @export var tag := ""
@@ -47,7 +47,7 @@ func _rebuild() -> void:
 	_tex = ImageTexture.create_from_image(paint(th()))
 	_body.queue_redraw()
 	_shade.queue_redraw()
-	set_process(not Engine.is_editor_hint() and kind in ["fuselage", "fountain", "crucible"])
+	set_process(not Engine.is_editor_hint() and kind in ["fuselage", "fountain", "crucible", "carousel", "elevator"])
 
 
 func _process(_d: float) -> void:
@@ -94,6 +94,14 @@ func _draw_body() -> void:
 		for i in 3:
 			var a := t * 4 + i * 2
 			_body.draw_rect(Rect2(w / 2.0 + sin(a) * 3, oy + T / 2.0 - height - 6 - absf(sin(a * 1.3)) * 8, 2, 2), Color(200 / 255.0, 240 / 255.0, 1, 0.9))
+	elif kind == "carousel":
+		# laufendes Gepäckband: Lamellen wandern
+		var off := int(t * 24) % 8
+		for xx in range(4 + off, w - 4, 8):
+			_body.draw_rect(Rect2(xx, oy - height + 4, 1, T - 8), Color(0.35, 0.35, 0.42, 0.8))
+	elif kind == "elevator":
+		var blink := int(t * 2) % 2 == 0
+		_body.draw_rect(Rect2(w / 2.0 - 3, oy + T - height + 3, 6, 3), Color("#ffd166") if blink else Color("#7a6a40"))
 	elif kind == "crucible" and randf() < 0.2:
 		var g := get_tree().get_first_node_in_group("game")
 		if g:
@@ -293,9 +301,102 @@ func paint(t: Dictionary) -> Image:
 			for i in range(0, w, 5):
 				F.call(C.call([100, 68, 50]), i, T, 1, Hh)
 			F.call(C.call([60, 60, 70]), 0, T + 6, w, 2); F.call(C.call([60, 60, 70]), 0, T + Hh - 10, w, 2)
+		"glasswall":
+			# Glasfassade: dünner Rahmen oben, vorne Scheiben mit Spiegelung
+			F.call(C.call([196, 204, 220]), 0, 0, w, T)
+			F.call(C.call([150, 160, 182]), 0, T - 1, w, 1)
+			F.call(Color(0.62, 0.8, 0.95, 0.55), 0, T, w, Hh)
+			for xx in range(0, w, 24):
+				F.call(C.call([170, 180, 200]), xx, T, 2, Hh)
+				for yy in range(0, Hh - 4, 3):
+					var rx := xx + 5 + yy / 2
+					if rx < mini(w, xx + 20):
+						F.call(Color(1, 1, 1, 0.28), rx, T + yy, 2, 1)
+			F.call(C.call([170, 180, 200]), 0, T + Hh / 2, w, 1)
+			F.call(C.call([120, 128, 150]), 0, T + Hh - 3, w, 3)
+		"wall":
+			F.call(C.call([214, 210, 204]), 0, 0, w, T); F.call(C.call([238, 236, 232]), 0, 0, w, 2)
+			front.call([196, 192, 188]); F.call(C.call([120, 118, 130]), 0, T + Hh - 6, w, 4)
+			for xx in range(30, w - 10, 60):
+				F.call(C.call([170, 168, 176]), xx, T + 4, 1, Hh - 12)
+		"counter", "gatedesk":
+			var top2: Array = [70, 76, 96] if k == "counter" else [60, 90, 130]
+			F.call(C.call(top2), 0, 0, w, T); F.call(C.call([230, 232, 240]), 0, 0, w, 2)
+			for xx in range(6, w - 12, 26):
+				F.call(C.call([30, 34, 50]), xx, 3, 12, maxi(3, T - 7)); F.call(C.call([90, 170, 230]), xx + 1, 4, 10, maxi(1, T - 9))
+			front.call([46, 96, 170] if k == "counter" else [40, 60, 90])
+			F.call(Color("#ffd166"), 0, T + 3, w, 2)
+			if w > 60:
+				Pix.ptext(img, label if label != "" else ("CHECK-IN" if k == "counter" else "GATE"), 6, T + 7, Color(1, 1, 1, 0.9), 1)
+		"carousel":
+			F.call(C.call([150, 156, 170]), 0, 0, w, T); F.call(C.call([40, 40, 48]), 4, 4, w - 8, T - 8)
+			F.call(C.call([200, 204, 214]), 0, 0, w, 2); F.call(C.call([90, 96, 110]), 6, T / 2 - 3, w - 12, 6)
+			front.call([110, 116, 130])
+			for xx in range(8, w - 8, 36):
+				var cc: Array = [[200, 70, 60], [60, 110, 190], [230, 170, 50], [90, 170, 110]][(xx / 36) % 4]
+				F.call(C.call(cc), xx, 5, 10, 7); F.call(C.call(CC.mixc(cc, black, 0.3)), xx, 11, 10, 1)
+		"seats":
+			F.call(C.call([150, 156, 170]), 0, 0, w, T)
+			for xx in range(1, w - 6, 9):
+				F.call(C.call([40, 90, 170]), xx, 1, 8, T - 2); F.call(C.call([80, 140, 220]), xx + 1, 1, 6, 2)
+			F.call(C.call([200, 204, 214]), 0, T, w, 2); F.call(C.call([90, 96, 110]), 3, T + 2, 2, Hh - 2); F.call(C.call([90, 96, 110]), w - 5, T + 2, 2, Hh - 2)
+		"kiosk", "shopfront":
+			var cols := [[226, 80, 90], [60, 160, 120], [70, 120, 210], [240, 170, 60], [160, 90, 190]]
+			var cc2: Array = cols[color % 5]
+			for xx in range(0, w, 8):
+				F.call(C.call(cc2 if (xx / 8) % 2 == 0 else [240, 240, 244]), xx, 0, 8, T)
+			F.call(C.call(CC.mixc(cc2, black, 0.3)), 0, T - 2, w, 2)
+			front.call([70, 64, 80])
+			F.call(Color(1, 0.9, 0.6, 0.85), 4, T + 6, w - 8, maxi(4, Hh - 16))
+			for xx in range(8, w - 10, 12):
+				F.call(C.call([[200, 60, 80], [60, 140, 220], [250, 210, 80]][(xx / 12) % 3]), xx, T + Hh - 16, 6, 6)
+			if w > 50 and label != "":
+				Pix.ptext(img, label, 6, T + 1, Color(1, 1, 1, 0.95), 1)
+		"scanner":
+			F.call(C.call([170, 176, 190]), 0, 0, w, T); F.call(C.call([30, 30, 40]), 0, T / 2 - 4, w, 8)
+			F.call(C.call([60, 60, 70]), 0, T / 2 - 1, w, 2)
+			front.call([140, 146, 160]); F.call(C.call([20, 20, 28]), w / 2 - 10, T + 4, 20, Hh - 8)
+			F.call(Color("#3ddc97"), 4, T + 4, 4, 3)
+		"column":
+			F.call(C.call([226, 228, 236]), 0, 0, w, T); F.call(C.call([250, 250, 255]), 1, 1, w / 2, T - 2)
+			front.call([200, 204, 216]); F.call(C.call([240, 242, 250]), 2, T, 2, Hh)
+			F.call(C.call([140, 150, 170]), 0, T + Hh - 8, w, 3)
+		"elevator":
+			F.call(C.call([120, 126, 142]), 0, 0, w, T); F.call(C.call([170, 176, 190]), 0, 0, w, 2)
+			front.call([150, 156, 172])
+			F.call(C.call([196, 202, 214]), 4, T + 10, w / 2 - 5, Hh - 12); F.call(C.call([196, 202, 214]), w / 2 + 1, T + 10, w / 2 - 5, Hh - 12)
+			F.call(C.call([110, 116, 130]), w / 2 - 1, T + 10, 2, Hh - 12)
+			F.call(C.call([40, 40, 50]), w / 2 - 6, T + 2, 12, 6)
+		"suitcase":
+			var sc: Array = [[200, 60, 70], [60, 120, 200], [240, 180, 50], [70, 160, 110], [150, 90, 190]][color % 5]
+			F.call(C.call(sc), 0, 0, w, T); F.call(C.call(CC.mixc(sc, white, 0.3)), 0, 0, w, 1)
+			F.call(C.call([40, 40, 50]), w / 2 - 3, T / 2 - 1, 6, 2)
+			front.call(CC.mixc(sc, black, 0.15))
+			for xx in range(3, w - 2, 5):
+				F.call(C.call(CC.mixc(sc, black, 0.3)), xx, T + 2, 1, Hh - 4)
+		"bus":
+			F.call(C.call([236, 238, 244]), 0, 0, w, T); F.call(C.call([60, 120, 200]), 0, T / 2 - 2, w, 4)
+			front.call([220, 224, 232])
+			for xx in range(8, w - 12, 14):
+				F.call(C.call([60, 90, 130]), xx, T + 4, 10, 8); F.call(Color("#cfe8ff"), xx + 1, T + 5, 3, 2)
+			F.call(C.call([60, 120, 200]), 0, T + 14, w, 3)
+			F.call(C.call([30, 30, 40]), 10, T + Hh - 6, 14, 6); F.call(C.call([30, 30, 40]), w - 24, T + Hh - 6, 14, 6)
+		"tug":
+			F.call(C.call([240, 190, 40]), 0, 0, w, T); F.call(C.call([40, 40, 50]), w / 3, 2, w / 3, T - 4)
+			F.call(Color("#ff8c2a"), w / 2 - 2, T / 2 - 2, 4, 4)
+			front.call([210, 160, 30]); F.call(C.call([30, 30, 40]), 3, T + Hh - 5, 8, 5); F.call(C.call([30, 30, 40]), w - 11, T + Hh - 5, 8, 5)
+		"jetbridge":
+			F.call(C.call([150, 156, 170]), 0, 0, w, T)
+			for xx in range(0, w, 12):
+				F.call(C.call([130, 136, 150]), xx, 0, 1, T)
+			F.call(C.call([196, 200, 210]), 0, 0, w, 2)
+			front.call([170, 176, 190])
+			for xx in range(6, w - 10, 18):
+				F.call(C.call([70, 100, 140]), xx, T + 6, 10, 8); F.call(Color("#cfe8ff"), xx + 1, T + 7, 3, 2)
+			F.call(C.call([60, 64, 80]), 0, T + Hh - 10, w, 2)
 		_:
 			F.call(C.call([150, 150, 166]), 0, 0, w, T); F.call(Color("#e6e9f2"), 0, 0, w, 1); front.call([104, 104, 120])
-	if k != "car" and k != "fuselage":
+	if k not in ["car", "fuselage", "glasswall"]:
 		var o1 := Color(14 / 255.0, 12 / 255.0, 30 / 255.0, 0.85)
 		F.call(o1, 0, 0, w, 1); F.call(o1, 0, 0, 1, T + Hh); F.call(o1, w - 1, 0, 1, T + Hh); F.call(o1, 0, T + Hh - 1, w, 1)
 		F.call(Color(14 / 255.0, 12 / 255.0, 30 / 255.0, 0.45), 0, T, w, 1)

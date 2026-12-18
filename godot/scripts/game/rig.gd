@@ -77,6 +77,22 @@ func setup(char_idx: int, skin: int, board_idx: int) -> void:
 	pony_v = []
 
 
+## Eigenes Aussehen für Figuren (NPCs): Farben [r,g,b] pro Teil + Frisur + Größe
+func set_look(lk: Dictionary) -> void:
+	for cat in ["hair", "skin", "shirt", "jacket", "pants", "acc"]:
+		if lk.has(cat):
+			var c := CC.rgb(lk[cat])
+			C[cat] = c
+			if C.has(cat + "_l"): C[cat + "_l"] = c.lightened(0.28)
+			if C.has(cat + "_d"): C[cat + "_d"] = c.darkened(0.3)
+	if lk.has("style"):
+		hair_style = str(lk.style)
+		pony = []
+		pony_v = []
+	if lk.has("k"):
+		k = float(lk.k)
+
+
 # ---------- Mathe ----------
 
 static func rot(axis: Vector3, deg: float) -> Basis:

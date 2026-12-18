@@ -23,6 +23,7 @@ Ctl="*res://scripts/autoload/ctl.gd"
 Net="*res://scripts/autoload/net.gd"
 Prog="*res://scripts/autoload/prog.gd"
 MP="*res://scripts/autoload/mp.gd"
+Adv="*res://scripts/adventure/adv.gd"
 
 [display]
 

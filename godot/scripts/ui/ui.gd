@@ -18,7 +18,7 @@ var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
 var t := 0.0
 var is_touch := false
 
-const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
@@ -31,6 +31,7 @@ var opriv := false             ## privater Raum mit Code?
 var ocode := ""
 var chat_edit: LineEdit
 var onl
+var advui
 const SHOPTABS := ["Skills", "Tricks", "Outfits", "Boards"]
 const PAUSE := ["Weiter", "Neustart", "Level-Auswahl", "Hauptmenü"]
 const RESULT := ["Nochmal", "Level-Auswahl", "Shop", "Trickset", "Hauptmenü"]
@@ -46,6 +47,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	jsel = Audio.idx
 	onl = load("res://scripts/ui/online_ui.gd").new(self)
+	advui = load("res://scripts/ui/adv_ui.gd").new(self)
 	chat_edit = LineEdit.new()
 	chat_edit.visible = false
 	chat_edit.max_length = Chat.MAX_LEN
@@ -93,6 +95,10 @@ func _chat_key(e: InputEvent) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and main.state == "play" and game.mode == "adv" and not game.paused and Adv.near_npc != null:
+		Adv.talk()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F and not Ctl.typing and main.state != "editor":
 		main.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
@@ -347,6 +353,20 @@ func t_assign() -> void:
 
 
 func pause_act(i: int) -> void:
+	if game.mode == "adv" and i > 0:
+		match i:
+			1:
+				game.paused = false
+				Adv.go_area(Adv.area, "start" if Adv.area == "eg" else ("esc_up" if Adv.area == "og" else "ramp_top"))
+			2: advui.cycle_track()
+			3:
+				Adv.S().pos = [int(game.p.x), int(game.p.y)]
+				Save.persist()
+				game.paused = false
+				game.stop()
+				Adv.leave()
+				main.go("menu")
+		return
 	if i == 0:
 		game.paused = false
 	elif i == 1 and game.challenge:
@@ -390,6 +410,7 @@ func result_act(i: int) -> void:
 func menu_act(i: int) -> void:
 	match MENU[i]:
 		"Karriere": pmode = "career"; main.go("levels")
+		"Adventure": Adv.start()
 		"Tages-Challenge": Net.load_top(Modes.daily().id); main.go("daily")
 		"Spielmodi": main.go("modes")
 		"Free Skate": pmode = "free"; main.go("levels")
@@ -601,6 +622,12 @@ func ui_event(e: Dictionary) -> void:
 		elif ok: result_act(rsel)
 		elif tap != null and tap is int: result_act(tap)
 		return
+	if st == "play" and game.paused and not Adv.dialog.is_empty():
+		advui.dialog_event(nav, ok, back, tap)
+		return
+	if st == "play" and not game.paused and tap is String and tap == "talk":
+		Adv.talk()
+		return
 	if st == "play" and game.paused:
 		if nav == "up": psel = (psel + 3) % 4; Audio.play("ui")
 		elif nav == "down": psel = (psel + 1) % 4; Audio.play("ui")
@@ -647,7 +674,9 @@ func _draw() -> void:
 	var st: String = main.state
 	if st == "play":
 		hud()
-		if game.paused:
+		if game.paused and not Adv.dialog.is_empty():
+			advui.draw_dialog()
+		elif game.paused:
 			R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, 0.74))
 			ox = (VW - 480) / 2
 			ut("PAUSE", 24, 24, 24, Color("#ffd166"))
@@ -655,10 +684,13 @@ func _draw() -> void:
 				var plabel: String = PAUSE[i]
 				if i == 2 and main.level.level_id == "park": plabel = "Park-Editor"
 				if i == 1 and game.challenge: plabel = "Aufgeben"
+				if game.mode == "adv": plabel = ["Weiter", "Zum Startpunkt", "Auftrag wechseln", "Hauptmenü"][i]
 				if i == 2 and game.online: plabel = "Zum Raum" if MP.is_custom() else "Raum verlassen"
 				btn(i, plabel, 24, 64 + i * 24, 150, 20, psel == i)
 			panel(196, 24, 268, 150, 0.88)
-			if game.online:
+			if game.mode == "adv":
+				advui.quest_panel(206, 32)
+			elif game.online:
 				online_panel(206, 32)
 			else:
 				goals_panel(206, 32, 248, main.level.level_id, main.level.goals, true)
@@ -668,7 +700,8 @@ func _draw() -> void:
 		main.editor.draw_ui()
 	elif st == "loading":
 		R(0, 0, VW, VH, Color("#0b0a1a"))
-		ut("Lade " + (str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else Data.level_info[main.load_req.i].name) + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
+		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
+		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
 		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
@@ -727,6 +760,10 @@ func hud() -> void:
 		R(10, my, w0, 10, Color(1, 0.42, 0.5, 0.75))
 		ut(nm, 14, my + 1, 7, Color.WHITE, "left", 600, true)
 		my += 12
+	if game.mode == "adv":
+		now_playing_badge(10, 46)
+		advui.hud()
+		return
 	var x := VW / 2 - 70
 	for ch in "SKATE":
 		var got: bool = run.letters.has(ch)
@@ -1094,7 +1131,8 @@ func draw_menu() -> void:
 		elif MENU[i] == "Profil & Erfolge": sub = "Lv %d" % Prog.level()
 		elif MENU[i] == "Park-Editor": sub = "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"
 		elif MENU[i] == "Online": sub = "bis 8 Spieler"
-		btn(i, MENU[i], 16, 35 + i * 17, 170, 15, sel == i, sub)
+		elif MENU[i] == "Adventure": sub = "NEU" if not Save.d.has("adv") else "%d Aufträge" % Adv.done_count()
+		btn(i, MENU[i], 16, 34 + i * 16, 170, 14, sel == i, sub)
 	var ci := int(Save.d.char)
 	var ch: Dictionary = Data.CHARS[ci]
 	var cs := Save.char_save(ch.id)
@@ -1110,7 +1148,7 @@ func draw_menu() -> void:
 	ut("Ziele gesamt: %d/100" % Save.total_goals(), 280, 192, 8, Color("#bdf5d8"), "left", 600)
 	ut("Board: " + Data.BOARDS[int(Save.d.board)].name, 280, 204, 8, Color.WHITE, "left", 600)
 	now_playing_badge(210, 226)
-	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen · F Vollbild", 16, 246, 8, Color(1, 1, 1, 0.65), "left", 600)
+	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen · F Vollbild", 16, 250, 7, Color(1, 1, 1, 0.65), "left", 600)
 	fs_btn()
 
 

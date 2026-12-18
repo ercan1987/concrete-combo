@@ -1,0 +1,230 @@
+extends RefCounted
+## Adventure-Oberfläche: Auftrags-Anzeige, Minikarte, Zielpfeil, Gesprächsfenster, Auftragsbuch.
+
+var ui
+var main
+var _map_tex: ImageTexture
+var _map_for := 0
+var _map_size := Vector2.ONE
+
+
+func _init(u) -> void:
+	ui = u
+	main = u.main
+
+
+# ---------- Minikarte ----------
+
+func _build_map() -> void:
+	var g = main.game
+	var lv: SkateLevel = main.level
+	if lv == null or g.geo == null:
+		return
+	if _map_for == lv.get_instance_id() and _map_tex:
+		return
+	_map_for = lv.get_instance_id()
+	var S := 16
+	var w := int(lv.size.x / S)
+	var h := int(lv.size.y / S)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.16, 0.17, 0.24, 0.92))
+	var mat_col := {"asphalt": Color(0.22, 0.22, 0.27), "pavers": Color(0.33, 0.3, 0.34), "grass": Color(0.2, 0.36, 0.22), "planks": Color(0.42, 0.32, 0.22),
+		"carpet": Color(0.42, 0.2, 0.26), "carpetb": Color(0.2, 0.24, 0.42), "ice": Color(0.5, 0.7, 0.85), "convE": Color(0.55, 0.5, 0.25), "convW": Color(0.55, 0.5, 0.25)}
+	for z in g.geo.zones:
+		if mat_col.has(z.mat):
+			img.fill_rect(Rect2i(int(z.x / S), int(z.y / S), maxi(1, int(z.w / S)), maxi(1, int(z.h / S))), mat_col[z.mat])
+	for r in g.geo.ramps:
+		img.fill_rect(Rect2i(int(r.x / S), int(r.y / S), maxi(1, int(r.w / S)), maxi(1, int(r.h / S))), Color(0.62, 0.5, 0.36))
+	for b in g.geo.boxes:
+		var c := Color(0.72, 0.74, 0.82)
+		if b.kind == "glasswall": c = Color(0.5, 0.75, 0.95)
+		elif b.kind in ["fuselage", "wing", "tail"]: c = Color(0.92, 0.94, 0.98)
+		elif b.kind in ["car", "bus", "tug"]: c = Color(0.85, 0.45, 0.45)
+		img.fill_rect(Rect2i(int(b.x / S), int(b.y / S), maxi(1, int(b.w / S)), maxi(1, int(b.h / S))), c)
+	_map_tex = ImageTexture.create_from_image(img)
+	_map_size = Vector2(lv.size)
+
+
+func minimap(x: float, y: float, w: float, h: float, big := false) -> void:
+	_build_map()
+	if _map_tex == null:
+		return
+	var lvs := _map_size
+	var sc := minf(w / lvs.x, h / lvs.y)
+	var mw := lvs.x * sc
+	var mh := lvs.y * sc
+	var ox := x + (w - mw) / 2
+	var oy := y + (h - mh) / 2
+	ui.R(ox - 2, oy - 2, mw + 4, mh + 4, Color(0.04, 0.03, 0.1, 0.85))
+	ui.img(_map_tex, ox, oy, mw, mh)
+	var P := func(v: Vector2) -> Vector2: return Vector2(ox + v.x * sc, oy + v.y * sc)
+	# Figuren mit Markern
+	for n in Adv.npcs:
+		var mk := Adv.marker(n.npc_id)
+		var q: Vector2 = P.call(n.global_position - main.level.global_position)
+		var col := Color("#ffd166") if mk == "!" else (Color("#3ddc97") if mk == "?" else Color(0.7, 0.75, 0.9))
+		ui.R(q.x - 1.5, q.y - 1.5, 3, 3, col)
+		if big and mk != "":
+			ui.ut(mk, q.x + 3, q.y - 6, 7, col)
+	# Übergänge
+	for po in Adv.portals:
+		var r := Rect2(po.global_position - main.level.global_position, Vector2(po.size))
+		var q2: Vector2 = P.call(r.get_center())
+		ui.R(q2.x - 2, q2.y - 2, 4, 4, Color("#b28dff"))
+		if big:
+			ui.ut(str(po.label).left(26), q2.x + 4, q2.y - 3, 5.5, Color("#d6c6ff"), "left", 600)
+	# Ziel
+	var wp = Adv.waypoint()
+	if wp != null:
+		var q3: Vector2 = P.call(wp)
+		var pul := 2.0 + sin(ui.t * 6) * 1.0
+		ui.R(q3.x - pul, q3.y - pul, pul * 2, pul * 2, Color("#ff6b81"))
+	# Spieler
+	var pp: Vector2 = P.call(Vector2(main.game.p.x, main.game.p.y))
+	ui.R(pp.x - 2, pp.y - 2, 4, 4, Color.WHITE)
+	ui.R(pp.x - 1, pp.y - 1, 2, 2, Color("#3c78d8"))
+
+
+# ---------- HUD ----------
+
+func hud() -> void:
+	var g = main.game
+	var VW: float = ui.VW
+	var right := 44.0 if ui.is_touch else 6.0
+	var mw := 112.0
+	minimap(VW - right - mw, 6, mw, 74)
+	ui.ut(AirportData.AREAS[Adv.area].name.split(" · ")[1] if " · " in AirportData.AREAS[Adv.area].name else "", VW - right - mw / 2, 82, 6.5, Color(1, 1, 1, 0.7), "center", 600)
+	ui.ut("Bordkarten %d/%d" % [Adv.S().found.size(), AirportData.COLLECTIBLES.size()], VW - right - mw / 2, 91, 6.5, Color("#ffd166"), "center", 600)
+	# Auftrag
+	var o := Adv.objective()
+	var y := 58.0
+	if not o.is_empty():
+		var w := maxf(ui.tw(o.text, 7, 600), ui.tw(o.name, 8)) + 16
+		ui.R(8, y, w, 30 if o.extra != "" else 21, Color(0.04, 0.03, 0.1, 0.62))
+		ui.R(8, y, 2, 30 if o.extra != "" else 21, Color("#ffd166"))
+		ui.ut(o.name, 14, y + 2, 8, Color("#ffd166"))
+		ui.ut(o.text, 14, y + 12, 7, Color.WHITE, "left", 600)
+		if o.extra != "":
+			ui.ut(o.extra, 14, y + 21, 7, Color("#7cf3ff"), "left", 600)
+	elif Adv.done_count() == 0:
+		ui.ut("Sprich Leute mit „!“ an (Enter / E)", 10, y, 7, Color(1, 1, 1, 0.75), "left", 600)
+	_waypoint()
+	# Bereichsname
+	if Adv.banner_t > 0:
+		var a := clampf(Adv.banner_t, 0, 1)
+		ui.ut(Adv.banner, VW / 2, 110, 14, Color(1, 0.82, 0.4, a), "center")
+	# Ansprechen
+	if Adv.near_npc != null and Adv.dialog.is_empty():
+		var info: Dictionary = Adv.near_npc.info()
+		var txt := ("Reden: " if ui.is_touch else "Enter / E: ") + "mit %s sprechen" % info.get("name", "")
+		var tw: float = ui.tw(txt, 8) + 16
+		ui.R(VW / 2 - tw / 2, 196, tw, 16, Color(0.04, 0.03, 0.1, 0.8))
+		ui.ut(txt, VW / 2, 199, 8, Color("#7cf3ff"), "center")
+		if ui.is_touch:
+			ui.btn("talk", "Reden", VW / 2 - 30, 214, 60, 18, true)
+
+
+func _waypoint() -> void:
+	var wp = Adv.waypoint()
+	if wp == null:
+		return
+	var xf: Transform2D = ui.get_viewport().get_canvas_transform()
+	var sp: Vector2 = (xf * (Vector2(wp) + main.level.global_position)) / ui.s - Vector2(ui.ox, 0)
+	var VW: float = ui.VW
+	var VH: float = ui.VH
+	var gp = main.game.p
+	var dist := Vector2(gp.x, gp.y).distance_to(Vector2(wp))
+	var col := Color("#ff6b81")
+	if sp.x > 20 and sp.x < VW - 20 and sp.y > 30 and sp.y < VH - 20:
+		var b := sin(ui.t * 5) * 3
+		var tip := sp + Vector2(0, -30 + b)
+		var pts := PackedVector2Array([(tip + Vector2(0, 6) + Vector2(ui.ox, 0)) * ui.s, (tip + Vector2(-5, -2) + Vector2(ui.ox, 0)) * ui.s, (tip + Vector2(5, -2) + Vector2(ui.ox, 0)) * ui.s])
+		ui.draw_colored_polygon(pts, col)
+		return
+	var c := Vector2(VW / 2, VH / 2)
+	var dv := sp - c
+	var k := minf((VW / 2 - 16) / maxf(0.01, absf(dv.x)), (VH / 2 - 18) / maxf(0.01, absf(dv.y)))
+	var ep := c + dv * k
+	var dn := dv.normalized()
+	var pts2 := PackedVector2Array([(ep + dn * 8 + Vector2(ui.ox, 0)) * ui.s, (ep - dn * 4 + dn.orthogonal() * 6 + Vector2(ui.ox, 0)) * ui.s, (ep - dn * 4 - dn.orthogonal() * 6 + Vector2(ui.ox, 0)) * ui.s])
+	ui.draw_colored_polygon(pts2, col)
+	var lp := ep - dn * 16
+	ui.ut("%d m" % int(dist / 16.0), lp.x, lp.y - 4, 6.5, col, "center", 600)
+
+
+# ---------- Gespräch ----------
+
+func draw_dialog() -> void:
+	var d: Dictionary = Adv.dialog
+	var VW: float = ui.VW
+	var x := 30.0
+	var w := VW - 60.0
+	var y := 176.0
+	ui.R(0, 0, VW, 270, Color(0.04, 0.03, 0.1, 0.25))
+	ui.panel(x, y, w, 88, 0.95, Color(1, 0.82, 0.4, 0.6))
+	ui.ut(str(d.who), x + 10, y + 6, 10, Color("#ffd166"))
+	if str(d.role) != "":
+		ui.ut(str(d.role), x + 14 + ui.tw(str(d.who), 10), y + 9, 7, Color("#7cc4ff"), "left", 600)
+	var line: String = d.lines[int(d.i)]
+	var lines: Array = ui._wrap(line, w - 24, 8)
+	for i in lines.size():
+		ui.ut(lines[i], x + 10, y + 22 + i * 11, 8, Color.WHITE, "left", 600)
+	var last: bool = int(d.i) >= d.lines.size() - 1
+	if last and not d.choices.is_empty():
+		var bw := minf(150.0, (w - 20) / d.choices.size() - 6)
+		for i in d.choices.size():
+			ui.btn(i, str(d.choices[i]), x + 10 + i * (bw + 6), y + 64, bw, 18, int(d.sel) == i)
+	else:
+		var hint := "Tippen" if ui.is_touch else "Enter"
+		ui.ut(("weiter ▶ " if not last else "Ende ▶ ") + "(" + hint + ")", x + w - 10, y + 72, 7, Color(1, 1, 1, 0.6) if int(ui.t * 2) % 2 else Color(1, 0.82, 0.4, 0.9), "right", 600)
+		ui.rects.append({"id": "dlg_next", "x": x, "y": y, "w": w, "h": 88})
+
+
+func dialog_event(nav: String, ok: bool, back: bool, tap) -> void:
+	if tap is int:
+		Adv.dialog_input(int(tap))
+	elif tap is String and tap == "dlg_next":
+		Adv.dialog_input("next")
+	elif nav == "tap":
+		Adv.dialog_input("next")
+	elif nav == "up" or nav == "left":
+		Adv.dialog_input("up")
+	elif nav == "down" or nav == "right":
+		Adv.dialog_input("down")
+	elif ok:
+		Adv.dialog_input("next")
+	elif back:
+		Adv.dialog_input("close")
+
+
+# ---------- Auftragsbuch (Pause) ----------
+
+func quest_panel(x: float, y: float) -> void:
+	ui.ut("AUFTRÄGE", x, y, 10, Color("#ffd166"))
+	ui.ut("%d erledigt · Bordkarten %d/%d" % [Adv.done_count(), Adv.S().found.size(), AirportData.COLLECTIBLES.size()], x + 76, y + 2, 7, Color(1, 1, 1, 0.7), "left", 600)
+	var yy := y + 16
+	var tr := Adv.tracked()
+	for id in Adv.active_ids():
+		var qd: Dictionary = AirportData.QUESTS[id]
+		ui.ut(("» " if id == tr else "· ") + qd.name, x, yy, 8, Color("#7cf3ff") if id == tr else Color.WHITE)
+		ui.ut(str(Adv.step(id).get("text", "")), x + 10, yy + 10, 6.5, Color(1, 1, 1, 0.7), "left", 600)
+		yy += 22
+		if yy > y + 110:
+			break
+	var avail := []
+	for id in AirportData.QUESTS:
+		if Adv.available(id):
+			avail.append(AirportData.NPCS[AirportData.QUESTS[id].giver].name)
+	if not avail.is_empty() and yy < y + 120:
+		ui.ut("Neue Aufträge bei: " + ", ".join(avail.slice(0, 4)), x, yy + 2, 6.5, Color("#ffd166"), "left", 600)
+	if Adv.active_ids().is_empty() and avail.is_empty():
+		ui.ut("Alles erledigt – du bist eine Legende!", x, yy, 8, Color("#3ddc97"))
+
+
+func cycle_track() -> void:
+	var a := Adv.active_ids()
+	if a.is_empty():
+		return
+	var i := a.find(Adv.tracked())
+	Adv.S().track = a[(i + 1) % a.size()]
+	Audio.play("ui")

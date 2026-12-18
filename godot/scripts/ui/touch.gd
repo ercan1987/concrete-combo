@@ -69,6 +69,8 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			if Vector2(p.x - pause_btn.x, p.y - pause_btn.y).length() < pause_btn.r * 1.4:
 				Ctl.events.append({"a": "pause", "d": true})
+			elif Adv.near_npc != null and Adv.dialog.is_empty() and Vector2(p.x - chat_btn.x, p.y - (chat_btn.y + 44)).length() < chat_btn.r * 1.4:
+				Ctl.events.append({"a": "talk", "d": true})
 			elif MP.active() and Vector2(p.x - chat_btn.x, p.y - chat_btn.y).length() < chat_btn.r * 1.3:
 				Ctl.events.append({"a": "chat", "d": true})
 			else:
@@ -154,6 +156,12 @@ func _draw() -> void:
 	draw_circle(Vector2(pause_btn.x, pause_btn.y), pause_btn.r, Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.55))
 	draw_rect(Rect2(pause_btn.x - 5, pause_btn.y - 6, 3, 12), Color(1, 1, 1, 0.85))
 	draw_rect(Rect2(pause_btn.x + 2, pause_btn.y - 6, 3, 12), Color(1, 1, 1, 0.85))
+	# Reden (Adventure)
+	if Adv.near_npc != null and Adv.dialog.is_empty():
+		var tb := Vector2(chat_btn.x, chat_btn.y + 44)
+		draw_circle(tb, chat_btn.r, Color(0.49, 0.95, 1, 0.75))
+		var f2 := Art.font_bold
+		draw_string(f2, tb + Vector2(-13, 4), "REDEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#1d1430"))
 	# Chat
 	if MP.active():
 		var cb := Vector2(chat_btn.x, chat_btn.y)

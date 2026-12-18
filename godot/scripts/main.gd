@@ -50,6 +50,10 @@ func _ready() -> void:
 			var mt := Node.new()
 			mt.set_script(load("res://scripts/dev/mptest.gd"))
 			add_child(mt)
+	if "--advtest" in OS.get_cmdline_user_args():
+		var at := Node.new()
+		at.set_script(load("res://scripts/dev/advtest.gd"))
+		add_child(at)
 	if "--smoke" in OS.get_cmdline_user_args():
 		var sm := Node.new()
 		sm.set_script(load("res://scripts/dev/smoke.gd"))
@@ -237,6 +241,8 @@ func _process(d: float) -> void:
 				pause_game()
 			elif e.a == "restart" and e.d:
 				if not game.online: restart()
+			elif (e.a == "talk" or e.a == "ok") and e.d and game.mode == "adv" and Adv.near_npc != null:
+				Adv.talk()
 			elif (e.a == "chat" or e.a == "ok") and e.d:
 				if game.online: ui.open_chat()
 			elif e.a in Ctl.ACTS:
@@ -248,6 +254,8 @@ func _process(d: float) -> void:
 		if load_req.t == 2:
 			if load_req.opts.has("park"):
 				set_level(Park.build(load_req.opts.park))
+			elif load_req.opts.has("adv"):
+				set_level(load(AirportData.AREAS[load_req.opts.adv].scene).instantiate())
 			else:
 				_load_level_scene(Data.LEVELS[load_req.i])
 			game.setup(level, load_req.m, load_req.opts)
@@ -310,6 +318,15 @@ func _dbg(cmd: String) -> void:
 	elif cmd.begins_with("ev:"):
 		game.ev = {}
 		game._start_event(cmd.substr(3))
+	elif cmd == "adv":
+		Adv.start()
+	elif cmd.begins_with("area:"):
+		var a := cmd.split(":")
+		Adv.go_area(a[1], a[2])
+	elif cmd == "talk":
+		Adv.talk()
+	elif cmd == "next":
+		Adv.dialog_input("next")
 	elif cmd == "online":
 		ui.onl.open_browser()
 	elif cmd == "create":

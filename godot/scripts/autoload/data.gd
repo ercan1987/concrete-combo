@@ -133,6 +133,9 @@ const THEMES := {
 	"canal": {"floor": "smooth", "wall": "concrete", "ramp": "concrete", "tint": [0.92, 0.96, 1.05], "night": false, "amb": "none", "side": "#4a4e5a"},
 	"roof": {"floor": "gravel", "wall": "parapet", "ramp": "wood", "tint": [1.02, 0.92, 0.98], "night": false, "amb": "none", "side": "#3a2e40"},
 	"winter": {"floor": "snow", "wall": "cabin", "ramp": "wood", "tint": [0.97, 1, 1.05], "night": false, "amb": "snow", "side": "#5a4636"},
+	"airport": {"floor": "tiles", "wall": "glass", "ramp": "metal", "tint": [1.02, 1.02, 1.05], "night": false, "amb": "none", "side": "#3a4058"},
+	"apron": {"floor": "asphalt", "wall": "fence", "ramp": "concrete", "tint": [1.0, 1.0, 1.03], "night": false, "amb": "none", "side": "#4a5060"},
+	"garage": {"floor": "concrete", "wall": "parapet", "ramp": "concrete", "tint": [0.96, 0.97, 1.02], "night": false, "amb": "none", "side": "#3a3a48"},
 	"foundry": {"floor": "metal", "wall": "furnace", "ramp": "metal", "tint": [0.86, 0.72, 0.66], "night": true, "amb": "sparks", "side": "#24181a"},
 }
 

@@ -1,0 +1,972 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/level/ramp.gd" id="ramp"]
+[ext_resource type="Script" path="res://scripts/level/box.gd" id="box"]
+[ext_resource type="Script" path="res://scripts/level/rail.gd" id="rail"]
+[ext_resource type="Script" path="res://scripts/level/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/level/decor.gd" id="decor"]
+[ext_resource type="Script" path="res://scripts/level/light.gd" id="light"]
+[ext_resource type="Script" path="res://scripts/level/paint.gd" id="paint"]
+[ext_resource type="Script" path="res://scripts/level/decal.gd" id="decal"]
+[ext_resource type="Script" path="res://scripts/level/pickup.gd" id="pickup"]
+[ext_resource type="Script" path="res://scripts/level/gap.gd" id="gap"]
+[ext_resource type="Script" path="res://scripts/level/npc.gd" id="npc"]
+[ext_resource type="Script" path="res://scripts/level/portal.gd" id="portal"]
+
+[node name="Airport_Deck" type="Node2D"]
+script = ExtResource("level")
+level_id = "airport_deck"
+display_name = "CCX Parkhaus · Dach"
+theme = "garage"
+size = Vector2i(2400, 1600)
+wall_text = "P4"
+collect_name = "Bordkarte"
+collect_icon = "bag"
+
+[node name="Start" type="Marker2D" parent="."]
+position = Vector2(320, 1380)
+rotation = -1.571
+
+[node name="Ground" type="Node2D" parent="."]
+
+[node name="Paint" type="Node2D" parent="Ground"]
+
+[node name="Ramps" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Lights" type="Node2D" parent="."]
+
+[node name="Pickups" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Gaps" type="Node2D" parent="."]
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="NPCs" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="Linie1" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie2" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(270, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie3" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(340, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie4" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(410, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie5" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(480, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie6" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(550, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie7" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(620, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie8" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(690, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie9" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(760, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie10" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(830, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie11" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(900, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie12" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(970, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie13" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1040, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie14" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1110, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie15" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1180, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie16" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1250, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie17" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1320, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie18" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1390, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie19" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1460, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie20" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1530, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie21" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1600, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie22" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1670, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie23" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1740, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie24" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1810, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie25" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1880, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie26" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1950, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie27" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2020, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie28" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2090, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie29" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2160, 260)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie30" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 360)
+size = Vector2i(1960, 3)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie31" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie32" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(270, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie33" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(340, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie34" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(410, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie35" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(480, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie36" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(550, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie37" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(620, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie38" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(690, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie39" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(760, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie40" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(830, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie41" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(900, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie42" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(970, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie43" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1040, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie44" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1110, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie45" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1180, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie46" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1250, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie47" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1320, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie48" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1390, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie49" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1460, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie50" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1530, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie51" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1600, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie52" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1670, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie53" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1740, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie54" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1810, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie55" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1880, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie56" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1950, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie57" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2020, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie58" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2090, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie59" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2160, 700)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie60" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 800)
+size = Vector2i(1960, 3)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie61" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie62" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(270, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie63" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(340, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie64" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(410, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie65" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(480, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie66" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(550, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie67" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(620, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie68" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(690, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie69" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(760, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie70" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(830, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie71" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(900, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie72" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(970, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie73" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1040, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie74" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1110, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie75" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1180, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie76" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1250, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie77" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1320, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie78" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1390, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie79" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1460, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie80" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1530, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie81" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1600, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie82" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1670, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie83" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1740, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie84" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1810, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie85" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1880, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie86" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1950, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie87" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2020, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie88" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2090, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie89" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2160, 1140)
+size = Vector2i(3, 100)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie90" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 1240)
+size = Vector2i(1960, 3)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Car1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(220, 280)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 0
+ledge = false
+tag = "Auto"
+
+[node name="Car2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(430, 280)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 1
+ledge = false
+tag = "Auto"
+
+[node name="Car3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(780, 280)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 2
+ledge = false
+tag = "Auto"
+
+[node name="Car4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1270, 720)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 3
+ledge = false
+tag = "Auto"
+
+[node name="Car5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1550, 720)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 4
+ledge = false
+tag = "Auto"
+
+[node name="Car6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(300, 1160)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 0
+ledge = false
+tag = "Auto"
+
+[node name="Car7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(900, 1160)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 1
+ledge = false
+tag = "Auto"
+
+[node name="Car8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1900, 1160)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 2
+ledge = false
+tag = "Auto"
+
+[node name="Car9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1690, 280)
+size = Vector2i(60, 34)
+height = 22
+kind = "car"
+color = 3
+ledge = false
+tag = "Auto"
+
+[node name="Funbox1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1000, 560)
+size = Vector2i(260, 90)
+height = 18
+kind = "funbox"
+label = "P4"
+tag = "Parkdeck-Funbox"
+
+[node name="Kicker1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(940, 560)
+size = Vector2i(60, 90)
+dir = "E"
+height = 18
+kind = "kicker"
+
+[node name="Kicker2" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1260, 560)
+size = Vector2i(60, 90)
+dir = "W"
+height = 18
+kind = "kicker"
+
+[node name="Quarter1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(16, 16)
+size = Vector2i(60, 500)
+dir = "W"
+height = 56
+kind = "quarter"
+tag = "Parkdeck-QP"
+
+[node name="Quarter2" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2324, 400)
+size = Vector2i(60, 600)
+dir = "E"
+height = 56
+kind = "quarter"
+tag = "Parkdeck-QP"
+
+[node name="Bank1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(400, 16)
+size = Vector2i(900, 60)
+dir = "N"
+height = 40
+kind = "bank"
+tag = "Parkdeck-Bank"
+
+[node name="Rail1" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(500, 940)
+end = Vector2i(500, 0)
+height = 14
+kind = "rail"
+tag = "Parkdeck-Rail"
+
+[node name="Rail2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1400, 940)
+end = Vector2i(0, 160)
+height = 14
+kind = "pipe"
+tag = "Parkdeck-Rohr"
+
+[node name="Ledge1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1600, 900)
+size = Vector2i(300, 20)
+height = 18
+kind = "ledge"
+tag = "Parkdeck-Ledge"
+
+[node name="Platform1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(700, 1400)
+size = Vector2i(240, 120)
+height = 32
+kind = "platform"
+tag = "Treppenpodest"
+
+[node name="Stairs1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(940, 1400)
+size = Vector2i(80, 120)
+dir = "W"
+height = 32
+kind = "stairs"
+
+[node name="Rail3" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(940, 1400)
+end = Vector2i(80, 0)
+height = 44
+kind = "rail"
+tag = "Treppengeländer"
+
+[node name="Kiosk1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1950, 1260)
+size = Vector2i(120, 70)
+height = 40
+kind = "kiosk"
+label = "PARKEN"
+color = 4
+tag = "Kassenhaus"
+
+[node name="Lamp1" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(200, 1560)
+kind = "lamp"
+
+[node name="Lamp2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(700, 1560)
+kind = "lamp"
+
+[node name="Lamp3" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1200, 1560)
+kind = "lamp"
+
+[node name="Lamp4" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1700, 1560)
+kind = "lamp"
+
+[node name="Lamp5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2200, 1560)
+kind = "lamp"
+
+[node name="Elevator1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2100, 160)
+size = Vector2i(64, 32)
+height = 60
+kind = "elevator"
+ledge = false
+tag = "Aufzug"
+
+[node name="Portal_elevator1" type="Node2D" parent="Portals"]
+script = ExtResource("portal")
+position = Vector2(2100, 194)
+size = Vector2i(64, 44)
+kind = "elevator"
+label = "Aufzug"
+target_area = ""
+target_spawn = ""
+group = "main"
+enter_dir = "any"
+
+[node name="lift_deck" type="Marker2D" parent="Spawns"]
+position = Vector2(2132, 280)
+rotation = 1.571
+
+[node name="Portal_ramp1" type="Node2D" parent="Portals"]
+script = ExtResource("portal")
+position = Vector2(16, 1420)
+size = Vector2i(170, 164)
+kind = "ramp"
+label = "Rampe runter: Vorplatz (EG)"
+target_area = "eg"
+target_spawn = "ramp_bottom"
+group = ""
+enter_dir = "any"
+
+[node name="ramp_top" type="Marker2D" parent="Spawns"]
+position = Vector2(320, 1380)
+rotation = -1.571
+
+[node name="bp_d1" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1130, 600)
+kind = "collectible"
+z = 50
+
+[node name="bp_d2" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(2300, 700)
+kind = "collectible"
+z = 70
+
+[node name="NPC_rico" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(1200, 820)
+npc_id = "rico"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="NPC_ede" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(2000, 1360)
+npc_id = "ede"
+facing = 90
+patrol = Vector2i(0, 0)

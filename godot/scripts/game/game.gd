@@ -149,6 +149,12 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 		"max_air": 0.0, "max_manual": 0.0, "grind_time": {}, "cash": 0, "goals_new": [], "new_best": false}
 	p = P.new()
 	p.x = geo.start.x; p.y = geo.start.y; p.m = geo.start.z; p.hd = geo.start.z
+	if opts.has("spawn"):
+		var sp: Node2D = lv.get_node_or_null("Spawns/" + str(opts.spawn))
+		if sp:
+			p.x = sp.position.x; p.y = sp.position.y; p.m = sp.rotation; p.hd = sp.rotation
+	elif opts.has("pos"):
+		p.x = float(opts.pos[0]); p.y = float(opts.pos[1])
 	p.safe_x = p.x; p.safe_y = p.y; p.resp_x = p.x; p.resp_y = p.y
 	combo = {"tricks": [], "base": 0.0}
 	special_on = false
@@ -178,6 +184,11 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	p.skip_release = Ctl.held.ollie
 	_make_views()
 	_spawn_walkers()
+	if mode == "adv":
+		Adv.enter(self, lv, str(opts.get("adv", "eg")))
+		_spawn_vehicles(str(opts.get("adv", "eg")))
+	else:
+		Adv.leave()
 	active = true
 	if mods.has("special"):
 		special_on = true
@@ -225,7 +236,7 @@ func _spawn_walkers() -> void:
 	var objs := level.get_node("Objects")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level.level_id + board)
-	var want := 5
+	var want := 12 if mode == "adv" else 5
 	var tries := 0
 	while walkers.size() < want and tries < 400:
 		tries += 1
@@ -285,7 +296,66 @@ func _move_walker(w: Dictionary, dt: float) -> void:
 	w.cool = maxf(0, w.cool - dt)
 
 
+var vehicles: Array = []
+
+
+## Fahrzeuge (Adventure): fahren Rundkurse, Reinfahren = Sturz, Drüberspringen = Bonus
+func _spawn_vehicles(area: String) -> void:
+	vehicles = []
+	var objs := level.get_node("Objects")
+	for vd in AirportData.VEHICLES.get(area, []):
+		var v := {"kind": vd[0], "L": float(vd[1]), "D": float(vd[2]), "H": float(vd[3]), "col": int(vd[4]), "spd": float(vd[5]),
+			"pts": vd[6], "seg": 0, "t": 0.0, "x": vd[6][0].x, "y": vd[6][0].y, "horiz": true, "cool": 0.0, "wait": 0.0}
+		var node := Node2D.new()
+		node.set_script(load("res://scripts/game/vehicle_view.gd"))
+		node.set("v", v)
+		objs.add_child(node)
+		v.view = node
+		vehicles.append(v)
+
+
+func _move_vehicles(dt: float) -> void:
+	for v in vehicles:
+		v.cool = maxf(0, v.cool - dt)
+		# Vor Spieler bremsen
+		var near := Vector2(p.x - v.x, p.y - v.y)
+		var a: Vector2 = v.pts[v.seg]
+		var b: Vector2 = v.pts[(v.seg + 1) % v.pts.size()]
+		var dir := (b - a).normalized()
+		var ahead: bool = near.dot(dir) > 0 and near.dot(dir) < v.L * 0.5 + 40 and absf(near.dot(dir.orthogonal())) < v.D * 0.6 + 10
+		var spd: float = v.spd * (0.15 if ahead and p.st != "air" else 1.0)
+		v.t += spd * dt
+		var L := a.distance_to(b)
+		while v.t >= L:
+			v.t -= L
+			v.seg = (v.seg + 1) % v.pts.size()
+			a = v.pts[v.seg]
+			b = v.pts[(v.seg + 1) % v.pts.size()]
+			L = maxf(1.0, a.distance_to(b))
+		var pos := a.lerp(b, v.t / L)
+		v.x = pos.x
+		v.y = pos.y
+		v.horiz = absf(b.x - a.x) >= absf(b.y - a.y)
+		v.dx = signf(b.x - a.x) if v.horiz else signf(b.y - a.y)
+		if v.cool > 0 or p.st == "bail":
+			continue
+		var hw: float = (v.L if v.horiz else v.D) / 2.0
+		var hh: float = (v.D if v.horiz else v.L) / 2.0
+		var inside: bool = absf(p.x - v.x) < hw + 4 and absf(p.y - v.y) < hh + 4
+		if inside and p.z < v.H - 2 and p.st != "air":
+			v.cool = 2.0
+			popup("VORSICHT!", Color("#ff6b81"), 11.0)
+			bail()
+		elif p.st == "air" and absf(p.x - v.x) < hw + 6 and absf(p.y - v.y) < hh + 6 and p.z > v.H + 4:
+			v.cool = 3.0
+			add_trick({"bus": "Bus-Sprung", "tug": "Schlepper-Hop", "car": "Auto-Sprung"}.get(v.kind, "Fahrzeug-Sprung"), 500 if v.kind != "bus" else 1200, "hurdle")
+			Prog.add("hurdles")
+			stars(v.x, v.y, v.H + 10, 10, Color("#ffd166"))
+
+
 func _living(dt: float) -> void:
+	if not vehicles.is_empty():
+		_move_vehicles(dt)
 	for w in walkers:
 		_move_walker(w, dt)
 		if w.cool > 0 or p.st == "bail":
@@ -323,7 +393,7 @@ func _living(dt: float) -> void:
 			popup("+" + CC.money(c.v), Color("#3ddc97"), 8.0)
 			stars(c.x, c.y, c.z, 4, Color("#3ddc97"))
 	drops = drops.filter(func(c): return c.t > 0)
-	if not (rule in ["career", "free", "score"] and mode != "daily") or challenge:
+	if not (rule in ["career", "free", "score", "adv"] and mode != "daily") or challenge:
 		return
 	if ev.is_empty():
 		ev_next -= dt
@@ -477,6 +547,8 @@ func bank_combo() -> void:
 		ring(p.x, p.y, p.z, 50, Color("#ff6b81"), 0.6)
 		confetti(p.x, p.y, p.z, 24)
 		big_moment(0.05, 0.05, 0.4, Color("#ffd166"))
+	if mode == "adv":
+		Adv.on_combo(total)
 	if online and total >= 1500:
 		var names := []
 		for tq in combo.tricks.slice(maxi(0, combo.tricks.size() - 3)):
@@ -573,6 +645,8 @@ func check_gaps() -> void:
 	for gp in geo.gaps:
 		if CC.in_arr(gp.a, p.takeoff_x, p.takeoff_y) and CC.in_arr(gp.b, p.x, p.y):
 			add_trick(gp.name, gp.pts, "gap")
+			if mode == "adv":
+				Adv.on_gap(gp.name)
 			Prog.add_unique("gap_names", level.level_id + ":" + gp.name)
 			if not run.gaps.has(gp.name):
 				run.gaps[gp.name] = true
@@ -1010,9 +1084,10 @@ func up_ground(dt: float, manual: bool) -> void:
 		p.s -= 35 * dt
 	else:
 		p.s = maxf(0, p.s - (0.0 if p.pushing else (8.0 if manual else 14.0) * fr) * dt)
-	if mat == "convE":
-		var vx := cos(p.m) * p.s + 70 * dt * 8
-		var vy := sin(p.m) * p.s
+	if mat.begins_with("conv"):
+		var cd: Vector2 = {"convE": Vector2(1, 0), "convW": Vector2(-1, 0), "convN": Vector2(0, -1), "convS": Vector2(0, 1)}.get(mat, Vector2.ZERO)
+		var vx := cos(p.m) * p.s + 70 * dt * 8 * cd.x
+		var vy := sin(p.m) * p.s + 70 * dt * 8 * cd.y
 		p.s = Vector2(vx, vy).length()
 		if p.s > 1:
 			p.m = atan2(vy, vx)
@@ -1171,6 +1246,8 @@ func up_grind(dt: float) -> void:
 	gr.e.pts += gr.rate * gr.e.f * dt
 	recalc()
 	run.grind_time[r.tag] = maxf(run.grind_time.get(r.tag, 0.0), gr.T)
+	if mode == "adv":
+		Adv.on_grind(r.tag, dt)
 	run.grind_total = run.get("grind_total", 0.0) + dt
 	run.max_grind = maxf(run.get("max_grind", 0.0), gr.T)
 	if gr.T > 1 and randf() < dt * 2:
@@ -1289,7 +1366,9 @@ func collect_items() -> void:
 			it.queue_redraw()
 			Audio.play("collect")
 			burst(ix, iy, it.z, Color("#ffd166"))
-			if it.kind == "collectible":
+			if it.kind == "collectible" and mode == "adv":
+				Adv.found(str(it.name))
+			elif it.kind == "collectible":
 				run.items += 1
 				popup(level.collect_name.to_upper() + " " + str(run.items) + "/5", Color("#ffd166"))
 			elif it.kind == "tape":
@@ -1402,6 +1481,8 @@ func step(dt: float) -> void:
 	if p.st != "bail":
 		collect_items()
 	_living(dt)
+	if mode == "adv":
+		Adv.tick(dt)
 	if online:
 		MP.cur_score = live_score()
 		MP.tick(dt, p)

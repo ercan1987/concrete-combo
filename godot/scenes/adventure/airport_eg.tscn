@@ -1,0 +1,1863 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/level/ramp.gd" id="ramp"]
+[ext_resource type="Script" path="res://scripts/level/box.gd" id="box"]
+[ext_resource type="Script" path="res://scripts/level/rail.gd" id="rail"]
+[ext_resource type="Script" path="res://scripts/level/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/level/decor.gd" id="decor"]
+[ext_resource type="Script" path="res://scripts/level/light.gd" id="light"]
+[ext_resource type="Script" path="res://scripts/level/paint.gd" id="paint"]
+[ext_resource type="Script" path="res://scripts/level/decal.gd" id="decal"]
+[ext_resource type="Script" path="res://scripts/level/pickup.gd" id="pickup"]
+[ext_resource type="Script" path="res://scripts/level/gap.gd" id="gap"]
+[ext_resource type="Script" path="res://scripts/level/npc.gd" id="npc"]
+[ext_resource type="Script" path="res://scripts/level/portal.gd" id="portal"]
+
+[node name="Airport_EG" type="Node2D"]
+script = ExtResource("level")
+level_id = "airport_eg"
+display_name = "CCX Flughafen · Erdgeschoss"
+theme = "airport"
+size = Vector2i(4000, 2800)
+wall_text = "CCX AIRPORT"
+collect_name = "Bordkarte"
+collect_icon = "bag"
+
+[node name="Start" type="Marker2D" parent="."]
+position = Vector2(2000, 2300)
+rotation = -1.571
+
+[node name="Ground" type="Node2D" parent="."]
+
+[node name="Paint" type="Node2D" parent="Ground"]
+
+[node name="Ramps" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Lights" type="Node2D" parent="."]
+
+[node name="Pickups" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Gaps" type="Node2D" parent="."]
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="NPCs" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="Zone_asphalt1" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(16, 16)
+size = Vector2i(3968, 744)
+surface = "asphalt"
+
+[node name="Zone_pavers1" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(16, 2136)
+size = Vector2i(3968, 210)
+surface = "pavers"
+
+[node name="Zone_asphalt2" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(16, 2346)
+size = Vector2i(3968, 250)
+surface = "asphalt"
+
+[node name="Zone_pavers2" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(16, 2596)
+size = Vector2i(3968, 188)
+surface = "pavers"
+
+[node name="Zone_convE1" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(1350, 1880)
+size = Vector2i(1300, 50)
+surface = "convE"
+
+[node name="Zone_convW1" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(1350, 1960)
+size = Vector2i(1300, 50)
+surface = "convW"
+
+[node name="Zone_ice1" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(1480, 1480)
+size = Vector2i(240, 160)
+surface = "ice"
+
+[node name="Zone_carpetb1" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(2800, 900)
+size = Vector2i(1000, 900)
+surface = "carpetb"
+
+[node name="Linie1" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(120, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie2" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(240, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie3" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(360, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie4" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(480, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie5" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(600, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie6" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(720, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie7" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(840, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie8" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(960, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie9" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1080, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie10" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1200, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie11" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1320, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie12" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1440, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie13" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1560, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie14" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1680, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie15" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1800, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie16" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1920, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie17" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2040, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie18" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2160, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie19" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2280, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie20" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2400, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie21" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2520, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie22" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2640, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie23" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2760, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie24" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2880, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie25" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3000, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie26" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3120, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie27" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3240, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie28" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3360, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie29" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3480, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie30" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3600, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie31" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3720, 700)
+size = Vector2i(60, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = false
+
+[node name="Linie32" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 120)
+size = Vector2i(3600, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie33" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(200, 420)
+size = Vector2i(3600, 3)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie34" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(400, 120)
+size = Vector2i(3, 300)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie35" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1100, 120)
+size = Vector2i(3, 300)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie36" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1800, 120)
+size = Vector2i(3, 300)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie37" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2500, 120)
+size = Vector2i(3, 300)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie38" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3200, 120)
+size = Vector2i(3, 300)
+color = Color(0.886, 0.722, 0.282, 1)
+dashed = true
+
+[node name="Linie39" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(40, 2470)
+size = Vector2i(3920, 4)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = true
+
+[node name="Linie40" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(700, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie41" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(712, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie42" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(724, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie43" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(736, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie44" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(748, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie45" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(760, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie46" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(772, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie47" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(784, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie48" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1960, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie49" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1972, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie50" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1984, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie51" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(1996, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie52" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2008, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie53" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2020, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie54" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2032, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie55" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(2044, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie56" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3200, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie57" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3212, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie58" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3224, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie59" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3236, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie60" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3248, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie61" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3260, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie62" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3272, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Linie63" type="Node2D" parent="Ground/Paint"]
+script = ExtResource("paint")
+position = Vector2(3284, 2350)
+size = Vector2i(6, 244)
+color = Color(0.949, 0.949, 0.949, 1)
+dashed = false
+
+[node name="Glasswall1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(16, 760)
+size = Vector2i(864, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(980, 760)
+size = Vector2i(1000, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2100, 760)
+size = Vector2i(980, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3180, 760)
+size = Vector2i(804, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(16, 2120)
+size = Vector2i(674, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(800, 2120)
+size = Vector2i(1140, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2060, 2120)
+size = Vector2i(1130, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Glasswall8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3300, 2120)
+size = Vector2i(684, 16)
+height = 64
+kind = "glasswall"
+ledge = false
+tag = "Glasfront"
+
+[node name="Column1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1400, 980)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1400, 1560)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1620, 980)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1620, 1560)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1840, 980)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1840, 1560)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2060, 980)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2060, 1560)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2280, 980)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2280, 1560)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2500, 980)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Column12" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2500, 1560)
+size = Vector2i(28, 28)
+height = 96
+kind = "column"
+ledge = false
+
+[node name="Counter1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(160, 980)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Counter2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(640, 980)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Rail1" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(170, 1050)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Rail2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(650, 1050)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Counter3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(160, 1180)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Counter4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(640, 1180)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Rail3" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(170, 1250)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Rail4" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(650, 1250)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Counter5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(160, 1380)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Counter6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(640, 1380)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Rail5" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(170, 1450)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Rail6" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(650, 1450)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Counter7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(160, 1580)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Counter8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(640, 1580)
+size = Vector2i(380, 26)
+height = 20
+kind = "counter"
+tag = "Check-in"
+
+[node name="Rail7" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(170, 1650)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Rail8" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(650, 1650)
+end = Vector2i(360, 0)
+height = 9
+kind = "pipe"
+tag = "Absperrung"
+
+[node name="Gatedesk1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1080, 1800)
+size = Vector2i(160, 40)
+height = 22
+kind = "gatedesk"
+tag = "Info-Schalter"
+label = "INFO"
+
+[node name="Plant1" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1060, 1830)
+kind = "plant"
+
+[node name="Plant2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1260, 1830)
+kind = "plant"
+
+[node name="Kiosk1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2440, 1220)
+size = Vector2i(140, 70)
+height = 34
+kind = "kiosk"
+label = "CAFE"
+color = 3
+tag = "Café"
+
+[node name="Table1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2300, 1330)
+size = Vector2i(40, 20)
+height = 14
+kind = "table"
+tag = "Tisch"
+
+[node name="Table2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2360, 1330)
+size = Vector2i(40, 20)
+height = 14
+kind = "table"
+tag = "Tisch"
+
+[node name="Table3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2420, 1330)
+size = Vector2i(40, 20)
+height = 14
+kind = "table"
+tag = "Tisch"
+
+[node name="Table4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2480, 1330)
+size = Vector2i(40, 20)
+height = 14
+kind = "table"
+tag = "Tisch"
+
+[node name="Table5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2540, 1330)
+size = Vector2i(40, 20)
+height = 14
+kind = "table"
+tag = "Tisch"
+
+[node name="Platform1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1500, 1200)
+size = Vector2i(200, 120)
+height = 24
+kind = "platform"
+tag = "Sitzinsel"
+
+[node name="Bank1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1450, 1200)
+size = Vector2i(50, 120)
+dir = "E"
+height = 24
+kind = "bank"
+
+[node name="Bank2" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1700, 1200)
+size = Vector2i(50, 120)
+dir = "W"
+height = 24
+kind = "bank"
+
+[node name="Bench1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1550, 1700)
+size = Vector2i(160, 18)
+height = 14
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2250, 1700)
+size = Vector2i(160, 18)
+height = 14
+kind = "bench"
+tag = "Bank"
+
+[node name="Planter1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1780, 1720)
+size = Vector2i(70, 70)
+height = 18
+kind = "planter"
+
+[node name="Planter2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2120, 1720)
+size = Vector2i(70, 70)
+height = 18
+kind = "planter"
+
+[node name="Rail9" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1500, 1820)
+end = Vector2i(1150, 0)
+height = 14
+kind = "rail"
+tag = "Handlauf"
+
+[node name="Rail10" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1500, 2040)
+end = Vector2i(1150, 0)
+height = 14
+kind = "rail"
+tag = "Handlauf"
+
+[node name="Wall1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1860, 1080)
+size = Vector2i(20, 160)
+height = 40
+kind = "wall"
+ledge = false
+
+[node name="Wall2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2000, 1080)
+size = Vector2i(20, 160)
+height = 40
+kind = "wall"
+ledge = false
+
+[node name="Portal_escalator1" type="Node2D" parent="Portals"]
+script = ExtResource("portal")
+position = Vector2(1880, 1090)
+size = Vector2i(120, 140)
+kind = "escalator"
+label = "Rolltreppe hoch: Abflug (OG)"
+target_area = "og"
+target_spawn = "esc_up"
+group = ""
+enter_dir = "N"
+
+[node name="esc_down" type="Marker2D" parent="Spawns"]
+position = Vector2(1940, 1290)
+rotation = 1.571
+
+[node name="Cone1" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1470, 1470)
+kind = "cone"
+
+[node name="Cone2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1730, 1470)
+kind = "cone"
+
+[node name="Cone3" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1470, 1650)
+kind = "cone"
+
+[node name="Cone4" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1730, 1650)
+kind = "cone"
+
+[node name="Carousel1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2900, 1000)
+size = Vector2i(360, 64)
+height = 14
+kind = "carousel"
+tag = "Gepäckband"
+
+[node name="Carousel2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2900, 1300)
+size = Vector2i(360, 64)
+height = 14
+kind = "carousel"
+tag = "Gepäckband"
+
+[node name="Carousel3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2900, 1600)
+size = Vector2i(360, 64)
+height = 14
+kind = "carousel"
+tag = "Gepäckband"
+
+[node name="Suitcase1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3330, 1020)
+size = Vector2i(22, 16)
+height = 18
+kind = "suitcase"
+color = 0
+ledge = false
+tag = "Koffer"
+
+[node name="Suitcase2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3380, 1350)
+size = Vector2i(22, 16)
+height = 18
+kind = "suitcase"
+color = 1
+ledge = false
+tag = "Koffer"
+
+[node name="Suitcase3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3300, 1680)
+size = Vector2i(22, 16)
+height = 18
+kind = "suitcase"
+color = 2
+ledge = false
+tag = "Koffer"
+
+[node name="Suitcase4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2860, 1110)
+size = Vector2i(22, 16)
+height = 18
+kind = "suitcase"
+color = 3
+ledge = false
+tag = "Koffer"
+
+[node name="Suitcase5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3500, 1450)
+size = Vector2i(22, 16)
+height = 18
+kind = "suitcase"
+color = 4
+ledge = false
+tag = "Koffer"
+
+[node name="Gatedesk2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3540, 1860)
+size = Vector2i(180, 40)
+height = 22
+kind = "gatedesk"
+label = "GEPAECK"
+tag = "Gepäckermittlung"
+
+[node name="Elevator1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3600, 1960)
+size = Vector2i(64, 32)
+height = 60
+kind = "elevator"
+ledge = false
+tag = "Aufzug"
+
+[node name="Portal_elevator1" type="Node2D" parent="Portals"]
+script = ExtResource("portal")
+position = Vector2(3600, 1994)
+size = Vector2i(64, 44)
+kind = "elevator"
+label = "Aufzug"
+target_area = ""
+target_spawn = ""
+group = "main"
+enter_dir = "any"
+
+[node name="lift_eg" type="Marker2D" parent="Spawns"]
+position = Vector2(3632, 2070)
+rotation = 1.571
+
+[node name="Wall3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3800, 900)
+size = Vector2i(30, 1180)
+height = 40
+kind = "wall"
+ledge = false
+
+[node name="Fuselage1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(560, 330)
+size = Vector2i(480, 64)
+height = 40
+kind = "fuselage"
+tag = "Flugzeug"
+
+[node name="Wing1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(761, 100)
+size = Vector2i(96, 230)
+height = 18
+kind = "wing"
+side = "n"
+tag = "Tragfläche"
+
+[node name="Wing2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(761, 394)
+size = Vector2i(96, 230)
+height = 18
+kind = "wing"
+side = "s"
+tag = "Tragfläche"
+
+[node name="Tail1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(560, 282)
+size = Vector2i(44, 48)
+height = 16
+kind = "tail"
+side = "n"
+tag = "Leitwerk"
+
+[node name="Tail2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(560, 394)
+size = Vector2i(44, 48)
+height = 16
+kind = "tail"
+side = "s"
+tag = "Leitwerk"
+
+[node name="Fuselage2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2500, 330)
+size = Vector2i(480, 64)
+height = 40
+kind = "fuselage"
+tag = "Flugzeug"
+
+[node name="Wing3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2701, 100)
+size = Vector2i(96, 230)
+height = 18
+kind = "wing"
+side = "n"
+tag = "Tragfläche"
+
+[node name="Wing4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2701, 394)
+size = Vector2i(96, 230)
+height = 18
+kind = "wing"
+side = "s"
+tag = "Tragfläche"
+
+[node name="Tail3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2500, 282)
+size = Vector2i(44, 48)
+height = 16
+kind = "tail"
+side = "n"
+tag = "Leitwerk"
+
+[node name="Tail4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2500, 394)
+size = Vector2i(44, 48)
+height = 16
+kind = "tail"
+side = "s"
+tag = "Leitwerk"
+
+[node name="Jetbridge1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1000, 470)
+size = Vector2i(70, 290)
+height = 40
+kind = "jetbridge"
+tag = "Fluggastbrücke"
+
+[node name="Jetbridge2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2940, 470)
+size = Vector2i(70, 290)
+height = 40
+kind = "jetbridge"
+tag = "Fluggastbrücke"
+
+[node name="Bus1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1700, 560)
+size = Vector2i(210, 50)
+height = 30
+kind = "bus"
+ledge = false
+tag = "Vorfeldbus"
+
+[node name="Container1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1350, 620)
+size = Vector2i(60, 40)
+height = 28
+kind = "container"
+color = 0
+tag = "Gepäckcontainer"
+
+[node name="Container2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1450, 620)
+size = Vector2i(60, 40)
+height = 28
+kind = "container"
+color = 1
+tag = "Gepäckcontainer"
+
+[node name="Container3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3600, 560)
+size = Vector2i(60, 40)
+height = 28
+kind = "container"
+color = 2
+tag = "Gepäckcontainer"
+
+[node name="Container4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3700, 560)
+size = Vector2i(60, 40)
+height = 28
+kind = "container"
+color = 3
+tag = "Gepäckcontainer"
+
+[node name="Tug1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1300, 520)
+size = Vector2i(44, 30)
+height = 20
+kind = "tug"
+ledge = false
+tag = "Gepäckschlepper"
+
+[node name="Tug2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3500, 640)
+size = Vector2i(44, 30)
+height = 20
+kind = "tug"
+ledge = false
+tag = "Gepäckschlepper"
+
+[node name="Cone5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(300, 720)
+kind = "cone"
+
+[node name="Cone6" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(800, 720)
+kind = "cone"
+
+[node name="Cone7" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1300, 720)
+kind = "cone"
+
+[node name="Cone8" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1800, 720)
+kind = "cone"
+
+[node name="Cone9" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2300, 720)
+kind = "cone"
+
+[node name="Cone10" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2800, 720)
+kind = "cone"
+
+[node name="Cone11" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3300, 720)
+kind = "cone"
+
+[node name="Bank3" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1800, 16)
+size = Vector2i(700, 70)
+dir = "N"
+height = 34
+kind = "bank"
+tag = "Lärmschutzwall"
+
+[node name="Bank4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3200, 16)
+size = Vector2i(600, 70)
+dir = "N"
+height = 34
+kind = "bank"
+tag = "Lärmschutzwall"
+
+[node name="Bank5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(16, 120)
+size = Vector2i(70, 500)
+dir = "W"
+height = 40
+kind = "bank"
+tag = "Lärmschutzwall"
+
+[node name="Platform2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2150, 200)
+size = Vector2i(120, 60)
+height = 20
+kind = "platform"
+tag = "Wartungsrampe"
+
+[node name="Kicker1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2090, 200)
+size = Vector2i(60, 60)
+dir = "E"
+height = 20
+kind = "kicker"
+
+[node name="Car1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(300, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 0
+ledge = false
+tag = "taxi"
+
+[node name="Car2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(630, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 1
+ledge = false
+tag = "Auto"
+
+[node name="Car3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(960, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 2
+ledge = false
+tag = "taxi"
+
+[node name="Car4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1290, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 3
+ledge = false
+tag = "Auto"
+
+[node name="Car5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1620, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 4
+ledge = false
+tag = "taxi"
+
+[node name="Car6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1950, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 0
+ledge = false
+tag = "Auto"
+
+[node name="Car7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2280, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 1
+ledge = false
+tag = "taxi"
+
+[node name="Car8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2610, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 2
+ledge = false
+tag = "Auto"
+
+[node name="Car9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2940, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 3
+ledge = false
+tag = "taxi"
+
+[node name="Car10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3270, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 4
+ledge = false
+tag = "Auto"
+
+[node name="Car11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3600, 2380)
+size = Vector2i(76, 34)
+height = 22
+kind = "car"
+color = 0
+ledge = false
+tag = "taxi"
+
+[node name="Bus2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2400, 2500)
+size = Vector2i(220, 54)
+height = 34
+kind = "bus"
+ledge = false
+tag = "Shuttlebus"
+
+[node name="Planter3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(200, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp1" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(370, 2230)
+kind = "lamp"
+
+[node name="Planter4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(600, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(770, 2230)
+kind = "lamp"
+
+[node name="Planter5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1000, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp3" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1170, 2230)
+kind = "lamp"
+
+[node name="Planter6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1400, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp4" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1570, 2230)
+kind = "lamp"
+
+[node name="Planter7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1800, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1970, 2230)
+kind = "lamp"
+
+[node name="Planter8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2200, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp6" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2370, 2230)
+kind = "lamp"
+
+[node name="Planter9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2600, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp7" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2770, 2230)
+kind = "lamp"
+
+[node name="Planter10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3000, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp8" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3170, 2230)
+kind = "lamp"
+
+[node name="Planter11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3400, 2180)
+size = Vector2i(90, 40)
+height = 18
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Lamp9" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3570, 2230)
+kind = "lamp"
+
+[node name="Bench3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(900, 2270)
+size = Vector2i(140, 18)
+height = 14
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2700, 2270)
+size = Vector2i(140, 18)
+height = 14
+kind = "bench"
+tag = "Bank"
+
+[node name="Ledge1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1200, 2640)
+size = Vector2i(300, 22)
+height = 16
+kind = "ledge"
+tag = "Bordstein-Ledge"
+
+[node name="Rail11" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1600, 2680)
+end = Vector2i(300, 0)
+height = 12
+kind = "rail"
+tag = "Geländer"
+
+[node name="Bin1" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3000, 2700)
+kind = "bin"
+
+[node name="Wall4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(16, 2600)
+size = Vector2i(160, 184)
+height = 60
+kind = "wall"
+ledge = false
+
+[node name="Portal_ramp1" type="Node2D" parent="Portals"]
+script = ExtResource("portal")
+position = Vector2(176, 2610)
+size = Vector2i(170, 150)
+kind = "ramp"
+label = "Rampe hoch: Parkdeck"
+target_area = "deck"
+target_spawn = "ramp_top"
+group = ""
+enter_dir = "any"
+
+[node name="ramp_bottom" type="Marker2D" parent="Spawns"]
+position = Vector2(460, 2560)
+rotation = 0
+
+[node name="Licht1" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(300, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht2" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(300, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht3" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(900, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht4" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(900, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht5" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1500, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht6" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1500, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht7" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(2100, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht8" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(2100, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht9" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(2700, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht10" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(2700, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht11" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(3300, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht12" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(3300, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht13" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(3900, 1100)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="Licht14" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(3900, 1700)
+radius = 260
+color = Color(1, 0.925, 0.784, 1)
+
+[node name="bp_eg1" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1600, 1260)
+kind = "collectible"
+z = 44
+
+[node name="bp_eg2" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(3080, 1330)
+kind = "collectible"
+z = 30
+
+[node name="bp_eg3" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1040, 600)
+kind = "collectible"
+z = 60
+
+[node name="bp_eg4" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(2210, 230)
+kind = "collectible"
+z = 40
+
+[node name="bp_eg5" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1330, 2650)
+kind = "collectible"
+z = 30
+
+[node name="bp_eg6" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(3880, 2700)
+kind = "collectible"
+z = 20
+
+[node name="NPC_lena" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(1160, 1870)
+npc_id = "lena"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="NPC_brandt" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(3630, 1920)
+npc_id = "brandt"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="NPC_timo" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(2860, 1390)
+npc_id = "timo"
+facing = 0
+patrol = Vector2i(0, 0)
+
+[node name="NPC_okafor" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(820, 1820)
+npc_id = "okafor"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="NPC_jonas" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(2300, 660)
+npc_id = "jonas"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="NPC_wendt" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(720, 660)
+npc_id = "wendt"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="NPC_guel" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(1460, 1440)
+npc_id = "guel"
+facing = 90
+patrol = Vector2i(300, 0)
+
+[node name="NPC_sami" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(1300, 2290)
+npc_id = "sami"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="start" type="Marker2D" parent="Spawns"]
+position = Vector2(2000, 2300)
+rotation = -1.571
