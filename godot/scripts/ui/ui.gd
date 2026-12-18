@@ -22,18 +22,19 @@ const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmod
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "ghost", "land", "vib", "name", "keys", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "ghost", "land", "vib", "name", "keys", "cloud", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
 	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
-	"window": "Fenstergröße", "credits": "Credits & Lizenzen"}
+	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
 	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
-	"lang": "Deutsch / English"}
+	"lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen"}
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
 var ksel := 0
+var csel2 := 0
 var kcap := ""   ## Aktion, für die gerade eine Taste erwartet wird
 var cscroll := 0
 var _credit_lines: Array = []
@@ -466,6 +467,11 @@ func opt_act(id: String) -> void:
 			ksel = 0; kcap = ""
 			main.go("keys")
 			return
+		"cloud":
+			csel2 = 0
+			Net.cloud_state = ""
+			main.go("cloud")
+			return
 		"window": main.cycle_window()
 		"credits":
 			cscroll = 0
@@ -578,6 +584,14 @@ func ui_event(e: Dictionary) -> void:
 		return
 	if st == "keys":
 		keys_event(nav, ok, back, tap)
+		return
+	if st == "cloud":
+		if nav == "up": csel2 = posmod(csel2 - 1, 4); Audio.play("ui")
+		elif nav == "down": csel2 = (csel2 + 1) % 4; Audio.play("ui")
+		elif back or (tap is String and tap == "back"): main.go("options")
+		elif ok or tap is int:
+			if tap is int: csel2 = tap
+			cloud_act(csel2)
 		return
 	if st == "credits":
 		var page := 20
@@ -774,7 +788,7 @@ func _draw() -> void:
 		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
 		ox = (VW - 480) / 2
 		match st:
@@ -789,6 +803,7 @@ func _draw() -> void:
 			"options": draw_options()
 			"credits": draw_credits()
 			"keys": draw_keys()
+			"cloud": draw_cloud()
 			"profile": draw_profile()
 			"online": onl.draw_browser()
 			"room": onl.draw_room()
@@ -1208,6 +1223,54 @@ func draw_keys() -> void:
 	for part in _wrap("Eintrag wählen, Enter drücken, dann die neue Taste oder den Gamepad-Knopf drücken. Esc bricht ab.", 110, 8):
 		ut(part, 348, yy, 8, Color.WHITE, "left", 600)
 		yy += 11
+
+
+func cloud_act(i: int) -> void:
+	var c := Net.ident()
+	match i:
+		0:
+			Save.d.cloud["auto"] = not c.get("auto", false)
+			Save.persist()
+			if Save.d.cloud.auto:
+				Net.cloud_save()
+		1: Net.cloud_save()
+		2:
+			DisplayServer.clipboard_set(str(c.code))
+			if OS.has_feature("web"):
+				JavaScriptBridge.eval("navigator.clipboard && navigator.clipboard.writeText(%s)" % JSON.stringify(str(c.code)))
+			flash(Loc.T("Code kopiert"))
+		3:
+			var code := ""
+			if OS.has_feature("web"):
+				var ok2 = JavaScriptBridge.eval("confirm(%s)" % JSON.stringify(Loc.T("Der Spielstand auf diesem Gerät wird ersetzt. Fortfahren?")), true)
+				if not ok2:
+					return
+				code = str(JavaScriptBridge.eval("prompt(%s, '') || ''" % JSON.stringify(Loc.T("Übertragungscode eingeben:")), true))
+			else:
+				code = DisplayServer.clipboard_get()
+			if code.strip_edges() != "":
+				Net.cloud_load(code)
+	Audio.play("ui")
+
+
+func draw_cloud() -> void:
+	ut("Cloud-Spielstand", 16, 12, 16, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	var c := Net.ident()
+	var labels := ["Automatisch sichern", "Jetzt sichern", "Übertragungscode kopieren", "Mit Code laden"]
+	for i in 4:
+		btn(i, labels[i], 16, 40 + i * 22, 230, 18, csel2 == i, ("An" if c.get("auto", false) else "Aus") if i == 0 else "")
+	panel(258, 40, 206, 130, 0.9)
+	ut("Dein Übertragungscode", 266, 48, 8, Color("#7cc4ff"), "left", 600)
+	ut(str(c.code), 266, 60, 12, Color("#ffd166"))
+	var yy := 80.0
+	for part in _wrap("Mit diesem Code holst du deinen Spielstand auf ein anderes Gerät. Gib ihn niemandem – wer ihn hat, kann deinen Spielstand laden.", 190, 7):
+		ut(part, 266, yy, 7, Color.WHITE, "left", 500)
+		yy += 10
+	if c.has("at"):
+		ut(Loc.T("Zuletzt gesichert: ") + str(c.at), 266, 150, 7, Color(1, 1, 1, 0.6), "left", 500)
+	if Net.cloud_state != "":
+		ut(Net.cloud_state, 16, 136, 9, Color("#3ddc97"), "left", 600)
 
 
 func draw_credits() -> void:

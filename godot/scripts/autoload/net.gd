@@ -2,6 +2,8 @@ extends Node
 ## Online-Bestenliste (Supabase-Projekt „concrete-combo“). Öffentlicher Schlüssel: darf nur lesen und neue Ergebnisse eintragen.
 
 const URL := "https://grloxlkdvvpqnyuwbrwp.supabase.co/rest/v1/scores"
+const RPC := "https://grloxlkdvvpqnyuwbrwp.supabase.co/rest/v1/rpc/"
+const CODE_ABC := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const KEY := "sb_publishable_moQJ0oxnzETXytKA-U4bag_YhyQHWgf"
 
 var cache := {}      ## board -> {"t": Zeit, "rows": Array}
@@ -49,17 +51,92 @@ func rows(board: String) -> Array:
 	return cache[board].rows if cache.has(board) else []
 
 
-## Ergebnis eintragen (Ghost optional, z. B. für die Tages-Challenge)
-func post(board: String, mode: String, score: int, skater: String, ghost := "") -> bool:
+## Anonyme Spieler-Kennung + geheimer Code (Übertragungscode für andere Geräte)
+func ident() -> Dictionary:
+	var c: Dictionary = Save.d.get("cloud", {})
+	if not c.has("id") or not c.has("code"):
+		var cr := Crypto.new()
+		var b := cr.generate_random_bytes(16)
+		b[6] = (b[6] & 0x0f) | 0x40
+		b[8] = (b[8] & 0x3f) | 0x80
+		var hx := b.hex_encode()
+		var uid := "%s-%s-%s-%s-%s" % [hx.substr(0, 8), hx.substr(8, 4), hx.substr(12, 4), hx.substr(16, 4), hx.substr(20, 12)]
+		var rb := cr.generate_random_bytes(16)
+		var code := ""
+		for i in 16:
+			if i > 0 and i % 4 == 0:
+				code += "-"
+			code += CODE_ABC[rb[i] % CODE_ABC.length()]
+		c = {"id": uid, "code": code, "auto": c.get("auto", false)}
+		Save.d.cloud = c
+		Save.persist()
+	return c
+
+
+## Ergebnis eintragen – über die geprüfte Server-Funktion (Plausibilität, Begrenzung). Rückgabe: "ok" oder Fehlergrund
+var last_post := ""
+
+
+func post(board: String, mode: String, score: int, skater: String, ghost := "", dur := 0.0) -> bool:
 	var name: String = Save.d.get("name", "")
 	if name.length() < 2:
 		return false
-	var body := {"board": board, "mode": mode, "name": name.substr(0, 14), "score": score, "skater": skater}
-	if ghost != "" and ghost.length() <= 120000:
-		body.ghost = ghost
-	var res := await _req(URL, HTTPClient.METHOD_POST, JSON.stringify(body), ["Prefer: return=minimal"])
+	var c := ident()
+	var body := {"p_board": board, "p_mode": mode, "p_name": name.substr(0, 14), "p_score": score, "p_skater": skater,
+		"p_ghost": ghost if (ghost != "" and ghost.length() <= 120000) else null, "p_player": c.id, "p_secret": c.code, "p_dur": dur}
+	var res := await _req(RPC + "submit_score", HTTPClient.METHOD_POST, JSON.stringify(body))
 	cache.erase(board)
-	return res[0] == 201
+	last_post = str(JSON.parse_string(res[1])) if res[0] == 200 else "fehler"
+	return res[0] == 200 and last_post == "ok"
+
+
+# ---------- Cloud-Spielstand ----------
+var cloud_state := ""        ## Anzeige im Cloud-Bildschirm
+var _cloud_t := 0.0
+var cloud_dirty := false
+
+
+func _process(d: float) -> void:
+	_cloud_t -= d
+	if cloud_dirty and _cloud_t <= 0 and Save.d.get("cloud", {}).get("auto", false):
+		_cloud_t = 90.0
+		cloud_dirty = false
+		cloud_save()
+
+
+func cloud_save() -> bool:
+	var c := ident()
+	cloud_state = "Wird gesichert …"
+	var res := await _req(RPC + "save_put", HTTPClient.METHOD_POST, JSON.stringify({"p_player": c.id, "p_secret": c.code, "p_data": Save.d}))
+	var r := str(JSON.parse_string(res[1])) if res[0] == 200 else "fehler"
+	cloud_state = "Gesichert ✓" if r == "ok" else ("Bitte kurz warten" if r == "too_fast" else "Sichern gerade nicht möglich")
+	if r == "ok":
+		Save.d.cloud["at"] = Time.get_datetime_string_from_system(false, true)
+		Save.persist_local()
+	return r == "ok"
+
+
+## Spielstand mit Übertragungscode laden (ersetzt den Spielstand auf diesem Gerät)
+func cloud_load(code: String) -> bool:
+	code = code.strip_edges().to_upper().replace(" ", "")
+	if code.length() == 16:
+		code = "%s-%s-%s-%s" % [code.substr(0, 4), code.substr(4, 4), code.substr(8, 4), code.substr(12, 4)]
+	cloud_state = "Wird geladen …"
+	var res := await _req(RPC + "save_get", HTTPClient.METHOD_POST, JSON.stringify({"p_code": code}))
+	var j = JSON.parse_string(res[1]) if res[0] == 200 else null
+	if not (j is Dictionary) or not (j.get("data") is Dictionary):
+		cloud_state = "Code nicht gefunden"
+		return false
+	var data: Dictionary = j.data
+	Save.d = Save.defaults()
+	for k in data:
+		Save.d[k] = data[k]
+	Save.d.cloud = {"id": str(j.player), "code": code, "auto": true}
+	Save.persist_local()
+	Ctl.apply_keys()
+	Audio.apply_volumes()
+	cloud_state = "Spielstand geladen ✓"
+	return true
 
 
 ## Ghost des Tagesbesten laden

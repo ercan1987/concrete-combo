@@ -26,6 +26,12 @@ func defaults() -> Dictionary:
 
 
 func persist() -> void:
+	persist_local()
+	if not Engine.is_editor_hint() and has_node("/root/Net"):
+		get_node("/root/Net").cloud_dirty = true
+
+
+func persist_local() -> void:
 	if Engine.is_editor_hint():
 		return
 	var f := FileAccess.open(PATH, FileAccess.WRITE)

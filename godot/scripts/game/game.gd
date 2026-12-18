@@ -1960,7 +1960,14 @@ func _post_online() -> void:
 		return
 	post_state = "Wird eingetragen …"
 	var gh := rec.encode() if mode == "daily" else ""
-	var ok: bool = await Net.post(board, mode if mode != "daily" else "daily", final_score, Data.CHARS[ci].id, gh)
-	post_state = "In der Bestenliste eingetragen!" if ok else "Bestenliste gerade nicht erreichbar"
+	var ok: bool = await Net.post(board, mode if mode != "daily" else "daily", final_score, Data.CHARS[ci].id, gh, now)
+	if ok:
+		post_state = "In der Bestenliste eingetragen!"
+	elif Net.last_post == "implausible":
+		post_state = "Ergebnis nicht plausibel – nicht eingetragen"
+	elif Net.last_post == "too_fast" or Net.last_post == "limit":
+		post_state = "Zu viele Einträge – später nochmal"
+	else:
+		post_state = "Bestenliste gerade nicht erreichbar"
 	if ok:
 		Net.load_top(board)

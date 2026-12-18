@@ -127,5 +127,9 @@ Manuell geht es auch: in Godot „Projekt → Exportieren → Web" mit Ziel `bui
 - `index.*` – exportierte Web-Version (wird automatisch erzeugt)
 - `tools/` – Hilfsskripte (Level-Generatoren, Musik/Sounds aus der eigenen Synth-Engine in `tools/synth/` rendern, Bodentexturen erzeugen)
 
+## Ranglisten & Cloud-Spielstand
+- Ergebnisse werden über die Server-Funktion `submit_score` eingetragen (Supabase). Sie prüft Obergrenzen je Modus, Mindest-Laufzeit, Punkte pro Sekunde und begrenzt auf einen Eintrag alle 20 s bzw. 80 pro Tag. Direktes Schreiben in die Tabelle ist gesperrt.
+- Jeder Spieler hat eine anonyme Kennung und einen geheimen **Übertragungscode** (Optionen → Cloud-Spielstand). Damit lässt sich der Spielstand online sichern (`save_put`) und auf einem anderen Gerät laden (`save_get`).
+
 ## Lizenzen
 Alle Level, Figuren, Namen, Musik und Sounds sind eigene Inhalte. Fremd-Komponenten (Godot Engine, Schriften) und ihre Lizenzen: [LIZENZEN.md](LIZENZEN.md) – im Spiel unter **Optionen → Credits & Lizenzen**.
