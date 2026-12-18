@@ -18,7 +18,7 @@ var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
 var t := 0.0
 var is_touch := false
 
-const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Online Free Skate", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
@@ -26,6 +26,10 @@ const OPTS := ["Schwierigkeit", "Soundeffekte", "Musik", "Ghost anzeigen", "Name
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
 var msel := 0
+var osel2 := 0                 ## Online-Bildschirm: gewähltes Level
+var opriv := false             ## privater Raum mit Code?
+var ocode := ""
+var chat_edit: LineEdit
 const SHOPTABS := ["Skills", "Tricks", "Outfits", "Boards"]
 const PAUSE := ["Weiter", "Neustart", "Level-Auswahl", "Hauptmenü"]
 const RESULT := ["Nochmal", "Level-Auswahl", "Shop", "Trickset", "Hauptmenü"]
@@ -40,6 +44,56 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	jsel = Audio.idx
+	chat_edit = LineEdit.new()
+	chat_edit.visible = false
+	chat_edit.max_length = Chat.MAX_LEN
+	chat_edit.placeholder_text = "Nachricht … (Enter senden, Esc abbrechen)"
+	chat_edit.add_theme_font_override("font", Art.font_semi)
+	chat_edit.text_submitted.connect(_chat_submit)
+	chat_edit.gui_input.connect(_chat_key)
+	add_child(chat_edit)
+
+
+func open_chat() -> void:
+	if not MP.active() or Ctl.typing:
+		return
+	Ctl.release_all()
+	if is_touch and OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("window.prompt('Chat-Nachricht:', '') || ''", true)
+		var t := str(r) if r != null else ""
+		if t.strip_edges() != "":
+			var err := MP.send_chat(t)
+			if err != "": flash(err)
+		return
+	Ctl.typing = true
+	chat_edit.text = ""
+	chat_edit.visible = true
+	chat_edit.grab_focus.call_deferred()
+
+
+func _chat_submit(t: String) -> void:
+	var err := MP.send_chat(t)
+	if err != "":
+		flash(err)
+	_chat_close()
+
+
+func _chat_close() -> void:
+	chat_edit.release_focus()
+	chat_edit.visible = false
+	Ctl.typing = false
+
+
+func _chat_key(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+		_chat_close()
+		chat_edit.accept_event()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_T and main.state == "play" and game.online and not game.paused and not Ctl.typing:
+		open_chat()
+		get_viewport().set_input_as_handled()
 
 
 func _process(d: float) -> void:
@@ -290,6 +344,11 @@ func pause_act(i: int) -> void:
 		game.paused = false
 	elif i == 1:
 		main.restart()
+	elif i >= 2 and game.online:
+		game.paused = false
+		game.stop()
+		MP.leave()
+		main.go("online" if i == 2 else "menu")
 	elif i == 2 and main.level.level_id == "park":
 		game.paused = false
 		game.stop()
@@ -317,6 +376,7 @@ func menu_act(i: int) -> void:
 		"Tages-Challenge": Net.load_top(Modes.daily().id); main.go("daily")
 		"Spielmodi": main.go("modes")
 		"Free Skate": pmode = "free"; main.go("levels")
+		"Online Free Skate": osel2 = 0; main.go("online")
 		"Park-Editor": Audio.play("ui"); main.editor.begin()
 		"Skater wählen": csel = int(Save.d.char); main.go("chars")
 		"Trickset": tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
@@ -385,6 +445,26 @@ func ui_event(e: Dictionary) -> void:
 		elif nav == "down": sel = (sel + 1) % MENU.size(); Audio.play("ui")
 		elif ok: menu_act(sel)
 		elif tap != null: sel = tap; menu_act(tap)
+		return
+	if st == "online":
+		if nav == "up": osel2 = posmod(osel2 - 1, Data.level_info.size()); Audio.play("ui")
+		elif nav == "down": osel2 = (osel2 + 1) % Data.level_info.size(); Audio.play("ui")
+		elif nav == "left" or nav == "right": opriv = not opriv; _ensure_code(); Audio.play("ui")
+		elif ok: online_start()
+		elif back or (tap is String and tap == "back"): main.go("menu")
+		elif tap is int: osel2 = tap; Audio.play("ui")
+		elif tap is String:
+			match tap:
+				"pub": opriv = false; Audio.play("ui")
+				"priv": opriv = true; _ensure_code(); Audio.play("ui")
+				"newcode": ocode = ""; _ensure_code(); Audio.play("ui")
+				"entercode": _enter_code()
+				"name": Net.ask_name()
+				"go": online_start()
+		return
+	if st == "play" and game.paused and game.online and tap is String and tap.begins_with("mute:"):
+		MP.toggle_mute(tap.substr(5))
+		Audio.play("ui")
 		return
 	if st == "profile":
 		if nav == "left": ptab = (ptab + 2) % 3; pscroll = 0; Audio.play("ui")
@@ -560,9 +640,15 @@ func _draw() -> void:
 			ox = (VW - 480) / 2
 			ut("PAUSE", 24, 24, 24, Color("#ffd166"))
 			for i in PAUSE.size():
-				btn(i, "Park-Editor" if i == 2 and main.level.level_id == "park" else PAUSE[i], 24, 64 + i * 24, 150, 20, psel == i)
+				var plabel: String = PAUSE[i]
+				if i == 2 and main.level.level_id == "park": plabel = "Park-Editor"
+				if i == 2 and game.online: plabel = "Raum verlassen"
+				btn(i, plabel, 24, 64 + i * 24, 150, 20, psel == i)
 			panel(196, 24, 268, 150, 0.88)
-			goals_panel(206, 32, 248, main.level.level_id, main.level.goals, true)
+			if game.online:
+				online_panel(206, 32)
+			else:
+				goals_panel(206, 32, 248, main.level.level_id, main.level.goals, true)
 			now_playing_badge(24, 170)
 	elif st == "editor":
 		main.editor.draw_ui()
@@ -570,7 +656,7 @@ func _draw() -> void:
 		R(0, 0, VW, VH, Color("#0b0a1a"))
 		ut("Lade " + (str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else Data.level_info[main.load_req.i].name) + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.78, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
 		ox = (VW - 480) / 2
 		match st:
@@ -584,6 +670,7 @@ func _draw() -> void:
 			"result": draw_result()
 			"options": draw_options()
 			"profile": draw_profile()
+			"online": draw_online()
 			"daily": draw_daily()
 			"modes": draw_modes()
 	if msg_t > 0:
@@ -639,6 +726,8 @@ func hud() -> void:
 	if game.ghost != null and Save.d.get("ghost", true) and game.board != "":
 		ut("Ghost: " + game.ghost_label, x + 56, 19, 6, Color(0.6, 0.9, 1, 0.8), "left", 600)
 	now_playing_badge(10, 46)
+	if game.online:
+		chat_hud()
 	if not game.ev.is_empty():
 		var ek: String = game.ev.kind
 		var etxt: String = {"gold": "GOLD-KANTE", "double": "PUNKTE ×2", "rain": "GELDREGEN"}[ek]
@@ -789,6 +878,140 @@ func draw_profile() -> void:
 				ut("Belohnung: %s + %d XP%s" % [CC.money(q2[3]), q2[4], " + Board" if qi == 2 else ""], 240, cy + 31, 7, Color("#ffd166"), "left", 600)
 
 
+func _ensure_code() -> void:
+	if ocode == "":
+		var c := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+		for i in 4:
+			ocode += c[randi() % c.length()]
+
+
+func _enter_code() -> void:
+	var t := ""
+	if OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("window.prompt('Raum-Code deiner Freunde (4 Zeichen):', '') || ''", true)
+		t = str(r) if r != null else ""
+	t = t.strip_edges().to_upper()
+	var clean := ""
+	for ch in t:
+		if ch in "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789":
+			clean += ch
+	if clean.length() >= 3:
+		ocode = clean.left(6)
+		opriv = true
+		Audio.play("ui")
+
+
+func online_start() -> void:
+	if str(Save.d.get("name", "")).length() < 2:
+		Net.ask_name()
+	if opriv:
+		_ensure_code()
+	main.start_level(osel2, "free", {"online": ocode.to_lower() if opriv else ""})
+
+
+func draw_online() -> void:
+	ut("Online Free Skate", 16, 10, 14, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	ut("Level", 16, 32, 8, Color("#7cc4ff"))
+	for i in Data.level_info.size():
+		btn(i, Data.level_info[i].name, 16, 44 + i * 20, 150, 18, osel2 == i)
+	panel(180, 32, 284, 214, 0.9)
+	ut("Raum", 192, 40, 9, Color("#7cc4ff"))
+	btn("pub", "Öffentlich", 192, 54, 128, 20, not opriv)
+	btn("priv", "Mit Freunden (Code)", 326, 54, 128, 20, opriv)
+	if opriv:
+		_ensure_code()
+		ut("Raum-Code:", 192, 84, 9, Color.WHITE)
+		ut(ocode, 260, 80, 18, Color("#ffd166"))
+		btn("newcode", "Neuer Code", 326, 80, 62, 18, false)
+		btn("entercode", "Code eingeben", 392, 80, 62, 18, false)
+		ut("Gib deinen Freunden den Code – alle wählen dasselbe Level.", 192, 104, 7, Color(1, 1, 1, 0.75), "left", 600)
+	else:
+		ut("Skate mit allen, die gerade im selben Level sind (bis %d pro Raum)." % (MP.MAX_ROOM + 1), 192, 84, 7, Color(1, 1, 1, 0.75), "left", 600)
+		ut("Ist ein Raum voll, kommst du automatisch in den nächsten.", 192, 96, 7, Color(1, 1, 1, 0.75), "left", 600)
+	var nm: String = str(Save.d.get("name", ""))
+	ut("Dein Name:", 192, 126, 8, Color("#7cc4ff"))
+	btn("name", nm if nm.length() >= 2 else "Name festlegen", 260, 122, 130, 18, false)
+	ut("Chat: Enter oder T (Handy: Sprechblase oben rechts).", 192, 150, 7, Color(1, 1, 1, 0.7), "left", 600)
+	ut("Schimpfwörter und Links werden gefiltert. Spieler stummschalten: Pause.", 192, 161, 7, Color(1, 1, 1, 0.7), "left", 600)
+	ut("Der Chat wird nicht gespeichert.", 192, 172, 7, Color(1, 1, 1, 0.7), "left", 600)
+	btn("go", "▶ Losskaten", 192, 214, 262, 24, true)
+
+
+func online_panel(x: float, y: float) -> void:
+	ut("ONLINE · " + MP.room, x, y, 10, Color("#3ddc97"))
+	var st := {"online": "verbunden", "verbinde": "verbinde …", "fehler": "Verbindung weg – versuche erneut …", "aus": "offline"}
+	ut(st.get(MP.status, MP.status), x, y + 14, 7, Color(1, 1, 1, 0.7), "left", 600)
+	ut("Du: " + MP.my_name(), x, y + 28, 8, Color.WHITE)
+	var yy := y + 42
+	if MP.peers.is_empty():
+		ut("Noch niemand hier – lade Freunde ein!", x, yy, 7, Color(1, 1, 1, 0.6), "left", 600)
+	for k in MP.peers:
+		var pe: Dictionary = MP.peers[k]
+		ut(str(pe.n), x, yy + 2, 8, Color("#7cf3ff"))
+		btn("mute:" + str(k), "Stumm an" if MP.muted.has(k) else "Stumm", x + 170, yy, 72, 14, MP.muted.has(k))
+		yy += 16
+
+
+## Mitspieler außerhalb des Bildes: Pfeil + Name am Rand
+func peer_markers() -> void:
+	if game.remotes == null:
+		return
+	var xf: Transform2D = get_viewport().get_canvas_transform()
+	for k in game.remotes.views:
+		var v: Node2D = game.remotes.views[k]
+		if not v.visible:
+			continue
+		var sp: Vector2 = (xf * (v.global_position - Vector2(0, 20))) / s - Vector2(ox, 0)
+		if sp.x > 0 and sp.x < VW and sp.y > 0 and sp.y < VH:
+			continue
+		var c := Vector2(VW / 2, VH / 2)
+		var dv := (sp - c)
+		var k2 := minf((VW / 2 - 14) / maxf(0.01, absf(dv.x)), (VH / 2 - 14) / maxf(0.01, absf(dv.y)))
+		var ep := c + dv * k2
+		var dn := dv.normalized()
+		var pts := PackedVector2Array([(ep + dn * 6 + Vector2(ox, 0)) * s, (ep - dn * 3 + dn.orthogonal() * 5 + Vector2(ox, 0)) * s, (ep - dn * 3 - dn.orthogonal() * 5 + Vector2(ox, 0)) * s])
+		draw_colored_polygon(pts, Color("#7cf3ff"))
+		var nm: String = str(MP.peers.get(k, {}).get("n", ""))
+		var lp := ep - dn * 14
+		ut(nm, lp.x, lp.y - 4, 6.5, Color("#7cf3ff"), "center", 600)
+
+
+func chat_hud() -> void:
+	peer_markers()
+	var col := {"online": Color("#3ddc97"), "verbinde": Color("#ffd166"), "fehler": Color("#ff6b81"), "aus": Color(1, 1, 1, 0.5)}
+	R(10, 58, 5, 5, col.get(MP.status, Color.WHITE))
+	ut("%s · %d Skater" % [MP.room, MP.peers.size() + 1], 18, 56, 7, Color(1, 1, 1, 0.85), "left", 600)
+	if not is_touch:
+		ut("T / Enter: Chat", 18, 65, 6, Color(1, 1, 1, 0.45), "left", 600)
+	var open: bool = Ctl.typing
+	var lines: Array = []
+	for i in range(MP.chat_log.size() - 1, -1, -1):
+		var e: Dictionary = MP.chat_log[i]
+		if not open and MP.now - float(e.t) > 12.0:
+			break
+		lines.push_front(e)
+		if lines.size() >= (8 if open else 5):
+			break
+	var y := 76.0
+	if open:
+		R(8, 72, 230, 10 + lines.size() * 10, Color(0.04, 0.03, 0.1, 0.6))
+	for e in lines:
+		var a := 1.0 if open else clampf(12.0 - (MP.now - float(e.t)), 0, 1)
+		if e.get("sys", false):
+			ut(e.m, 12, y, 6.5, Color(e.get("col", Color(0.62, 0.65, 0.78)), a), "left", 600)
+		else:
+			var nm: String = e.n + ": "
+			var ncol := Color("#ffd166") if e.get("me", false) else Color("#7cf3ff")
+			ut(nm, 12, y, 7, Color(ncol, a))
+			ut(e.m, 12 + tw(nm, 7), y, 7, Color(1, 1, 1, a), "left", 600)
+		y += 10
+	if open:
+		chat_edit.position = Vector2((12 + ox) * s, (y + 2) * s)
+		chat_edit.size = Vector2(226 * s, 14 * s)
+		chat_edit.add_theme_font_size_override("font_size", int(7 * s))
+
+
 func draw_options() -> void:
 	ut("Optionen", 16, 12, 16, Color("#ffd166"))
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
@@ -892,7 +1115,8 @@ func draw_menu() -> void:
 		elif MENU[i] == "Optionen": sub = Data.DF().name
 		elif MENU[i] == "Profil & Erfolge": sub = "Lv %d" % Prog.level()
 		elif MENU[i] == "Park-Editor": sub = "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"
-		btn(i, MENU[i], 16, 36 + i * 18, 170, 16, sel == i, sub)
+		elif MENU[i] == "Online Free Skate": sub = "NEU"
+		btn(i, MENU[i], 16, 35 + i * 17, 170, 15, sel == i, sub)
 	var ci := int(Save.d.char)
 	var ch: Dictionary = Data.CHARS[ci]
 	var cs := Save.char_save(ch.id)
@@ -908,7 +1132,7 @@ func draw_menu() -> void:
 	ut("Ziele gesamt: %d/100" % Save.total_goals(), 280, 192, 8, Color("#bdf5d8"), "left", 600)
 	ut("Board: " + Data.BOARDS[int(Save.d.board)].name, 280, 204, 8, Color.WHITE, "left", 600)
 	now_playing_badge(210, 226)
-	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen", 16, 240, 8, Color(1, 1, 1, 0.65), "left", 600)
+	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen", 16, 246, 8, Color(1, 1, 1, 0.65), "left", 600)
 
 
 func draw_levels() -> void:

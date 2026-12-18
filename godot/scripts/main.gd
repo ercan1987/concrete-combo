@@ -37,6 +37,11 @@ func _ready() -> void:
 	_load_level_scene(Data.LEVELS[0])
 	_web_hooks()
 	_url_park.call_deferred()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mptest="):
+			var mt := Node.new()
+			mt.set_script(load("res://scripts/dev/mptest.gd"))
+			add_child(mt)
 	if "--smoke" in OS.get_cmdline_user_args():
 		var sm := Node.new()
 		sm.set_script(load("res://scripts/dev/smoke.gd"))
@@ -140,7 +145,9 @@ func _process(d: float) -> void:
 			if e.a == "pause" and e.d:
 				pause_game()
 			elif e.a == "restart" and e.d:
-				restart()
+				if not game.online: restart()
+			elif (e.a == "chat" or e.a == "ok") and e.d:
+				if game.online: ui.open_chat()
 			elif e.a in Ctl.ACTS:
 				game.game_event(e)
 		else:
@@ -221,4 +228,10 @@ func _info() -> Dictionary:
 	var d := {"state": state, "level": level.level_id if level else ""}
 	if game.active:
 		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused})
+	if game.online and game.remotes:
+		var rv := []
+		for k in game.remotes.views:
+			var v: Node2D = game.remotes.views[k]
+			rv.append({"id": k, "vis": v.visible, "pos": [v.position.x, v.position.y], "inside": v.is_inside_tree(), "buf": MP.peers.get(k, {}).get("buf", []).size()})
+		d.mp = {"status": MP.status, "peers": MP.peers.size(), "views": rv}
 	return d

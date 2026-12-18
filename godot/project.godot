@@ -22,6 +22,7 @@ Audio="*res://scripts/autoload/audio.gd"
 Ctl="*res://scripts/autoload/ctl.gd"
 Net="*res://scripts/autoload/net.gd"
 Prog="*res://scripts/autoload/prog.gd"
+MP="*res://scripts/autoload/mp.gd"
 
 [display]
 

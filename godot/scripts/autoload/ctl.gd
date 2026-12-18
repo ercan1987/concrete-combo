@@ -5,6 +5,7 @@ const ACTS := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind"]
 const UI_ACTS := ["ok", "pause", "back", "mute", "restart"]
 
 var held := {}
+var typing := false   ## Chat-Eingabe offen → Spieltasten ignorieren
 var events: Array = []
 ## Analoger Stick (Touch-Joystick oder Gamepad)
 var ana := Vector2.ZERO
@@ -41,6 +42,8 @@ func release_all() -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouse:
+		return
+	if typing:
 		return
 	if e is InputEventKey or e is InputEventJoypadButton:
 		Audio.kick()

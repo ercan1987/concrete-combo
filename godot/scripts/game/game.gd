@@ -41,6 +41,8 @@ var tags := {}
 var post_state := ""
 var _combo_over := false
 var walkers: Array = []      ## Passanten
+var online := false
+var remotes: Node2D
 var ev := {}                 ## laufendes Level-Event (gold/double/rain)
 var ev_next := 30.0
 var dbl := 0.0
@@ -108,6 +110,12 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	for k in daily.get("mods", []):
 		mods[k] = true
 	board = Modes.board_id(m, lv.level_id, daily.get("id", ""))
+	online = opts.has("online")
+	if online:
+		if MP.level_id != lv.level_id or not (MP.active() or MP.status == "verbinde") or MP._want.get("code", "") != str(opts.online):
+			MP.join(lv.level_id, str(opts.online))
+	elif MP.status != "aus":
+		MP.leave()
 	paused = false
 	now = 0.0
 	time_left = 90.0 if rule == "combo" else 120.0
@@ -188,6 +196,12 @@ func _make_views() -> void:
 	fx.set("game", self)
 	fx.z_index = 30
 	level.add_child(fx)
+	remotes = Node2D.new()
+	remotes.name = "Remotes"
+	remotes.y_sort_enabled = true
+	remotes.set_script(load("res://scripts/game/remote_views.gd"))
+	remotes.set("game", self)
+	objs.add_child(remotes)
 	var gv := Node2D.new()
 	gv.name = "Ghost"
 	gv.set_script(load("res://scripts/game/ghost_view.gd"))
@@ -462,6 +476,11 @@ func bank_combo() -> void:
 		ring(p.x, p.y, p.z, 50, Color("#ff6b81"), 0.6)
 		confetti(p.x, p.y, p.z, 24)
 		big_moment(0.05, 0.05, 0.4, Color("#ffd166"))
+	if online and total >= 1500:
+		var names := []
+		for tq in combo.tricks.slice(maxi(0, combo.tricks.size() - 3)):
+			names.append(tq.name)
+		MP.send_combo(total, " + ".join(names))
 	combo = {"tricks": [], "base": 0.0}
 	Audio.bank(mult)
 	Prog.maxv("best_combo", run.best_combo)
@@ -1368,6 +1387,8 @@ func step(dt: float) -> void:
 	if p.st != "bail":
 		collect_items()
 	_living(dt)
+	if online:
+		MP.tick(dt, p)
 	var timed := rule in ["career", "score", "graffiti", "combo"]
 	if timed and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
 		bank_combo()

@@ -8,6 +8,7 @@ var joy = null          ## {"id", "bx", "by", "x", "y"}
 var ptr := {}           ## Finger-ID -> {"type", "a"}
 var btns: Array = []
 var pause_btn := {}
+var chat_btn := {}
 var R := 60.0
 
 
@@ -33,6 +34,7 @@ func _layout() -> void:
 		{"a": "grind", "x": cx + o, "y": cy, "r": r, "label": "GRIND", "col": Color8(61, 220, 151)},
 	]
 	pause_btn = {"x": w - 26, "y": 26, "r": 18.0}
+	chat_btn = {"x": w - 70, "y": 26, "r": 18.0}
 
 
 func game_active() -> bool:
@@ -67,6 +69,8 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			if Vector2(p.x - pause_btn.x, p.y - pause_btn.y).length() < pause_btn.r * 1.4:
 				Ctl.events.append({"a": "pause", "d": true})
+			elif MP.active() and Vector2(p.x - chat_btn.x, p.y - chat_btn.y).length() < chat_btn.r * 1.3:
+				Ctl.events.append({"a": "chat", "d": true})
 			else:
 				var b = _hit(p.x, p.y, 1.25)
 				if b:
@@ -150,6 +154,12 @@ func _draw() -> void:
 	draw_circle(Vector2(pause_btn.x, pause_btn.y), pause_btn.r, Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.55))
 	draw_rect(Rect2(pause_btn.x - 5, pause_btn.y - 6, 3, 12), Color(1, 1, 1, 0.85))
 	draw_rect(Rect2(pause_btn.x + 2, pause_btn.y - 6, 3, 12), Color(1, 1, 1, 0.85))
+	# Chat
+	if MP.active():
+		var cb := Vector2(chat_btn.x, chat_btn.y)
+		draw_circle(cb, chat_btn.r, Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.55))
+		draw_rect(Rect2(cb.x - 8, cb.y - 6, 16, 10), Color(1, 1, 1, 0.85))
+		draw_colored_polygon(PackedVector2Array([cb + Vector2(-5, 4), cb + Vector2(-1, 4), cb + Vector2(-6, 9)]), Color(1, 1, 1, 0.85))
 	# Joystick
 	if joy != null:
 		draw_circle(Vector2(joy.bx, joy.by), R, Color(1, 1, 1, 0.08))
