@@ -85,7 +85,7 @@ const TRICK_LIST := [
 	["sp_underflip", "special", "Kickflip Underflip", 900, 0, "under", {"sub": "flip"}], ["sp_christ", "special", "Christ Air", 800, 0, "", {"sub": "grab", "rate": 400}],
 	["sp_darkslide", "special", "Darkslide", 900, 0, "", {"sub": "grind", "perp": 1, "rate": 300}], ["sp_eggplant", "special", "Eggplant", 800, 0, "", {"sub": "lip"}],
 	["sp_mctwist", "special", "McTwist", 1100, 2000, "mctwist", {"sub": "flip"}], ["sp_doublehard", "special", "Double Hardflip", 1100, 2400, "flip2", {"sub": "flip"}],
-	["sp_ghettobird", "special", "Ghetto Bird", 1000, 2200, "hard", {"sub": "flip"}], ["sp_rocketchrist", "special", "Rocket Christ", 1000, 2200, "", {"sub": "grab", "rate": 450}],
+	["sp_ghettobird", "special", "Late Hardflip", 1000, 2200, "hard", {"sub": "flip"}], ["sp_rocketchrist", "special", "Rocket Christ", 1000, 2200, "", {"sub": "grab", "rate": 450}],
 	["sp_benivar", "special", "Benihana Varial", 1000, 2000, "", {"sub": "grab", "rate": 400}], ["sp_hurricane", "special", "Hurricane", 1000, 2200, "", {"sub": "grind", "rate": 320}],
 	["sp_casper", "special", "Casper Slide", 950, 1800, "", {"sub": "grind", "perp": 1, "rate": 300}], ["sp_onefoot", "special", "One-Foot Invert", 1000, 2000, "", {"sub": "lip"}],
 ]
@@ -104,8 +104,8 @@ const TCATS := [["flip", "Flips"], ["grab", "Grabs"], ["grind", "Grinds"], ["lip
 ## Schwierigkeitsstufen
 const DIFFS := [
 	{"name": "Einsteiger", "land": 0.55, "flipBail": false, "balK": 0.45, "snap": 16.0, "gbuf": 0.6, "ollieOnPress": true, "turn": 5.6, "acc": 240.0, "spinWin": 0.45, "manWin": 0.5},
-	{"name": "Normal", "land": 0.18, "flipBail": true, "balK": 0.8, "snap": 11.0, "gbuf": 0.4, "ollieOnPress": false, "turn": 4.6, "acc": 190.0, "spinWin": 0.25, "manWin": 0.35},
-	{"name": "Profi", "land": 0.0, "flipBail": true, "balK": 1.0, "snap": 8.0, "gbuf": 0.3, "ollieOnPress": false, "turn": 3.8, "acc": 150.0, "spinWin": 0.2, "manWin": 0.3},
+	{"name": "Normal", "land": 0.18, "flipBail": true, "balK": 0.8, "snap": 14.0, "gbuf": 0.4, "ollieOnPress": false, "turn": 4.6, "acc": 190.0, "spinWin": 0.25, "manWin": 0.35},
+	{"name": "Profi", "land": 0.0, "flipBail": true, "balK": 1.0, "snap": 10.0, "gbuf": 0.3, "ollieOnPress": false, "turn": 3.8, "acc": 150.0, "spinWin": 0.2, "manWin": 0.3},
 ]
 
 ## Jukebox – eigene Songs einfach als .ogg in assets/music/ legen und hier eintragen
@@ -141,7 +141,7 @@ const THEMES := {
 
 ## Reihenfolge der Level in Karriere / Free Skate
 const LEVELS := [
-	"res://scenes/levels/hangar.tscn", "res://scenes/levels/schule.tscn", "res://scenes/levels/docks.tscn", "res://scenes/levels/mall.tscn",
+	"res://scenes/levels/freibad.tscn", "res://scenes/levels/schule.tscn", "res://scenes/levels/docks.tscn", "res://scenes/levels/mall.tscn",
 	"res://scenes/levels/park.tscn", "res://scenes/levels/plaza.tscn", "res://scenes/levels/kanal.tscn", "res://scenes/levels/dach.tscn",
 	"res://scenes/levels/winter.tscn", "res://scenes/levels/giesserei.tscn",
 ]

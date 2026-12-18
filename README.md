@@ -3,7 +3,6 @@
 Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-Version (HTML5/WebAssembly) spielbar.
 
 **Spielen:** https://ercan1987.github.io/concrete-combo/
-**Alte HTML5-Version (ohne Engine):** https://ercan1987.github.io/concrete-combo/classic/
 
 ## Inhalt
 - 5 Skater mit eigenen Stärken (Artstil aus dem eigenen Sprite-Sheet), Outfits und Boards
@@ -17,7 +16,7 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 - Tages-Challenge (für alle gleich, mit Online-Bestenliste und Ghost des Tagesbesten)
 - Spielmodi: Combo-Jagd, Graffiti, Checkpoint-Rennen – mit eigenem Ghost
 - Skater-Level mit XP, 31 Erfolge, 4 Sponsoren mit Aufträgen und Sponsor-Boards
-- Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen, Geheimtor im Hangar
+- Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen
 - **Online** mit eigenen Räumen (bis 8 Spieler), Raumliste, Challenges mit Bereit-Check und Chat
 - **Adventure-Modus**: großer Open-World-Flughafen mit startenden und landenden Flugzeugen, Geschäften, WCs, Bahnhof, Verkehr, Figuren und Aufträgen
 - Vollbild-Button (auch Taste F)
@@ -100,7 +99,7 @@ Die Level liegen in `godot/scenes/levels/`. Jedes Teil ist ein eigener Node und 
 | `SkateDecor` | Bäume, Laternen, Fässer, Neonschilder … | `kind`, `variant`, `text` |
 | `SkateLight` | Lichtkegel | `radius`, `color` |
 | `SkatePaint` / `SkateDecal` | Markierungen, Graffiti, Gitter … | |
-| `SkatePickup` | S-K-A-T-E-Buchstaben, Sammelobjekte, Tape | `kind`, `letter`, `z` (Höhe) |
+| `SkatePickup` | G-R-I-N-D-Buchstaben, Sammelobjekte, goldenes Kugellager | `kind`, `letter`, `z` (Höhe) |
 | `SkateGap` | Gap mit Absprung- und Landefläche | `takeoff`, `landing`, `points`, `both_ways` |
 
 - Neues Teil: Rechtsklick auf `Objects` (bzw. `Ramps`, `Ground`) → „Child Node hinzufügen" → z. B. `SkateBox` suchen.
@@ -126,5 +125,7 @@ Manuell geht es auch: in Godot „Projekt → Exportieren → Web" mit Ziel `bui
 ## Ordner
 - `godot/` – Godot-Projekt (Quellcode, Szenen, Grafiken, Musik)
 - `index.*` – exportierte Web-Version (wird automatisch erzeugt)
-- `classic/` – ursprüngliche HTML5-Version ohne Engine
-- `tools/` – Hilfsskripte (Level- und Audio-Konvertierung aus der HTML5-Version, Bodentexturen erzeugen)
+- `tools/` – Hilfsskripte (Level-Generatoren, Musik/Sounds aus der eigenen Synth-Engine in `tools/synth/` rendern, Bodentexturen erzeugen)
+
+## Lizenzen
+Alle Level, Figuren, Namen, Musik und Sounds sind eigene Inhalte. Fremd-Komponenten (Godot Engine, Schriften) und ihre Lizenzen: [LIZENZEN.md](LIZENZEN.md) – im Spiel unter **Optionen → Credits & Lizenzen**.

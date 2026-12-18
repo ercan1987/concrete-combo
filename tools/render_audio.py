@@ -1,4 +1,4 @@
-"""Rendert die 10 Jukebox-Tracks und alle Sounds aus der Synth-Engine (classic/js/audio.js) als Audiodateien für Godot."""
+"""Rendert die 10 Jukebox-Tracks und alle Sounds aus der Synth-Engine (tools/synth/audio.js) als Audiodateien für Godot."""
 import asyncio, base64, subprocess, sys, os, json
 import numpy as np
 from playwright.async_api import async_playwright

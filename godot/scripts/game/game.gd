@@ -1544,7 +1544,7 @@ func collect_items() -> void:
 			elif it.kind == "tape":
 				run.tape = true
 				Prog.add_unique("tapes_found", level.level_id)
-				popup("GEHEIMES TAPE!", Color("#ff6b81"))
+				popup("GOLDENES KUGELLAGER!", Color("#ffd166"))
 			else:
 				run.letters[it.letter] = true
 				popup(it.letter + "!", Color("#7cf3ff"))

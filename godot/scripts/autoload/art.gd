@@ -200,7 +200,12 @@ func item_icon(kind: String) -> Texture2D:
 				F.call("#c0c4cc", ab[0], ab[1], 2, 2)
 			Pix.disc(img, 7, 7, 2, Color("#4a5068"))
 		"tape":
-			F.call("#3b3550", 1, 3, 12, 8); F.call("#ffd166", 2, 4, 10, 3); F.call("#f6f4ff", 3, 8, 2, 2); F.call("#f6f4ff", 9, 8, 2, 2)
+			# goldenes Kugellager (Geheimobjekt)
+			Pix.disc(img, 7, 7, 6, Color("#ffd166"))
+			Pix.disc(img, 7, 7, 4, Color("#b8862a"))
+			for ab in [[6, 2], [6, 10], [2, 6], [10, 6], [3, 3], [9, 9], [9, 3], [3, 9]]:
+				F.call("#fff2b8", ab[0], ab[1], 2, 2)
+			Pix.disc(img, 7, 7, 2, Color("#3a2a10"))
 	Pix.outline(img, Color("#141228"))
 	var tex := ImageTexture.create_from_image(img)
 	_icons[kind] = tex

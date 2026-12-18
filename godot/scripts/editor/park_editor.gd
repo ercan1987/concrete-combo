@@ -116,7 +116,7 @@ func place() -> void:
 		for o in d.p:
 			if str(o[0]) == "letter": n += 1
 		if n >= 5:
-			ui.flash("Alle 5 Buchstaben S-K-A-T-E sind gesetzt"); Audio.play("deny"); return
+			ui.flash("Alle 5 Buchstaben G-R-I-N-D sind gesetzt"); Audio.play("deny"); return
 	d.p.append(e)
 	_store()
 	if q.t == "pickup":
@@ -433,7 +433,7 @@ func draw_ui() -> void:
 
 
 const SHORT := {"Quarterpipe": "QP", "Vert-Wand": "Vert", "Bank-Rampe": "Bank", "Plattform": "Podest", "Sitzbank": "Sitz", "Pflanzkübel": "Kübel",
-	"Laterne": "Lampe", "Buchstabe": "SKATE", "Startpunkt": "Start", "Hütchen": "Hütchen"}
+	"Laterne": "Lampe", "Buchstabe": "GRIND", "Startpunkt": "Start", "Hütchen": "Hütchen"}
 
 
 func _short(nm: String) -> String:

@@ -94,6 +94,8 @@ func _draw() -> void:
 		while yy > y1:
 			draw_rect(Rect2(sx, yy, 1, 2), Color(1, 1, 1, 0.22))
 			yy -= 5
+	if p.st == "air" and hgt > 6:
+		_landing_marker(p, geo, ox, oy)
 	var sx2: float = round(p.x - ox)
 	var sy2: float = round(p.y - p.z - oy)
 	var tex := canvas.get_texture()
@@ -113,3 +115,53 @@ func _draw() -> void:
 		draw_rect(Rect2(mx2 - 2, my2 - 16, 5, 33), Color(14 / 255.0, 10 / 255.0, 30 / 255.0, 0.8))
 		draw_rect(Rect2(mx2 - 1, my2 - 15, 3, 5), Color("#ff6b81")); draw_rect(Rect2(mx2 - 1, my2 + 11, 3, 5), Color("#ff6b81"))
 		draw_rect(Rect2(mx2 - 1, my2 - 4, 3, 8), Color("#3ddc97")); draw_rect(Rect2(mx2 - 3, my2 - round(p.bal * 15), 7, 1), Color.WHITE)
+
+
+## Landepunkt vorausberechnen und markieren: grün = saubere Landung, rot = Sturz (schief oder Flip nicht fertig)
+func _landing_marker(p, geo: LevelGeo, ox: float, oy: float) -> void:
+	var x: float = p.x
+	var y: float = p.y
+	var z: float = p.z
+	var vz: float = p.vz
+	var g: float = game.grav()
+	var dt := 1.0 / 60.0
+	var t := 0.0
+	var hit := false
+	var gz := 0.0
+	for i in 150:
+		vz -= g * dt
+		z += vz * dt
+		x += p.vx * dt
+		y += p.vy * dt
+		t += dt
+		var gq := geo.ground_at(x, y)
+		if gq.h >= CC.WALL:
+			return
+		if vz < 0 and z <= gq.h:
+			hit = true
+			gz = gq.h
+			break
+	if not hit:
+		return
+	var sp := Vector2(p.vx, p.vy).length()
+	var ok := true
+	if sp > 8:
+		var d := absf(CC.norm(p.hd - atan2(p.vy, p.vx)))
+		var tol: float = game.PS.landTol
+		if d > tol and d < PI - tol:
+			ok = false
+	if p.flip != null and Data.DF().flipBail and p.flip.t + t < p.flip.dur * 0.8:
+		ok = false
+	var col := Color("#3ddc97") if ok else Color("#ff6b81")
+	var pulse := 0.55 + 0.3 * sin(Time.get_ticks_msec() / 90.0)
+	col.a = pulse
+	var cx: float = round(x - ox)
+	var cy: float = round(y - gz - oy)
+	var rx := 9.0
+	var ry := 4.0
+	var pts := PackedVector2Array()
+	for k in 17:
+		var a := k / 16.0 * TAU
+		pts.append(Vector2(cx + cos(a) * rx, cy + sin(a) * ry))
+	draw_polyline(pts, col, 1.0)
+	draw_rect(Rect2(cx - 1, cy - 1, 2, 2), col)

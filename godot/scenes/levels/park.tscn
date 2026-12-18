@@ -19,7 +19,7 @@ id = "high"
 type = "score"
 value = 14000
 tag = ""
-text = "High Score: 14.000"
+text = "Bronze-Score: 14.000"
 cash = 350
 
 [sub_resource type="Resource" id="goal_2"]
@@ -28,7 +28,7 @@ id = "pro"
 type = "score"
 value = 43000
 tag = ""
-text = "Pro Score: 43.000"
+text = "Silber-Score: 43.000"
 cash = 700
 
 [sub_resource type="Resource" id="goal_3"]
@@ -37,7 +37,7 @@ id = "sick"
 type = "score"
 value = 103000
 tag = ""
-text = "Sick Score: 103.000"
+text = "Gold-Score: 103.000"
 cash = 1400
 
 [sub_resource type="Resource" id="goal_4"]
@@ -46,7 +46,7 @@ id = "skate"
 type = "skate"
 value = 0
 tag = ""
-text = "Sammle S-K-A-T-E"
+text = "Sammle G-R-I-N-D"
 cash = 700
 
 [sub_resource type="Resource" id="goal_5"]
@@ -64,7 +64,7 @@ id = "tape"
 type = "tape"
 value = 0
 tag = ""
-text = "Finde das geheime Tape"
+text = "Finde das goldene Kugellager"
 cash = 1050
 
 [sub_resource type="Resource" id="goal_7"]
@@ -401,7 +401,7 @@ kind = "bush"
 script = ExtResource("decal")
 position = Vector2(1000, 950)
 kind = "graffiti"
-text = "SKATE OR DIE"
+text = "BETON BLEIBT"
 color = 3
 scale_px = 2
 
@@ -416,31 +416,31 @@ scale_px = 3
 [node name="Buchstabe_S" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")
 position = Vector2(450, 600)
-letter = "S"
+letter = "G"
 z = 20
 
 [node name="Buchstabe_K" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")
 position = Vector2(400, 18)
-letter = "K"
+letter = "R"
 z = 84
 
 [node name="Buchstabe_A" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")
 position = Vector2(930, 530)
-letter = "A"
+letter = "I"
 z = 30
 
 [node name="Buchstabe_T" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")
 position = Vector2(1400, 325)
-letter = "T"
+letter = "N"
 z = 34
 
 [node name="Buchstabe_E" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")
 position = Vector2(1241, 860)
-letter = "E"
+letter = "D"
 z = 72
 
 [node name="Sammelobjekt1" type="Node2D" parent="Pickups"]

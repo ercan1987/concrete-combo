@@ -34,7 +34,7 @@ const ACH := [
 	["level_25", "Profi", "Erreiche Skater-Level 25", "level", 25, 600],
 	["chars_5", "Team-Player", "Spiele mit allen 5 Skatern", "chars", 5, 250],
 	["bails_100", "Asphaltküsser", "Stürze 100 Mal", "bails", 100, 150],
-	["tapes_5", "Tape-Sammler", "Finde 5 geheime Tapes", "tapes", 5, 400],
+	["tapes_5", "Lager-Sammler", "Finde 5 goldene Kugellager", "tapes", 5, 400],
 	["gold_10", "Goldgräber", "Grinde 10 Gold-Kanten", "golds", 10, 300],
 	["hurdle_10", "Hürdenläufer", "Springe 10 Mal über Passanten", "hurdles", 10, 250],
 	["secret_1", "Entdecker", "Öffne ein Geheimtor", "secrets", 1, 300],

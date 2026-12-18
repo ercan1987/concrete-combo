@@ -22,9 +22,11 @@ const MENU := ["Karriere", "Adventure", "Tages-Challenge", "Spielmodi", "Free Sk
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["Schwierigkeit", "Soundeffekte", "Musik", "Ghost anzeigen", "Name für Bestenliste"]
+const OPTS := ["Schwierigkeit", "Soundeffekte", "Musik", "Ghost anzeigen", "Name für Bestenliste", "Credits & Lizenzen"]
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
+var cscroll := 0
+var _credit_lines: Array = []
 var msel := 0
 var osel2 := 0                 ## Online-Bildschirm: gewähltes Level
 var opriv := false             ## privater Raum mit Code?
@@ -435,6 +437,10 @@ func opt_act(i: int) -> void:
 		2: Save.d.music = not Save.d.music; Audio.set_volumes()
 		3: Save.d.ghost = not Save.d.get("ghost", true)
 		4: Net.ask_name()
+		5:
+			cscroll = 0
+			main.go("credits")
+			return
 	Save.persist()
 	Audio.play("ui")
 
@@ -519,6 +525,14 @@ func ui_event(e: Dictionary) -> void:
 		elif back or (tap is String and tap == "back"): main.go("menu")
 		elif ok: opt_act(osel)
 		elif tap is int: osel = tap; opt_act(tap)
+		return
+	if st == "credits":
+		var page := 20
+		if nav == "up": cscroll = maxi(0, cscroll - 3)
+		elif nav == "down": cscroll = mini(cscroll + 3, maxi(0, _credit_lines.size() - page))
+		elif tap is String and tap == "cup": cscroll = maxi(0, cscroll - page)
+		elif tap is String and tap == "cdn": cscroll = mini(cscroll + page, maxi(0, _credit_lines.size() - page))
+		elif back or ok or (tap is String and tap == "back"): main.go("options")
 		return
 	if st == "daily":
 		if back or (tap is String and tap == "back"): main.go("menu")
@@ -720,6 +734,7 @@ func _draw() -> void:
 			"music": draw_music()
 			"result": draw_result()
 			"options": draw_options()
+			"credits": draw_credits()
 			"profile": draw_profile()
 			"online": onl.draw_browser()
 			"room": onl.draw_room()
@@ -769,7 +784,7 @@ func hud() -> void:
 		advui.hud()
 		return
 	var x := VW / 2 - 70
-	for ch in "SKATE":
+	for ch in "GRIND":
 		var got: bool = run.letters.has(ch)
 		R(x, 8, 11, 11, Color("#7cc4ff") if got else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.7))
 		ut(ch, x + 5.5, 9.5, 9, INK if got else Color(1, 1, 1, 0.35), "center", 700, true)
@@ -1037,10 +1052,11 @@ func draw_options() -> void:
 			2: sub = "An" if Save.d.music else "Aus"
 			3: sub = "An" if Save.d.get("ghost", true) else "Aus"
 			4: sub = Save.d.get("name", "—")
+			5: sub = ""
 		btn(i, OPTS[i], 16, 44 + i * 24, 260, 20, osel == i, sub)
 	panel(290, 44, 174, 116, 0.88)
-	var hints := ["Einsteiger: Ollie beim Drücken, verzeihende Landungen", "", "", "Halbtransparenter Ghost deines Rekords", "Wird in der Online-Bestenliste angezeigt"]
-	var lines: Array = [Data.DF().name + ": " + ["sehr verzeihend", "wie im Original", "für Profis"][int(Save.d.diff)], hints[osel]]
+	var hints := ["Einsteiger: Ollie beim Drücken, verzeihende Landungen", "", "", "Halbtransparenter Ghost deines Rekords", "Wird in der Online-Bestenliste angezeigt", "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine"]
+	var lines: Array = [Data.DF().name + ": " + ["sehr verzeihend", "ausgewogen", "für Profis"][int(Save.d.diff)], hints[osel]]
 	var yy := 52.0
 	for l in lines:
 		if l == "": continue
@@ -1048,6 +1064,39 @@ func draw_options() -> void:
 			ut(part, 298, yy, 8, Color.WHITE, "left", 600)
 			yy += 11
 		yy += 4
+
+
+func draw_credits() -> void:
+	ut("Credits & Lizenzen", 16, 12, 16, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	if _credit_lines.is_empty():
+		var txt := Licenses.CREDITS + "\n\n— SCHRIFTEN —\n\n" + Licenses.OFL + "\n\n" + Licenses.VERA
+		txt += "\n\n— GODOT ENGINE —\n\n" + Engine.get_license_text()
+		var info := Engine.get_copyright_info()
+		for comp in info:
+			txt += "\n\n" + str(comp.get("name", ""))
+			for part in comp.get("parts", []):
+				for c in part.get("copyright", []):
+					txt += "\n© " + str(c)
+				txt += "\nLizenz: " + str(part.get("license", ""))
+		var lic := Engine.get_license_info()
+		for k in lic:
+			txt += "\n\n— " + str(k) + " —\n\n" + str(lic[k])
+		for para in txt.split("\n"):
+			if para.strip_edges() == "":
+				_credit_lines.append("")
+			else:
+				_credit_lines.append_array(_wrap(para, 430, 7))
+	panel(16, 36, 448, 226, 0.92)
+	var page := 20
+	for i in page:
+		var k := cscroll + i
+		if k >= _credit_lines.size():
+			break
+		ut(str(_credit_lines[k]), 24, 42 + i * 10.6, 7, Color(1, 1, 1, 0.9) if k > 8 else Color("#ffd166"), "left", 500)
+	btn("cup", "‹ hoch", 216, 10, 74, 16, false)
+	btn("cdn", "runter ›", 296, 10, 76, 16, false)
+	ut("%d / %d" % [mini(cscroll + page, _credit_lines.size()), _credit_lines.size()], 180, 13, 7, Color(1, 1, 1, 0.5), "right", 500)
 
 
 func _wrap(txt: String, w: float, sz: float) -> Array:

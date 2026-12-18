@@ -2,7 +2,7 @@
 class_name SkateGoal
 extends Resource
 ## Ein Ziel auf der Level-Checkliste.
-## Typen: score (Punkte ≥ value), skate (S-K-A-T-E), items (5 Sammelobjekte), tape (geheimes Tape),
+## Typen: score (Punkte ≥ value), skate (G-R-I-N-D), items (5 Sammelobjekte), tape (goldenes Kugellager),
 ## combo (Combo ≥ value), gap (Gap „tag“), grind (Grind auf Objekt „tag“), grindtime (tag, value Sekunden),
 ## manual (value Sekunden), spin (Grad ≥ value), air (Höhe ≥ value px), lip (Lip Trick auf Rampe „tag“)
 

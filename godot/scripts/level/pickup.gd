@@ -1,12 +1,12 @@
 @tool
 class_name SkatePickup
 extends SkatePiece
-## Sammelobjekt: Buchstabe (S-K-A-T-E), Level-Sammelobjekt (5 Stück) oder das geheime Tape.
+## Sammelobjekt: Buchstabe (G-R-I-N-D), Level-Sammelobjekt (5 Stück) oder das goldene Kugellager (Geheimobjekt, intern "tape").
 ## Position = Bodenpunkt, z = Schwebehöhe über dem Boden-Nullniveau.
 
 @export_enum("letter", "collectible", "tape") var kind := "letter":
 	set(v): kind = v; _changed()
-@export_enum("S", "K", "A", "T", "E") var letter := "S":
+@export_enum("G", "R", "I", "N", "D") var letter := "G":
 	set(v): letter = v; _changed()
 @export_range(0, 200) var z := 20:
 	set(v): z = v; _changed()

@@ -230,7 +230,7 @@ static func make_node(e: Array, letter_idx := 0) -> Node2D:
 				return null
 			var n := SkatePickup.new()
 			n.kind = "letter"
-			n.letter = "SKATE"[letter_idx]
+			n.letter = "GRIND"[letter_idx]
 			n.z = 20
 			n.position = Vector2(x, y)
 			return n
