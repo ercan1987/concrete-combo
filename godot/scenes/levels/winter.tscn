@@ -492,3 +492,306 @@ points = 450
 takeoff = Rect2i(1000, 940, 76, 90)
 landing = Rect2i(1216, 940, 100, 90)
 both_ways = false
+
+[node name="P_Box1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1258, 486)
+size = Vector2i(220, 20)
+height = 12
+kind = "ledge"
+
+[node name="P_Box2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1288, 538)
+size = Vector2i(160, 20)
+height = 8
+kind = "ledge"
+
+[node name="P_Rail3" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(176, 453)
+end = Vector2i(160, 0)
+height = 10
+kind = "log"
+
+[node name="P_Ramp4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(348, 103)
+size = Vector2i(108, 46)
+dir = "S"
+height = 16
+kind = "bank"
+mat = "wood"
+
+[node name="P_Ramp5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(302, 149)
+size = Vector2i(46, 56)
+dir = "E"
+height = 16
+kind = "bank"
+mat = "wood"
+
+[node name="P_Box6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(348, 149)
+size = Vector2i(108, 56)
+height = 16
+kind = "platform"
+
+[node name="P_Ramp7" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(456, 149)
+size = Vector2i(46, 56)
+dir = "W"
+height = 16
+kind = "bank"
+mat = "wood"
+
+[node name="P_Ramp8" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(348, 205)
+size = Vector2i(108, 46)
+dir = "N"
+height = 16
+kind = "bank"
+mat = "wood"
+
+[node name="P_Box9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(807, 141)
+size = Vector2i(160, 30)
+height = 14
+kind = "snowbox"
+
+[node name="P_Box10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(837, 185)
+size = Vector2i(100, 30)
+height = 10
+kind = "snowbox"
+
+[node name="P_Box11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1370, 105)
+size = Vector2i(200, 60)
+height = 20
+kind = "platform"
+
+[node name="P_Ramp12" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1390, 165)
+size = Vector2i(130, 44)
+dir = "N"
+height = 20
+kind = "stairs"
+
+[node name="P_Rail13" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1534, 161)
+end = Vector2i(0, 52)
+height = 12
+kind = "rail"
+
+[node name="P_Box14" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(394, 1016)
+size = Vector2i(220, 70)
+height = 30
+kind = "cabin"
+
+[node name="P_Box15" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(676, 813)
+size = Vector2i(160, 52)
+height = 6
+kind = "ledge"
+
+[node name="P_Rail16" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(140, 840)
+end = Vector2i(160, 0)
+height = 10
+kind = "log"
+
+[node name="P_Deco17" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(152, 1157)
+kind = "snowman"
+variant = 1
+
+[node name="P_Deco18" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(58, 1162)
+kind = "pine"
+variant = 1
+
+[node name="P_Deco19" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(69, 483)
+kind = "lamp"
+variant = 1
+
+[node name="P_Deco20" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(52, 265)
+kind = "pine"
+variant = 0
+
+[node name="P_Deco21" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(40, 677)
+kind = "bush"
+variant = 2
+
+[node name="P_Deco22" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1541, 1173)
+kind = "bush"
+variant = 2
+
+[node name="P_Deco23" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1462, 1157)
+kind = "pine"
+variant = 2
+
+[node name="P_Deco24" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(361, 42)
+kind = "pine"
+variant = 2
+
+[node name="P_Deco25" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(32, 877)
+kind = "snowman"
+variant = 2
+
+[node name="P_Deco26" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1145, 1142)
+kind = "bush"
+variant = 0
+
+[node name="P_Deco27" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1650, 983)
+kind = "lamp"
+variant = 2
+
+[node name="P_Deco28" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1047, 1141)
+kind = "pine"
+variant = 1
+
+[node name="P_Deco29" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(967, 1170)
+kind = "bush"
+variant = 1
+
+[node name="P_Deco30" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1279, 1166)
+kind = "pine"
+variant = 2
+
+[node name="P_Deco31" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(167, 45)
+kind = "snowman"
+variant = 2
+
+[node name="P_Deco32" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(759, 46)
+kind = "snowman"
+variant = 0
+
+[node name="P_Deco33" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(39, 1065)
+kind = "pine"
+variant = 0
+
+[node name="P_Deco34" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(858, 1170)
+kind = "pine"
+variant = 0
+
+[node name="P_Deco35" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(31, 982)
+kind = "pine"
+variant = 0
+
+[node name="P_Deco36" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(45, 195)
+kind = "bush"
+variant = 1
+
+[node name="P_Deco37" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(950, 51)
+kind = "pine"
+variant = 0
+
+[node name="P_Deco38" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1663, 881)
+kind = "bush"
+variant = 1
+
+[node name="P_Deco39" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(469, 37)
+kind = "bush"
+variant = 1
+
+[node name="P_Deco40" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1145, 42)
+kind = "pine"
+variant = 0
+
+[node name="P_Decal41" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(778, 475)
+kind = "tracks"
+length = 154
+
+[node name="P_Decal42" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(973, 620)
+kind = "tracks"
+length = 190
+
+[node name="P_Decal43" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(941, 402)
+kind = "tracks"
+length = 109
+
+[node name="P_Decal44" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1124, 404)
+kind = "graffiti"
+text = "FROST"
+color = 3
+scale_px = 2
+
+[node name="P_Decal45" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1012, 324)
+kind = "tracks"
+length = 142
+
+[node name="P_Decal46" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(235, 317)
+kind = "tracks"
+length = 114

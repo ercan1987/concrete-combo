@@ -335,6 +335,9 @@ func update_cam(d: float) -> void:
 		c.x = clampf(c.x, 0, maxf(0, level.size.x - vs.x))
 		c.y = clampf(c.y, -CC.TOP, level.size.y - vs.y)
 		var z: float = 1.0 + game.zoom_kick
+		if dbg_ov > 0:
+			cam.zoom = Vector2(dbg_ov, dbg_ov); cam.position = dbg_ov_pos
+			return
 		cam.zoom = Vector2(z, z)
 		# auf Bildschirm-Pixel runden (nicht auf Spiel-Pixel) → flüssiges Scrollen ohne Ruckeln
 		var px: float = maxf(1.0, get_window().size.x / vs.x)
@@ -380,8 +383,18 @@ func _web_hooks() -> void:
 
 
 ## Test-Hilfen (nur Browser-Konsole): tp:x,y · ev:gold|double|rain · walker
+var dbg_ov := 0.0
+var dbg_ov_pos := Vector2(0, -CC.TOP)
+
+
 func _dbg(cmd: String) -> void:
-	if cmd.begins_with("tp:"):
+	if cmd.begins_with("ov:"):
+		var a := cmd.substr(3).split(",")
+		dbg_ov = float(a[0])
+		dbg_ov_pos = Vector2(float(a[1]), float(a[2])) if a.size() > 2 else Vector2(0, -CC.TOP)
+	elif cmd.begins_with("hud:"):
+		ui.visible = cmd.ends_with("1")
+	elif cmd.begins_with("tp:"):
 		var a := cmd.substr(3).split(",")
 		game.p.x = float(a[0]); game.p.y = float(a[1]); game.p.safe_x = game.p.x; game.p.safe_y = game.p.y
 	elif cmd.begins_with("ev:"):

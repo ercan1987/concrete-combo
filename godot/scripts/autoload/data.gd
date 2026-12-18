@@ -136,7 +136,7 @@ const THEMES := {
 	"airport": {"floor": "tiles", "wall": "glass", "ramp": "metal", "tint": [1.02, 1.02, 1.05], "night": false, "amb": "none", "side": "#3a4058"},
 	"apron": {"floor": "asphalt", "wall": "fence", "ramp": "concrete", "tint": [1.0, 1.0, 1.03], "night": false, "amb": "none", "side": "#4a5060"},
 	"garage": {"floor": "concrete", "wall": "parapet", "ramp": "concrete", "tint": [0.96, 0.97, 1.02], "night": false, "amb": "none", "side": "#3a3a48"},
-	"foundry": {"floor": "metal", "wall": "furnace", "ramp": "metal", "tint": [0.86, 0.72, 0.66], "night": true, "amb": "sparks", "side": "#24181a"},
+	"foundry": {"floor": "metal", "wall": "furnace", "ramp": "metal", "tint": [1.0, 0.86, 0.78], "night": true, "amb": "sparks", "side": "#24181a"},
 }
 
 ## Reihenfolge der Level in Karriere / Free Skate

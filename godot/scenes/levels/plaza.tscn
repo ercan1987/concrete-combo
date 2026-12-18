@@ -483,3 +483,274 @@ size = Vector2i(150, 44)
 height = 6
 kind = "ledge"
 tag = "Neon-Rail-Pad"
+
+[node name="P_Box1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(741, 243)
+size = Vector2i(300, 24)
+height = 14
+kind = "ledge"
+
+[node name="P_Box2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(195, 463)
+size = Vector2i(180, 20)
+height = 12
+kind = "ledge"
+
+[node name="P_Box3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(225, 515)
+size = Vector2i(120, 20)
+height = 8
+kind = "ledge"
+
+[node name="P_Box4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1433, 496)
+size = Vector2i(182, 52)
+height = 6
+kind = "ledge"
+
+[node name="P_Rail5" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1186, 179)
+end = Vector2i(160, 0)
+height = 10
+kind = "rail"
+
+[node name="P_Box6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(442, 154)
+size = Vector2i(140, 60)
+height = 14
+kind = "funbox"
+
+[node name="P_Ramp7" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(402, 162)
+size = Vector2i(40, 44)
+dir = "E"
+height = 14
+kind = "kicker"
+mat = "concrete"
+
+[node name="P_Ramp8" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(582, 162)
+size = Vector2i(40, 44)
+dir = "W"
+height = 14
+kind = "kicker"
+mat = "concrete"
+
+[node name="P_Box9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1100, 1039)
+size = Vector2i(90, 44)
+height = 20
+kind = "car"
+color = 3
+
+[node name="P_Box10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(701, 834)
+size = Vector2i(60, 36)
+height = 14
+kind = "planter"
+
+[node name="P_Box11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(781, 878)
+size = Vector2i(60, 36)
+height = 14
+kind = "planter"
+
+[node name="P_Box12" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1436, 318)
+size = Vector2i(240, 24)
+height = 14
+kind = "ledge"
+
+[node name="P_Box13" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(132, 681)
+size = Vector2i(180, 20)
+height = 12
+kind = "ledge"
+
+[node name="P_Box14" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(162, 733)
+size = Vector2i(120, 20)
+height = 8
+kind = "ledge"
+
+[node name="P_Box15" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1495, 689)
+size = Vector2i(160, 52)
+height = 6
+kind = "ledge"
+
+[node name="P_Rail16" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(591, 542)
+end = Vector2i(160, 0)
+height = 10
+kind = "rail"
+
+[node name="P_Light17" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(891, 255)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light18" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(285, 499)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light19" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1524, 522)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light20" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1266, 179)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light21" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(512, 184)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light22" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1145, 1061)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light23" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(771, 874)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light24" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1556, 330)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light25" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(222, 717)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light26" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1575, 715)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Light27" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(671, 542)
+radius = 150
+color = Color(0.745, 0.588, 1.000, 1)
+
+[node name="P_Deco28" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1747, 1051)
+kind = "bin"
+variant = 0
+
+[node name="P_Deco29" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(44, 1158)
+kind = "hydrant"
+variant = 2
+
+[node name="P_Deco30" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1368, 1142)
+kind = "neon"
+text = "BAR"
+
+[node name="P_Deco31" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1743, 921)
+kind = "palm"
+variant = 1
+
+[node name="P_Deco32" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(52, 929)
+kind = "bollard"
+variant = 0
+
+[node name="P_Deco33" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1144, 1163)
+kind = "palm"
+variant = 2
+
+[node name="P_Deco34" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1003, 1169)
+kind = "neon"
+text = "OPEN"
+
+[node name="P_Deco35" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(33, 1027)
+kind = "neon"
+text = "24/7"
+
+[node name="P_Deco36" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1484, 1164)
+kind = "hydrant"
+variant = 1
+
+[node name="P_Decal37" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1079, 808)
+kind = "tracks"
+length = 189
+
+[node name="P_Decal38" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1049, 912)
+kind = "grate"
+
+[node name="P_Decal39" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(193, 993)
+kind = "puddle"
+
+[node name="P_Decal40" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(98, 896)
+kind = "graffiti"
+text = "NEON"
+color = 2
+scale_px = 2
+
+[node name="P_Decal41" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(443, 494)
+kind = "manhole"
+
+[node name="P_Decal42" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(294, 336)
+kind = "grate"

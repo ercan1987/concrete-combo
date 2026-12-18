@@ -572,3 +572,172 @@ points = 450
 takeoff = Rect2i(260, 630, 76, 90)
 landing = Rect2i(446, 630, 100, 90)
 both_ways = false
+
+[node name="P_Box1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1302, 842)
+size = Vector2i(60, 36)
+height = 14
+kind = "planter"
+
+[node name="P_Box2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1382, 886)
+size = Vector2i(60, 36)
+height = 14
+kind = "planter"
+
+[node name="P_Box3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(134, 858)
+size = Vector2i(110, 44)
+height = 46
+kind = "kiosk"
+
+[node name="P_Box4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1031, 807)
+size = Vector2i(160, 52)
+height = 6
+kind = "ledge"
+
+[node name="P_Box5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(429, 828)
+size = Vector2i(64, 14)
+height = 10
+kind = "bench"
+
+[node name="P_Box6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(525, 828)
+size = Vector2i(64, 14)
+height = 10
+kind = "bench"
+
+[node name="P_Deco7" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(509, 815)
+kind = "plant"
+
+[node name="P_Deco8" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(32, 925)
+kind = "plant"
+variant = 0
+
+[node name="P_Deco9" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1515, 39)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco10" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1546, 922)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco11" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(674, 1052)
+kind = "mannequin"
+variant = 0
+
+[node name="P_Deco12" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(31, 1027)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco13" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1269, 1045)
+kind = "bin"
+variant = 2
+
+[node name="P_Deco14" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(199, 1071)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco15" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(526, 1066)
+kind = "plant"
+variant = 2
+
+[node name="P_Deco16" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1552, 1051)
+kind = "bin"
+variant = 2
+
+[node name="P_Deco17" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(909, 1061)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco18" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(65, 67)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco19" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1019, 1054)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco20" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(420, 1061)
+kind = "plant"
+variant = 0
+
+[node name="P_Deco21" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(776, 1069)
+kind = "plant"
+variant = 1
+
+[node name="P_Deco22" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(307, 1050)
+kind = "plant"
+variant = 0
+
+[node name="P_Deco23" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1378, 1051)
+kind = "mannequin"
+variant = 0
+
+[node name="P_Decal24" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(132, 735)
+kind = "graffiti"
+text = "SALE"
+color = 1
+scale_px = 3
+
+[node name="P_Decal25" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1126, 724)
+kind = "graffiti"
+text = "-50%"
+color = 0
+scale_px = 2
+
+[node name="P_Decal26" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(251, 489)
+kind = "grate"
+
+[node name="P_Decal27" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(429, 534)
+kind = "grate"
