@@ -910,7 +910,7 @@ const T := {
 	"Standard-Belegung wiederhergestellt": "Default controls restored",
 	"Links": "Left",
 	"Rechts": "Right",
-	"Hoch": "Up",
+	"Hoch": "High",
 	"Runter": "Down",
 	"Grind / Lip": "Grind / Lip",
 	"Pause": "Pause",
@@ -995,4 +995,7 @@ const T := {
 	"Eigene Parks bauen und als Link teilen": "Build your own parks and share them as a link",
 	"Skater-Level, Erfolge und Sponsoren": "Skater level, achievements and sponsors",
 	"Alle Songs anhören und auswählen": "Listen to and pick all songs",
+	"Grafik-Effekte": "Graphics Effects",
+	"Mittel": "Medium",
+	"Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.": "Color grading, glow and cloud shadows. Use Medium or Off on weaker devices.",
 }

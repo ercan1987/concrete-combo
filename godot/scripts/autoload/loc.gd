@@ -16,6 +16,11 @@ var misses := {}
 
 
 func _ready() -> void:
+	if not Save.d.has("fx"):
+		var mob := OS.has_feature("mobile")
+		if OS.has_feature("web"):
+			mob = bool(JavaScriptBridge.eval("/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)", true))
+		Save.d.fx = 1 if mob else 2
 	var l: String = str(Save.d.get("lang", ""))
 	lang = l if l in ["de", "en"] else auto_lang()
 	_num.compile("(\\d{1,3})((?:\\.\\d{3})+)(?!\\d)")

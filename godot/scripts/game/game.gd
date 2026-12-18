@@ -107,6 +107,7 @@ func vis() -> Vector2:
 func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	level = lv
 	geo = lv.compile()
+	DetailLayer.build(lv, geo, 0.3 if m == "adv" else 1.0)
 	mode = m
 	daily = opts.get("daily", {})
 	rule = m
@@ -1898,12 +1899,52 @@ func _world(dt: float) -> void:
 	var amb: String = geo.th.amb
 	if amb != "none" and randf() < dt * (40.0 if amb == "snow" else (14.0 if amb == "sparks" else 6.0)):
 		ambient(amb)
+	_life_fx(dt)
 
 
 func clamp_cam() -> void:
 	var vs := vis()
 	cam.x = clampf(cam.x, 0, maxf(0, geo.W - vs.x))
 	cam.y = clampf(cam.y, -CC.TOP + 8, maxf(-CC.TOP + 8, geo.H - vs.y))
+
+
+## Lebendige Umgebung: Vogelschwärme mit Schatten (draußen), Schmetterlinge über Wiesen, Staub im Licht (drinnen)
+var birds: Array = []
+var _bird_t := 4.0
+const OUTDOOR := ["park", "school", "docks", "canal", "roof", "winter", "garage", "apron"]
+
+
+func _life_fx(dt: float) -> void:
+	var thn: String = level.theme
+	var vs := vis()
+	if thn in OUTDOOR and not geo.th.night:
+		_bird_t -= dt
+		if _bird_t <= 0:
+			_bird_t = randf_range(9, 20)
+			var n := randi_range(3, 7)
+			var from_left := randf() < 0.5
+			var by := cam.y + randf_range(0.1, 0.8) * vs.y
+			var bx := cam.x - 60 if from_left else cam.x + vs.x + 60
+			var sp := randf_range(70, 110) * (1 if from_left else -1)
+			var vy := randf_range(-15, 15)
+			var white := thn == "docks"
+			for i in n:
+				birds.append({"x": bx - i * 14 * signf(sp) + randf_range(-6, 6), "y": by + (i % 3) * 9 + randf_range(-4, 4), "z": randf_range(130, 170),
+					"vx": sp, "vy": vy, "ph": randf() * TAU, "life": (vs.x + 200) / absf(sp), "white": white})
+	for b in birds:
+		b.x += b.vx * dt; b.y += b.vy * dt; b.ph += dt * 9.0; b.life -= dt
+	birds = birds.filter(func(b): return b.life > 0)
+	# Schmetterlinge über Gras
+	if thn in ["park", "school"] and randf() < dt * 0.8:
+		var x := cam.x + randf_range(0, vs.x)
+		var y := cam.y + randf_range(0, vs.y)
+		if geo.mat_at(x, y) == "grass":
+			parts.append({"x": x, "y": y, "z": randf_range(6, 16), "vx": randf_range(-14, 14), "vy": randf_range(-8, 8), "vz": 0.0, "life": 6.0, "max": 6.0,
+				"col": [Color("#ffd166"), Color("#f4f1e8"), Color("#c9a7ff"), Color("#7cc4ff")][randi() % 4], "g": 0.0, "s": 1, "type": "fly", "ph": randf() * TAU})
+	# Staubkörnchen drinnen
+	if thn in ["mall", "hangar", "airport"] and randf() < dt * 3.0:
+		parts.append({"x": cam.x + randf_range(0, vs.x), "y": cam.y + randf_range(0, vs.y), "z": randf_range(10, 60), "vx": randf_range(-3, 3), "vy": randf_range(-2, 2), "vz": randf_range(-1, 1),
+			"life": 5.0, "max": 5.0, "col": Color(1, 0.95, 0.8, 0.35), "g": 0.0, "s": 1, "type": "mote"})
 
 
 func ambient(a: String) -> void:
@@ -1913,7 +1954,7 @@ func ambient(a: String) -> void:
 	match a:
 		"snow": parts.append({"x": x, "y": y, "z": randf_range(60, 120), "vx": randf_range(-12, 4), "vy": randf_range(4, 14), "vz": -20.0, "life": 4.0, "max": 4.0, "col": Color.WHITE, "g": 0.0, "s": 1})
 		"dust": parts.append({"x": x, "y": y, "z": randf_range(10, 80), "vx": randf_range(-6, 6), "vy": randf_range(-4, 4), "vz": randf_range(-3, 3), "life": 3.0, "max": 3.0, "col": Color(1, 240 / 255.0, 200 / 255.0, 0.6), "g": 0.0, "s": 1})
-		"leaves": parts.append({"x": x, "y": y, "z": randf_range(40, 90), "vx": randf_range(10, 24), "vy": randf_range(-4, 8), "vz": -10.0, "life": 4.0, "max": 4.0, "col": Color("#e0a040") if randf() < 0.5 else Color("#7cc46a"), "g": 0.0, "s": 2})
+		"leaves": parts.append({"x": x, "y": y, "z": randf_range(40, 90), "vx": randf_range(10, 24), "vy": randf_range(-4, 8), "vz": -10.0, "life": 4.0, "max": 4.0, "col": [Color("#e0a040"), Color("#c45a2a"), Color("#7cc46a"), Color("#e0b23a")][randi() % 4], "g": 0.0, "s": 2, "type": "leaf", "ph": randf() * TAU})
 		"sparks": parts.append({"x": x, "y": y, "z": randf_range(20, 60), "vx": randf_range(-20, 20), "vy": randf_range(-10, 10), "vz": randf_range(20, 60), "life": 1.2, "max": 1.2, "col": Color("#ffd166") if randf() < 0.5 else Color("#ff8c2a"), "g": 60.0, "s": 1})
 
 

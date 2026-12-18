@@ -27,6 +27,9 @@ var _anchor := Vector2.ZERO
 
 
 func _rebuild() -> void:
+	if not Engine.is_editor_hint():
+		var sw := {"tree": 1.6, "palm": 2.2, "pine": 1.2, "bush": 0.8, "plant": 0.7}
+		material = sway_mat(sw[kind], int(position.x + position.y)) if sw.has(kind) else prop_mat()
 	if not _defer():
 		var r := sprite(th())
 		_tex = ImageTexture.create_from_image(r[0])

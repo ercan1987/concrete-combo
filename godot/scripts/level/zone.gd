@@ -10,7 +10,16 @@ extends SkatePiece
 	set(v): surface = v; _changed()
 
 
+static var _wmat: ShaderMaterial
+static var _lmat: ShaderMaterial
+
+
 func _rebuild() -> void:
+	if not Engine.is_editor_hint() and (surface == "water" or surface == "lava"):
+		if _wmat == null:
+			_wmat = ShaderMaterial.new(); _wmat.shader = load("res://shaders/water.gdshader")
+			_lmat = ShaderMaterial.new(); _lmat.shader = load("res://shaders/water.gdshader"); _lmat.set_shader_parameter("lava", true)
+		material = _wmat if surface == "water" else _lmat
 	z_as_relative = false
 	z_index = Z_ZONE
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -30,9 +39,10 @@ func _process(_d: float) -> void:
 func _draw_glow() -> void:
 	var gl := get_node("Glow") as Node2D
 	gl.material = _add_mat()
-	for i in 5:
-		var g := 10.0 * (i + 1)
-		var c := Color(0.9, 0.32, 0.07, 0.16)
+	# weiches Glühen: viele feine Stufen, nach außen schwächer
+	for i in 14:
+		var g := 3.0 * (i + 1)
+		var c := Color(0.95, 0.38, 0.1, 0.055 * (1.0 - i / 14.0))
 		gl.draw_rect(Rect2(-g, -g, size.x + 2 * g, size.y + 2 * g), c)
 
 

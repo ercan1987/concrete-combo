@@ -34,15 +34,15 @@ const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmod
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "ghost", "land", "vib", "name", "keys", "cloud", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "vib", "name", "keys", "cloud", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
 	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
-	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand"}
+	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
 	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
-	"lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen"}
+	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen"}
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
 var ksel := 0
@@ -580,6 +580,7 @@ func opt_act(id: String) -> void:
 		"ghost": Save.d.ghost = not Save.d.get("ghost", true)
 		"land": Save.d.land_hint = not Save.d.get("land_hint", true)
 		"vib": Save.d.vib = not Save.d.get("vib", true)
+		"fx": Save.d.fx = posmod(int(Save.d.get("fx", 2)) - 1, 3)
 		"name": Net.ask_name()
 		"keys":
 			ksel = 0; kcap = ""
@@ -612,6 +613,8 @@ func opt_adj(id: String, dirv: int, wrap := false) -> void:
 			Audio.play("ui")
 		"diff":
 			Save.d.diff = posmod(int(Save.d.diff) + dirv, 3); Save.persist(); Audio.play("ui")
+		"fx":
+			Save.d.fx = clampi(int(Save.d.get("fx", 2)) + dirv, 0, 2); Save.persist(); Audio.play("ui")
 		"lang", "ghost", "land", "vib", "window":
 			opt_act(id)
 
@@ -954,12 +957,25 @@ func hud() -> void:
 	var run: Dictionary = game.run
 	var lv: SkateLevel = main.level
 	var right_pad := 44.0 if is_touch else 10.0
-	ut(CC.fmt(run.score), 10, 6, 17, Color.WHITE)
+	# Punkte-Feld oben links
+	var sw := maxf(92, tw(CC.fmt(run.score), 17) + 16)
+	RR(6, 4, sw, 40, Color(0.04, 0.03, 0.1, 0.55), 3)
+	R(9, 5, sw - 6, 1, Color(1, 1, 1, 0.08))
+	ut(CC.fmt(run.score), 11, 6, 17, Color.WHITE)
 	var mlabel: String = "" if game.mode == "career" else "   " + str(Modes.INFO[game.mode].name)
 	ut(CC.money(Save.d.cash) + mlabel, 11, 25, 7, Color("#ffd166"), "left", 600)
-	R(10, 35, 82, 6, INK)
-	R(11, 36, 80 * game.spec, 4, (Color("#ffd166") if int(t * 8) % 2 else Color("#ff6b81")) if game.special_on else Color("#ffd166"))
-	ut("SPECIAL – Taste 2×" if game.special_on else "Special", 96, 34, 7, Color("#ffd166") if game.special_on else Color(1, 1, 1, 0.7), "left", 600)
+	# Special-Balken mit Verlauf und Glanz
+	RR(10, 35, 84, 7, INK, 2)
+	var fw: float = 82.0 * game.spec
+	if fw > 1:
+		var c1 := Color("#ff6b81") if game.special_on else Color("#ffb347")
+		var c2 := Color("#ffd166") if game.special_on else Color("#ffe08a")
+		if game.special_on and int(t * 8) % 2 == 0:
+			c1 = Color("#ffd166"); c2 = Color("#fff3c4")
+		R(11, 36, fw, 5, c1)
+		R(11, 36, fw, 2, c2)
+		R(11 + fmod(t * 60.0, maxf(fw, 1)), 36, 2, 5, Color(1, 1, 1, 0.5))
+	ut("SPECIAL – Taste 2×" if game.special_on else "Special", 98, 34, 7, Color("#ffd166") if game.special_on else Color(1, 1, 1, 0.7), "left", 600)
 	var r: String = game.rule
 	if r in ["career", "score", "graffiti", "combo"]:
 		var tl := int(ceil(game.time_left))
@@ -1266,6 +1282,7 @@ func draw_options() -> void:
 			"ghost": sub = "An" if Save.d.get("ghost", true) else "Aus"
 			"land": sub = "An" if Save.d.get("land_hint", true) else "Aus"
 			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
+			"fx": sub = ["Aus", "Mittel", "Hoch"][int(Save.d.get("fx", 2))]
 			"name": sub = Save.d.get("name", "—")
 			"window": sub = main.window_label()
 		btn(i, OPT_LABEL[id], 16, 36 + i * 19, 262, 17, osel == i, sub)

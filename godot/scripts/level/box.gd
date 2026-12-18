@@ -39,6 +39,8 @@ func _rebuild() -> void:
 	_body = _layer("Body", 0, Vector2(0, size.y))
 	_body.z_as_relative = true
 	_body.z_index = 0
+	if not Engine.is_editor_hint():
+		_body.material = prop_mat()
 	if not _body.draw.is_connected(_draw_body):
 		_body.draw.connect(_draw_body)
 	_shade = _layer("Shade", Z_SHADE)

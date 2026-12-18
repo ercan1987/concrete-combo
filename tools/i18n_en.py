@@ -467,7 +467,9 @@ EN = {
 "Combo-Jagd, Graffiti oder Checkpoint-Rennen": "Combo Hunt, Graffiti or Checkpoint Race", "5 Skater mit eigenen Stärken": "5 skaters with their own strengths",
 "Welche Taste welchen Trick auslöst": "Which button triggers which trick", "Upgrades, Tricks, Outfits und Boards": "Upgrades, tricks, outfits and boards",
 "Eigene Parks bauen und als Link teilen": "Build your own parks and share them as a link", "Skater-Level, Erfolge und Sponsoren": "Skater level, achievements and sponsors",
-"Alle Songs anhören und auswählen": "Listen to and pick all songs"
+"Alle Songs anhören und auswählen": "Listen to and pick all songs",
+"Grafik-Effekte": "Graphics Effects", "Mittel": "Medium", "Hoch": "High",
+"Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.": "Color grading, glow and cloud shadows. Use Medium or Off on weaker devices."
 }
 
 HEADER = '''extends RefCounted

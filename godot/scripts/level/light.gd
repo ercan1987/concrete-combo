@@ -57,7 +57,7 @@ func _rebuild() -> void:
 
 func _draw() -> void:
 	var t := th()
-	var ls := 1.7 if t.night else 0.9
+	var ls := 1.7 if t.night else 0.45
 	var k := minf(1.4, ls) * 60.0 / 255.0
 	var c := Color(color.r * k, color.g * k, color.b * k)
 	draw_texture_rect(grad(), Rect2(-radius, -radius / 1.15, radius * 2, radius * 2 / 1.15), false, c)

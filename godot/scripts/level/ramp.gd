@@ -42,6 +42,8 @@ func material(t: Dictionary) -> String:
 func _rebuild() -> void:
 	z_as_relative = false
 	z_index = Z_RAMP
+	if not Engine.is_editor_hint():
+		set("material", prop_mat())
 	if _defer():
 		_tex = null
 		return

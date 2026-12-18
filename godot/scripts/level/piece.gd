@@ -23,6 +23,31 @@ const LCELL := 512
 static var view := Rect2(-1e9, -1e9, 2e9, 2e9)
 
 
+static var _prop_mat: ShaderMaterial
+static var _sway_mats := {}
+
+
+## Gemeinsames Material für gemalte Objekte (Kontur, Licht, Körnung)
+static func prop_mat() -> ShaderMaterial:
+	if _prop_mat == null:
+		_prop_mat = ShaderMaterial.new()
+		_prop_mat.shader = load("res://shaders/prop.gdshader")
+	return _prop_mat
+
+
+## Material mit Wind (für Bäume/Büsche), leicht versetzte Phasen
+static func sway_mat(strength: float, phase: int) -> ShaderMaterial:
+	var key := "%d_%d" % [int(strength * 10), phase % 6]
+	if not _sway_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/prop.gdshader")
+		m.set_shader_parameter("sway", strength)
+		m.set_shader_parameter("seed", float(phase % 6) * 1.7)
+		m.set_shader_parameter("outline", 0.35)
+		_sway_mats[key] = m
+	return _sway_mats[key]
+
+
 static func on_screen(r: Rect2) -> bool:
 	return view.intersects(r)
 

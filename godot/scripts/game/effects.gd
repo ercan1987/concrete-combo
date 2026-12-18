@@ -92,8 +92,36 @@ func _draw() -> void:
 			"conf":
 				var flip := int((q.life + q.x) * 12) % 2 == 0
 				draw_rect(Rect2(x, y, 2 if flip else 1, 1 if flip else 2), c)
+			"leaf":
+				var ph: float = q.ph + q.life * 5.0
+				var lx: float = round(x + sin(ph) * 4.0)
+				var wide := cos(ph) > 0.0
+				draw_rect(Rect2(lx, y, 3 if wide else 1, 2 if wide else 3), c)
+				draw_rect(Rect2(lx, round(q.y + 2), 2, 1), Color(0.07, 0.04, 0.16, 0.18 * life))
+			"fly":
+				var ph2: float = q.ph + q.life * 14.0
+				q.vx += sin(q.ph + q.life * 1.7) * 2.0
+				var open := sin(ph2) > 0.0
+				draw_rect(Rect2(x - (1 if open else 0), y, 3 if open else 1, 1), c)
+				draw_rect(Rect2(x, y + 1, 1, 1), Color(0.1, 0.08, 0.15, c.a))
+				draw_rect(Rect2(x, round(q.y + 2), 1, 1), Color(0.07, 0.04, 0.16, 0.25 * life))
+			"mote":
+				var tw := 0.5 + 0.5 * sin(q.life * 3.0 + q.x)
+				draw_rect(Rect2(x, y, 1, 1), Color(c.r, c.g, c.b, c.a * tw))
 			_:
 				draw_rect(Rect2(x, y, q.s, q.s), c)
+	# Vögel mit Schatten am Boden
+	for b in game.birds:
+		var bx: float = round(b.x)
+		var by: float = round(b.y - b.z)
+		var flap := sin(b.ph) > 0.0
+		var bc := Color("#f4f1e8") if b.white else Color("#2a2436")
+		draw_rect(Rect2(round(b.x + b.z * 0.35), round(b.y + b.z * 0.12), 4, 1), Color(0.07, 0.04, 0.16, 0.2))
+		if flap:
+			draw_rect(Rect2(bx - 3, by - 1, 2, 1), bc); draw_rect(Rect2(bx + 2, by - 1, 2, 1), bc)
+		else:
+			draw_rect(Rect2(bx - 3, by + 1, 2, 1), bc); draw_rect(Rect2(bx + 2, by + 1, 2, 1), bc)
+		draw_rect(Rect2(bx - 1, by, 3, 1), bc)
 	# Schwindel-Sterne beim Sturz
 	var p = game.p
 	if p.st == "bail" and p.bail_t < 1.0:

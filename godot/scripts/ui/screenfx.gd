@@ -35,7 +35,8 @@ func _draw() -> void:
 		for i in 5:
 			var bx := fposmod(i * 300 - cx * 0.7, 1500) - 300
 			draw_colored_polygon(PackedVector2Array([Vector2(bx, -10), Vector2(bx + 46, -10), Vector2(bx + 150, size.y), Vector2(bx + 70, size.y)]), c)
-	draw_texture_rect(_vig, Rect2(Vector2.ZERO, size), false)
+	if int(Save.d.get("fx", 2)) == 0:
+		draw_texture_rect(_vig, Rect2(Vector2.ZERO, size), false)
 	var g = main.game
 	if g and g.active:
 		if g.flash > 0:
