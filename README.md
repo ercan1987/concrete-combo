@@ -18,16 +18,23 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 - Spielmodi: Combo-Jagd, Graffiti, Checkpoint-Rennen – mit eigenem Ghost
 - Skater-Level mit XP, 31 Erfolge, 4 Sponsoren mit Aufträgen und Sponsor-Boards
 - Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen, Geheimtor im Hangar
-- **Online Free Skate** mit Räumen, Raum-Codes und Chat
+- **Online** mit eigenen Räumen (bis 8 Spieler), Raumliste, Challenges mit Bereit-Check und Chat
+- Vollbild-Button (auch Taste F)
 - **Park-Editor im Spiel:** eigene Parks bauen, als Link teilen (`?park=CC1-…`), Probefahrt und Score-Lauf
 
-## Online Free Skate & Chat
-Hauptmenü → **Online Free Skate** → Level wählen → *Öffentlich* (alle im selben Level, bis 6 pro Raum, volle Räume werden automatisch aufgeteilt) oder *Mit Freunden* (4-stelliger Raum-Code).
+## Online: Räume, Challenges & Chat
+Hauptmenü → **Online**:
+- **Offene Räume** – Liste aller öffentlichen Räume (Name, Level, Modus, Spieler x/8). Antippen/Enter = beitreten.
+- **Raum erstellen** – du bist Host: Name, Level, Modus (Free Skate, Highscore, Combo-Jagd, Graffiti, Checkpoint-Rennen), privat (nur per Code) oder öffentlich. Bis zu **8 Spieler**.
+- **Mit Code beitreten** – 5-stelliger Raum-Code.
+- **Schnell-Session** – Free Skate mit allen, die gerade im Level sind (bis 6).
 
-- Mitspieler sieht man mit Outfit, Board, Namensschild und allen Trick-Animationen; große Combos werden angezeigt, Spieler außerhalb des Bildes per Pfeil am Rand.
-- Chat: **Enter** oder **T** (Handy: Sprechblase oben rechts). Schimpfwörter und Links werden gefiltert, Spieler lassen sich im Pausemenü stummschalten. Der Chat wird nicht gespeichert.
-- Technik: Supabase Realtime (Presence + Broadcast) über WebSocket direkt aus Godot (`scripts/autoload/mp.gd`), kein eigener Server. Gratis-Tarif: 200 gleichzeitige Verbindungen, 100 Nachrichten/s, 2 Mio. Nachrichten/Monat – die Senderate sinkt automatisch in vollen Räumen.
-- Lokaler Test ohne Internet: `python3 tools/mock_realtime.py` (Nachbau des Protokolls) und zwei Instanzen mit `-- --mptest=A --mp=ws://127.0.0.1:8765` bzw. `B`.
+Challenges: Alle außer dem Host drücken **Bereit**. Der Host kann erst starten, wenn **mindestens 2 Spieler** da und **alle bereit** sind. Dann laden alle dasselbe Level, Countdown 3-2-1, Live-Rangliste rechts oben, am Ende Ergebnisliste (Sieger +300 $). Der Host holt alle zurück in den Raum. Verlässt der Host den Raum, wird automatisch der nächste Spieler Host. Free-Skate-Sessions: Wer später kommt, steigt direkt ein.
+
+- Mitspieler mit Outfit, Board, Namensschild und Trick-Animationen; Pfeile am Bildrand zeigen, wo die anderen sind.
+- Chat: **Enter** oder **T** (Handy: Sprechblase). Filter für Schimpfwörter und Links, Stummschalten im Raum oder Pausemenü. Nichts wird gespeichert.
+- Technik: Supabase Realtime (Presence + Broadcast) direkt aus Godot (`scripts/autoload/mp.gd`, Oberfläche `scripts/ui/online_ui.gd`). Raumliste = Presence im Kanal `cc-lobby`. Gratis-Tarif: 200 Verbindungen, 100 Nachrichten/s, 2 Mio./Monat – die Senderate passt sich der Raumgröße an.
+- Lokaler Test ohne Internet: `python3 tools/mock_realtime.py`, dann Instanzen mit `-- --mptest2=A` … `D --mp=ws://127.0.0.1:8765`.
 
 ## Park-Editor
 Hauptmenü → **Park-Editor**. Unten wählst du das Bauteil, oben gehts zu Testen und Menü.

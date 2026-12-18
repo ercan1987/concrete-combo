@@ -20,18 +20,29 @@ async def handler(ws):
                 await send(ws, {"topic":t,"event":"presence_state","payload":st,"ref":None})
                 print("join", t, key, flush=True)
             elif ev == "presence":
-                key = joined.get(t); meta = m["payload"]["payload"]
+                key = joined.get(t); typ = m["payload"].get("event"); meta = m["payload"].get("payload", {})
+                old = metas.get(t, {}).get(key)
+                if typ == "untrack":
+                    metas.get(t, {}).pop(key, None)
+                    if old is not None:
+                        for w in list(topics.get(t, {})):
+                            await send(w, {"topic":t,"event":"presence_diff","payload":{"joins":{},"leaves":{key:{"metas":[old]}}},"ref":None})
+                    continue
                 metas.setdefault(t, {})[key] = meta
+                lv = {key:{"metas":[dict(old, phx_ref="o")]}} if old is not None else {}
                 for w in list(topics.get(t, {})):
-                    await send(w, {"topic":t,"event":"presence_diff","payload":{"joins":{key:{"metas":[dict(meta, phx_ref="y")]}},"leaves":{}},"ref":None})
+                    await send(w, {"topic":t,"event":"presence_diff","payload":{"joins":{key:{"metas":[dict(meta, phx_ref="y")]}},"leaves":lv},"ref":None})
             elif ev == "broadcast":
                 p = m["payload"]
                 for w in list(topics.get(t, {})):
                     if w is not ws:
                         await send(w, {"topic":t,"event":"broadcast","payload":p,"ref":None})
-                if p.get("event") == "c": print("chat", p["payload"], flush=True)
+                if p.get("event") in ("c", "go", "fin", "back"): print(p.get("event"), p["payload"], flush=True)
             elif ev == "phx_leave":
-                pass
+                key = joined.pop(t, None); topics.get(t, {}).pop(ws, None); meta = metas.get(t, {}).pop(key, None)
+                if key and meta is not None:
+                    for w in list(topics.get(t, {})):
+                        await send(w, {"topic":t,"event":"presence_diff","payload":{"joins":{},"leaves":{key:{"metas":[meta]}}},"ref":None})
     finally:
         for t, key in joined.items():
             topics.get(t, {}).pop(ws, None); meta = metas.get(t, {}).pop(key, None)

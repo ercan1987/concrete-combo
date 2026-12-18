@@ -17,7 +17,8 @@ func _run() -> void:
 	Save.d.uid = "uid" + role
 	MP.uid = "uid" + role
 	await get_tree().create_timer(0.5).timeout
-	main.start_level(0, "free", {"online": "test"})
+	MP.join_quick("hangar")
+	main.start_level(0, "free", {"online": true})
 	await get_tree().create_timer(2.0 if role == "A" else 3.0).timeout
 	print(role, " status=", MP.status, " room=", MP.room, " peers=", MP.peers.keys())
 	if role == "B":

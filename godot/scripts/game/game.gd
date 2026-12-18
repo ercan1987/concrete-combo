@@ -42,6 +42,8 @@ var post_state := ""
 var _combo_over := false
 var walkers: Array = []      ## Passanten
 var online := false
+var challenge := false        ## Online-Challenge im Raum
+var countdown := 0.0
 var remotes: Node2D
 var ev := {}                 ## laufendes Level-Event (gold/double/rain)
 var ev_next := 30.0
@@ -110,11 +112,10 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	for k in daily.get("mods", []):
 		mods[k] = true
 	board = Modes.board_id(m, lv.level_id, daily.get("id", ""))
-	online = opts.has("online")
-	if online:
-		if MP.level_id != lv.level_id or not (MP.active() or MP.status == "verbinde") or MP._want.get("code", "") != str(opts.online):
-			MP.join(lv.level_id, str(opts.online))
-	elif MP.status != "aus":
+	online = opts.has("online") and MP.in_room()
+	challenge = online and opts.get("challenge", false)
+	countdown = 4.0 if challenge else 0.0
+	if not online and MP.in_room():
 		MP.leave()
 	paused = false
 	now = 0.0
@@ -137,7 +138,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	_combo_over = false
 	ghost = null
 	ghost_label = ""
-	if board != "":
+	if board != "" and not online:
 		var gtxt := Ghost.load_local(board)
 		if gtxt != "":
 			ghost = Ghost.decode(gtxt)
@@ -322,7 +323,7 @@ func _living(dt: float) -> void:
 			popup("+" + CC.money(c.v), Color("#3ddc97"), 8.0)
 			stars(c.x, c.y, c.z, 4, Color("#3ddc97"))
 	drops = drops.filter(func(c): return c.t > 0)
-	if not (rule in ["career", "free", "score"] and mode != "daily"):
+	if not (rule in ["career", "free", "score"] and mode != "daily") or challenge:
 		return
 	if ev.is_empty():
 		ev_next -= dt
@@ -1331,7 +1332,21 @@ func game_event(e: Dictionary) -> void:
 # ---------- Schritt ----------
 
 func _physics_process(dt: float) -> void:
-	if not active or paused:
+	if not active or (paused and not online):
+		return
+	if paused:
+		# online läuft die Welt weiter (andere Spieler), nur du stehst
+		MP.tick(dt, p)
+		return
+	if countdown > 0:
+		var before := int(ceil(countdown))
+		countdown -= dt
+		var after := int(ceil(countdown))
+		if after != before:
+			Audio.play("ui" if after > 0 else "goal")
+			if after <= 0:
+				popup("LOS!", Color("#3ddc97"), 18.0)
+		MP.tick(dt, p)
 		return
 	if hitstop > 0:
 		hitstop -= dt
@@ -1388,6 +1403,7 @@ func step(dt: float) -> void:
 		collect_items()
 	_living(dt)
 	if online:
+		MP.cur_score = live_score()
 		MP.tick(dt, p)
 	var timed := rule in ["career", "score", "graffiti", "combo"]
 	if timed and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
@@ -1486,12 +1502,23 @@ func ambient(a: String) -> void:
 		"sparks": parts.append({"x": x, "y": y, "z": randf_range(20, 60), "vx": randf_range(-20, 20), "vy": randf_range(-10, 10), "vz": randf_range(20, 60), "life": 1.2, "max": 1.2, "col": Color("#ffd166") if randf() < 0.5 else Color("#ff8c2a"), "g": 60.0, "s": 1})
 
 
+## Aktueller Stand für die Live-Rangliste (höher = besser)
+func live_score() -> int:
+	match rule:
+		"combo": return run.best_combo
+		"race": return cp_idx
+	return run.score
+
+
 func end_run() -> void:
 	stop()
 	match rule:
 		"combo": final_score = run.best_combo
-		"race": final_score = maxi(0, 1000000 - race_ms) if cp_idx >= race_cp.size() else 0
+		"race": final_score = maxi(0, 1000000 - race_ms) if cp_idx >= race_cp.size() else cp_idx
 		_: final_score = run.score
+	if challenge:
+		MP.send_fin(final_score)
+		Prog.add("challenges")
 	Prog.maxv("max_spin", run.max_spin)
 	Prog.maxv("max_air", run.max_air)
 	Prog.maxv("max_manual", run.max_manual)

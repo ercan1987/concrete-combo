@@ -27,6 +27,9 @@ func _ready() -> void:
 	editor.set_script(load("res://scripts/editor/park_editor.gd"))
 	add_child(editor)
 	game.run_ended.connect(_on_run_ended)
+	MP.go.connect(_on_mp_go)
+	MP.back_to_room.connect(_on_mp_back)
+	MP.room_closed.connect(_on_mp_closed)
 	if direct_level != "":
 		var i := Data.LEVELS.find(direct_level)
 		level_idx = maxi(0, i)
@@ -39,6 +42,10 @@ func _ready() -> void:
 	_fs_setup()
 	_url_park.call_deferred()
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mptest2="):
+			var mt2 := Node.new()
+			mt2.set_script(load("res://scripts/dev/mptest2.gd"))
+			add_child(mt2)
 		if a.begins_with("--mptest="):
 			var mt := Node.new()
 			mt.set_script(load("res://scripts/dev/mptest.gd"))
@@ -162,7 +169,32 @@ func pause_game() -> void:
 		touch.release_all()
 
 
+func _on_mp_go(g: Dictionary) -> void:
+	var m: String = str(g.get("m", "free"))
+	Ctl.typing = false
+	ui.chat_edit.visible = false
+	start_level(int(g.get("l", 0)), m, {"online": true, "challenge": m != "free"})
+
+
+func _on_mp_back() -> void:
+	if state in ["play", "result", "cresult", "loading"]:
+		game.paused = false
+		game.stop()
+		state = "room"
+		ui.flash("Der Host hat alle in den Raum geholt")
+
+
+func _on_mp_closed(reason: String) -> void:
+	if state in ["room", "play", "cresult"]:
+		game.stop()
+		ui.onl.open_browser()
+	ui.flash(reason)
+
+
 func _on_run_ended() -> void:
+	if game.challenge:
+		state = "cresult"
+		return
 	state = "result"
 	ui.rsel = 0
 	ui.rt = Time.get_ticks_msec()
@@ -278,6 +310,14 @@ func _dbg(cmd: String) -> void:
 	elif cmd.begins_with("ev:"):
 		game.ev = {}
 		game._start_event(cmd.substr(3))
+	elif cmd == "online":
+		ui.onl.open_browser()
+	elif cmd == "create":
+		ui.onl.create()
+	elif cmd.begins_with("join:"):
+		ui.onl.join(cmd.substr(5))
+	elif cmd == "code":
+		JavaScriptBridge.eval("window.ccCode = %s" % JSON.stringify(MP.room_code), true)
 	elif cmd == "walker" and not game.walkers.is_empty():
 		var w: Dictionary = game.walkers[0]
 		game.p.x = w.x + 50; game.p.y = w.y + 30
