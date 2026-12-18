@@ -455,7 +455,19 @@ EN = {
 "Zuletzt gesichert: ": "Last backup: ", "Wird gesichert …": "Backing up …", "Gesichert ✓": "Backed up ✓", "Bitte kurz warten": "Please wait a moment",
 "Sichern gerade nicht möglich": "Backup not possible right now", "Wird geladen …": "Loading …", "Code nicht gefunden": "Code not found", "Spielstand geladen ✓": "Save loaded ✓",
 "Der Spielstand auf diesem Gerät wird ersetzt. Fortfahren?": "The save on this device will be replaced. Continue?", "Übertragungscode eingeben:": "Enter transfer code:",
-"Ergebnis nicht plausibel – nicht eingetragen": "Result not plausible – not submitted", "Zu viele Einträge – später nochmal": "Too many entries – try again later"
+"Ergebnis nicht plausibel – nicht eingetragen": "Result not plausible – not submitted", "Zu viele Einträge – später nochmal": "Too many entries – try again later",
+"Schnelles Spiel": "Quick Play", "Skater & Shop": "Skater & Shop", "Extras": "Extras",
+"10 Levels mit je 10 Zielen. Verdiene Geld, schalte Levels, Tricks und Outfits frei.": "10 levels with 10 goals each. Earn money, unlock levels, tricks and outfits.",
+"Open World: ein riesiger Flughafen mit Leuten, Aufträgen und Flugverkehr.": "Open world: a huge airport with people, jobs and air traffic.",
+"Ohne Druck fahren oder eine Challenge für zwischendurch.": "Skate without pressure or grab a quick challenge.",
+"Räume mit bis zu 8 Spielern, Free Skate oder Challenges, mit Chat.": "Rooms with up to 8 players, free skate or challenges, with chat.",
+"Skater wählen, Tricks belegen, Upgrades, Outfits und Boards kaufen.": "Pick a skater, assign tricks, buy upgrades, outfits and boards.",
+"Eigene Parks bauen, Erfolge und Sponsoren ansehen, Musik hören.": "Build your own parks, check achievements and sponsors, listen to music.",
+"Sprache, Schwierigkeit, Lautstärke, Tasten, Cloud-Spielstand.": "Language, difficulty, volume, controls, cloud save.",
+"Combo-Jagd, Graffiti oder Checkpoint-Rennen": "Combo Hunt, Graffiti or Checkpoint Race", "5 Skater mit eigenen Stärken": "5 skaters with their own strengths",
+"Welche Taste welchen Trick auslöst": "Which button triggers which trick", "Upgrades, Tricks, Outfits und Boards": "Upgrades, tricks, outfits and boards",
+"Eigene Parks bauen und als Link teilen": "Build your own parks and share them as a link", "Skater-Level, Erfolge und Sponsoren": "Skater level, achievements and sponsors",
+"Alle Songs anhören und auswählen": "Listen to and pick all songs"
 }
 
 HEADER = '''extends RefCounted

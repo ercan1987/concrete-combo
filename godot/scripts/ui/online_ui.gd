@@ -215,7 +215,7 @@ func _status_line() -> String:
 
 
 func draw_browser() -> void:
-	ui.ut("Online", 16, 10, 16, Color("#ffd166"))
+	ui.header("Online")
 	ui.btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	var stl := _status_line()
 	if stl != "": ui.ut(stl, 100, 14, 8, Color("#ff6b81") if MP.status == "fehler" else Color("#ffd166"), "left", 600)
@@ -337,7 +337,7 @@ func draw_room() -> void:
 
 func draw_cresult() -> void:
 	var rule: String = main.game.rule
-	ui.ut("Challenge – " + _mode_name(rule), 16, 10, 16, Color("#ffd166"))
+	ui.header("Challenge – " + _mode_name(rule))
 	ui.ut(Data.level_info[clampi(int(MP.cfg.l), 0, Data.level_info.size() - 1)].name, 16, 30, 8, Color("#7cc4ff"), "left", 600)
 	var rk := MP.ranking()
 	var fin := MP.all_finished()

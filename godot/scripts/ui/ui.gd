@@ -18,6 +18,18 @@ var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
 var t := 0.0
 var is_touch := false
 
+## Hauptmenü in Gruppen (Einträge ohne "sub" starten direkt)
+const MAIN := [
+	{"id": "Karriere", "icon": "★", "desc": "10 Levels mit je 10 Zielen. Verdiene Geld, schalte Levels, Tricks und Outfits frei."},
+	{"id": "Adventure", "icon": "✈", "desc": "Open World: ein riesiger Flughafen mit Leuten, Aufträgen und Flugverkehr."},
+	{"id": "Schnelles Spiel", "icon": "▶", "desc": "Ohne Druck fahren oder eine Challenge für zwischendurch.", "sub": ["Free Skate", "Spielmodi", "Tages-Challenge", "Tutorial"]},
+	{"id": "Online", "icon": "◉", "desc": "Räume mit bis zu 8 Spielern, Free Skate oder Challenges, mit Chat."},
+	{"id": "Skater & Shop", "icon": "♦", "desc": "Skater wählen, Tricks belegen, Upgrades, Outfits und Boards kaufen.", "sub": ["Skater wählen", "Trickset", "Shop"]},
+	{"id": "Extras", "icon": "✚", "desc": "Eigene Parks bauen, Erfolge und Sponsoren ansehen, Musik hören.", "sub": ["Park-Editor", "Profil & Erfolge", "Jukebox"]},
+	{"id": "Optionen", "icon": "⚙", "desc": "Sprache, Schwierigkeit, Lautstärke, Tasten, Cloud-Spielstand."},
+]
+var msub := -1     ## geöffnetes Untermenü (Index in MAIN) oder -1
+var ssub := 0      ## Auswahl im Untermenü
 const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
@@ -129,6 +141,16 @@ func _process(d: float) -> void:
 	t += d
 	if msg_t > 0:
 		msg_t -= d
+	if s > 0:
+		var mp := get_viewport().get_mouse_position()
+		var vx := mp.x / s - ox
+		var vy := mp.y / s
+		hover = null
+		for i in range(rects.size() - 1, -1, -1):
+			var r: Dictionary = rects[i]
+			if vx >= r.x and vx < r.x + r.w and vy >= r.y and vy < r.y + r.h:
+				hover = r.id
+				break
 	queue_redraw()
 
 
@@ -161,18 +183,93 @@ func tw(str: String, size: float, wt := 700) -> float:
 	return f.get_string_size(str, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(size * s))).x / s
 
 
+## Abgerundetes Rechteck (Ecken 2 Einheiten abgeschrägt)
+func RR(x: float, y: float, w: float, h: float, col: Color, r := 2.0) -> void:
+	if w < r * 2 + 1 or h < r * 2 + 1:
+		R(x, y, w, h, col); return
+	R(x + r, y, w - r * 2, h, col)
+	R(x, y + r, r, h - r * 2, col)
+	R(x + w - r, y + r, r, h - r * 2, col)
+	R(x + 1, y + 1, r - 1, r - 1, col); R(x + w - r, y + 1, r - 1, r - 1, col)
+	R(x + 1, y + h - r, r - 1, r - 1, col); R(x + w - r, y + h - r, r - 1, r - 1, col)
+
+
+## Senkrechter Farbverlauf in einem abgerundeten Rechteck
+func grad(x: float, y: float, w: float, h: float, top: Color, bot: Color, r := 2.0) -> void:
+	var n := clampi(int(h / 3), 2, 10)
+	RR(x, y, w, h, bot, r)
+	for i in n - 1:
+		var k := float(i) / (n - 1)
+		var yy := y + h * k
+		var hh := h / n
+		var c := top.lerp(bot, k)
+		if i == 0:
+			RR(x, yy, w, hh + 1, c, r)
+		else:
+			R(x + 1, yy, w - 2, hh + 1, c)
+
+
 func panel(x: float, y: float, w: float, h: float, a := 0.88, edge := Color(124 / 255.0, 180 / 255.0, 1, 0.35)) -> void:
-	R(x, y, w, h, Color(16 / 255.0, 14 / 255.0, 36 / 255.0, a))
-	R(x, y, w, 1, edge); R(x, y + h - 1, w, 1, edge); R(x, y, 1, h, edge); R(x + w - 1, y, 1, h, edge)
+	RR(x + 2, y + 3, w, h, Color(0.02, 0.01, 0.06, 0.35 * a), 3)
+	grad(x, y, w, h, Color(0.11, 0.1, 0.22, a), Color(0.05, 0.04, 0.13, a), 3)
+	var e := edge
+	R(x + 3, y, w - 6, 1, Color(e, e.a * 1.4)); R(x + 3, y + h - 1, w - 6, 1, Color(e, e.a * 0.6))
+	R(x, y + 3, 1, h - 6, Color(e, e.a)); R(x + w - 1, y + 3, 1, h - 6, Color(e, e.a))
+	R(x + 1, y + 1, 2, 1, Color(e, e.a)); R(x + w - 3, y + 1, 2, 1, Color(e, e.a))
+	R(x + 4, y + 1, w - 8, 1, Color(1, 1, 1, 0.05 * a))
+
+
+## Hintergrund abdunkeln: Verlauf (links/unten dunkler) + weiche Vignette statt flacher Fläche
+func bg_dim(a: float) -> void:
+	var c := Color(10 / 255.0, 8 / 255.0, 26 / 255.0)
+	R(0, 0, VW, VH, Color(c, a * 0.75))
+	var n := 12
+	for i in n:
+		var k := float(i) / n
+		R(0, VH * k, VW, VH / n + 1, Color(c, a * 0.35 * k))
+	for i in 8:
+		var w := VW * 0.06 * (8 - i) / 8.0
+		R(0, 0, w, VH, Color(c, 0.05))
+		R(VW - w, 0, w, VH, Color(c, 0.05))
+	R(0, 0, VW, 2, Color("#ffd166", 0.35))
+
+
+## Kopfzeile eines Bildschirms: Titel + Akzentlinie
+func header(title: String, subtitle := "") -> void:
+	ut(title, 16, 9, 16, Color("#ffd166"))
+	var w := tw(title, 16)
+	R(16, 29, w, 2, Color("#ffd166"))
+	R(16 + w + 3, 29, 30, 2, Color("#ff6b81"))
+	R(16 + w + 36, 29, 10, 2, Color("#7cc4ff"))
+	if subtitle != "":
+		ut(subtitle, 16 + w + 54, 22, 8, Color(1, 1, 1, 0.6), "left", 600)
+
+
+var _anim := {}      ## Button-Animation (0 = normal, 1 = gewählt)
+var hover = null     ## Button unter der Maus
 
 
 func btn(id, label: String, x: float, y: float, w: float, h: float, on: bool, sub := "", dis := false) -> void:
-	R(x, y, w, h, Color("#ffd166") if on else (Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.6) if dis else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.9)))
-	R(x, y + h - 1, w, 1, INK if on else Color(124 / 255.0, 180 / 255.0, 1, 0.35))
-	var fsz := clampf(h * 0.72, 6.0, 11.0)
-	ut(label, x + (8 if h >= 16 else 4), y + round(h / 2 - fsz * 0.55), fsz, INK if on else (Color(1, 1, 1, 0.4) if dis else Color.WHITE), "left", 700, on)
+	var key := str(id) + "@" + str(int(x)) + "," + str(int(y))
+	var hv: bool = hover != null and str(hover) == str(id) and not is_touch
+	var a: float = _anim.get(key, 0.0)
+	a = lerpf(a, 1.0 if on else (0.35 if hv else 0.0), 0.35)
+	_anim[key] = a
+	var dx: float = round(a * 3.0) if w < 300 else 0.0
+	if on:
+		RR(x + dx + 1, y + 2, w, h, Color(0, 0, 0, 0.35), 2)
+		grad(x + dx, y, w, h, Color("#ffe08a"), Color("#ff9f43"), 2)
+		R(x + dx + 2, y + 1, w - 4, 1, Color(1, 1, 1, 0.55))
+		R(x + dx - 3, y + 2, 2, h - 4, Color("#ff6b81"))
+	else:
+		var base := Color(0.07, 0.06, 0.17, 0.55 if dis else 0.9)
+		grad(x + dx, y, w, h, Color(base.r + 0.06 + a * 0.08, base.g + 0.05 + a * 0.08, base.b + 0.09 + a * 0.1, base.a), base, 2)
+		R(x + dx + 2, y + h - 1, w - 4, 1, Color(124 / 255.0, 180 / 255.0, 1, 0.25 + a * 0.4))
+	var fsz := clampf(h * 0.62, 6.5, 12.0)
+	ut(label, x + dx + (9 if h >= 16 else 5), y + round(h / 2 - fsz * 0.58), fsz, INK if on else (Color(1, 1, 1, 0.4) if dis else Color.WHITE), "left", 700, on)
 	if sub != "":
-		ut(sub, x + w - 8, y + round(h / 2) - 5, 9, INK if on else Color("#ffd166"), "right", 700, on)
+		var ssz := clampf(h * 0.48, 6.0, 9.0)
+		ut(sub, x + dx + w - 8, y + round(h / 2 - ssz * 0.58), ssz, INK if on else Color("#ffd166"), "right", 700, on)
 	rects.append({"id": id, "x": x, "y": y, "w": w, "h": h})
 
 
@@ -426,6 +523,27 @@ func result_act(i: int) -> void:
 		_: main.go("menu")
 
 
+func _main_pick(i: int) -> void:
+	sel = i
+	var m: Dictionary = MAIN[i]
+	if m.has("sub"):
+		if msub == i:
+			msub = -1
+		else:
+			msub = i
+			ssub = 0
+		Audio.play("ui")
+	else:
+		msub = -1
+		menu_go(m.id)
+
+
+func menu_go(name: String) -> void:
+	var i := MENU.find(name)
+	if i >= 0:
+		menu_act(i)
+
+
 func menu_act(i: int) -> void:
 	match MENU[i]:
 		"Karriere": pmode = "career"; main.go("levels")
@@ -550,10 +668,24 @@ func ui_event(e: Dictionary) -> void:
 		main.toggle_fullscreen()
 		return
 	if st == "menu":
-		if nav == "up": sel = posmod(sel - 1, MENU.size()); Audio.play("ui")
-		elif nav == "down": sel = (sel + 1) % MENU.size(); Audio.play("ui")
-		elif ok: menu_act(sel)
-		elif tap != null: sel = tap; menu_act(tap)
+		sel = clampi(sel, 0, MAIN.size() - 1)
+		if msub >= 0:
+			var items: Array = MAIN[msub].sub
+			if nav == "up": ssub = posmod(ssub - 1, items.size()); Audio.play("ui")
+			elif nav == "down": ssub = (ssub + 1) % items.size(); Audio.play("ui")
+			elif back or nav == "left": msub = -1; Audio.play("ui")
+			elif ok or nav == "right": menu_go(items[ssub])
+			elif tap is String and tap.begins_with("ms:"):
+				var k := int(tap.substr(3))
+				if k == ssub: menu_go(items[k])
+				else: ssub = k; Audio.play("ui")
+			elif tap is int:
+				_main_pick(tap)
+			return
+		if nav == "up": sel = posmod(sel - 1, MAIN.size()); Audio.play("ui")
+		elif nav == "down": sel = (sel + 1) % MAIN.size(); Audio.play("ui")
+		elif ok or nav == "right": _main_pick(sel)
+		elif tap is int: _main_pick(tap)
 		return
 	if st in ["online", "room", "cresult"]:
 		onl.event(st, nav, ok, back, tap)
@@ -789,7 +921,7 @@ func _draw() -> void:
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
 		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
-		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
+		bg_dim(dim.get(st, 0.6))
 		ox = (VW - 480) / 2
 		match st:
 			"title": draw_title()
@@ -970,7 +1102,7 @@ func xp_bar(x: float, y: float, w: float) -> void:
 
 
 func draw_profile() -> void:
-	ut("Profil & Erfolge", 16, 10, 16, Color("#ffd166"))
+	header("Profil & Erfolge")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in 3:
 		btn("pt%d" % i, PTABS[i], 16 + i * 96, 32, 92, 18, ptab == i)
@@ -1119,7 +1251,7 @@ func chat_hud() -> void:
 
 
 func draw_options() -> void:
-	ut("Optionen", 16, 12, 16, Color("#ffd166"))
+	header("Optionen")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	var ol := opt_list()
 	osel = clampi(osel, 0, ol.size() - 1)
@@ -1203,7 +1335,7 @@ func _input(e: InputEvent) -> void:
 
 
 func draw_keys() -> void:
-	ut("Tastenbelegung", 16, 12, 16, Color("#ffd166"))
+	header("Tastenbelegung")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	ut("Tastatur", 190, 26, 8, Color("#7cc4ff"), "left", 600)
 	ut("Gamepad", 262, 26, 8, Color("#7cc4ff"), "left", 600)
@@ -1254,7 +1386,7 @@ func cloud_act(i: int) -> void:
 
 
 func draw_cloud() -> void:
-	ut("Cloud-Spielstand", 16, 12, 16, Color("#ffd166"))
+	header("Cloud-Spielstand")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	var c := Net.ident()
 	var labels := ["Automatisch sichern", "Jetzt sichern", "Übertragungscode kopieren", "Mit Code laden"]
@@ -1274,7 +1406,7 @@ func draw_cloud() -> void:
 
 
 func draw_credits() -> void:
-	ut("Credits & Lizenzen", 16, 12, 16, Color("#ffd166"))
+	header("Credits & Lizenzen")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	if _credit_lines.is_empty():
 		var txt := Licenses.CREDITS + "\n\n— SCHRIFTEN —\n\n" + Licenses.OFL + "\n\n" + Licenses.VERA
@@ -1324,7 +1456,7 @@ func _wrap(txt: String, w: float, sz: float) -> Array:
 func draw_daily() -> void:
 	var dd := Modes.daily()
 	var li: Dictionary = Data.level_info[dd.level]
-	ut("Tages-Challenge", 16, 10, 16, Color("#ffd166"))
+	header("Tages-Challenge")
 	ut(dd.date, 190, 14, 10, Color("#7cc4ff"))
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	panel(16, 36, 220, 226, 0.92)
@@ -1352,7 +1484,7 @@ func draw_daily() -> void:
 
 
 func draw_modes() -> void:
-	ut("Spielmodi", 16, 10, 16, Color("#ffd166"))
+	header("Spielmodi")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in 3:
 		var m: String = MODELIST[i]
@@ -1383,39 +1515,107 @@ func fs_btn() -> void:
 	btn("fs", "Vollbild beenden" if main.is_fs else "Vollbild", 480 - 92, 250, 86, 16, false)
 
 
+func _menu_sub(name: String) -> String:
+	match name:
+		"Tages-Challenge": return "NEU" if not Save.d.best.has(Modes.daily().id) else "✓"
+		"Tutorial": return "✓" if Save.d.get("tut_done", false) else "Start hier"
+		"Optionen": return Data.DF().name
+		"Profil & Erfolge": return "Lv %d" % Prog.level()
+		"Park-Editor": return "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"
+		"Online": return "bis 8 Spieler"
+		"Adventure": return "NEU" if not Save.d.has("adv") else "%d Aufträge" % Adv.done_count()
+		"Karriere": return "%d/100" % Save.total_goals()
+		"Skater wählen": return Data.CHARS[int(Save.d.char)].name
+	return ""
+
+
 func draw_menu() -> void:
-	ut("CONCRETE COMBO", 16, 12, 22, Color("#ffd166"))
-	for i in MENU.size():
-		var sub := ""
-		if MENU[i] == "Tages-Challenge": sub = "NEU" if not Save.d.best.has(Modes.daily().id) else "✓"
-		elif MENU[i] == "Tutorial": sub = "✓" if Save.d.get("tut_done", false) else "Start hier"
-		elif MENU[i] == "Optionen": sub = Data.DF().name
-		elif MENU[i] == "Profil & Erfolge": sub = "Lv %d" % Prog.level()
-		elif MENU[i] == "Park-Editor": sub = "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"
-		elif MENU[i] == "Online": sub = "bis 8 Spieler"
-		elif MENU[i] == "Adventure": sub = "NEU" if not Save.d.has("adv") else "%d Aufträge" % Adv.done_count()
-		btn(i, MENU[i], 16, 34 + i * 16, 170, 14, sel == i, sub)
-	var ci := int(Save.d.char)
-	var ch: Dictionary = Data.CHARS[ci]
-	var cs := Save.char_save(ch.id)
-	panel(200, 42, 264, 206, 0.88)
-	portrait_draw(ci, int(cs.skin), 210, 50, 150)
-	ut(ch.name, 280, 52, 13, Color.WHITE)
-	ut(ch.tag, 280, 69, 8, Color("#7cc4ff"), "left", 600)
-	for i in Data.STATS.size():
-		var k: String = Data.STATS[i][0]
-		ut(Data.STATS[i][1], 280, 86 + i * 12, 7, Color.WHITE, "left", 600)
-		bars(370, 88 + i * 12, int(ch.stats[k]), mini(10, int(ch.stats[k]) + int(cs.up.get(k, 0))) - int(ch.stats[k]), 84)
-	ut("Geld: " + CC.money(Save.d.cash), 280, 176, 11, Color("#ffd166"))
-	ut("Ziele gesamt: %d/100" % Save.total_goals(), 280, 192, 8, Color("#bdf5d8"), "left", 600)
-	ut("Board: " + Data.BOARDS[int(Save.d.board)].name, 280, 204, 8, Color.WHITE, "left", 600)
-	now_playing_badge(210, 226)
-	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen · F Vollbild", 16, 250, 7, Color(1, 1, 1, 0.65), "left", 600)
+	# Logo
+	var by := sin(t * 1.6) * 1.5
+	ut("CONCRETE", 18, 10 + by, 22, Color("#ffd166"))
+	ut("COMBO", 18 + tw("CONCRETE ", 22), 10 + by, 22, Color("#7cc4ff"))
+	R(18, 36, tw("CONCRETE COMBO", 22), 2, Color("#ff6b81"))
+	sel = clampi(sel, 0, MAIN.size() - 1)
+	var y0 := 46.0
+	for i in MAIN.size():
+		var m: Dictionary = MAIN[i]
+		var on := sel == i and msub < 0
+		var open := msub == i
+		var sb := "›" if m.has("sub") else _menu_sub(m.id)
+		btn(i, str(m.icon) + "  " + m.id, 18, y0 + i * 27, 168, 23, on or open, sb)
+	# Untermenü
+	var info_x := 200.0
+	if msub >= 0:
+		var items: Array = MAIN[msub].sub
+		var sy := y0 + msub * 27 - 4
+		sy = minf(sy, 250 - items.size() * 24)
+		panel(194, sy - 4, 150, items.size() * 24 + 6, 0.94, Color("#ffd166"))
+		for k in items.size():
+			btn("ms:%d" % k, items[k], 198, sy + k * 24, 142, 20, ssub == k, _menu_sub(items[k]))
+		info_x = 352.0
+	# Info-Bereich rechts
+	var focus: String = MAIN[msub].sub[ssub] if msub >= 0 else str(MAIN[sel].id)
+	if info_x < 300:
+		_menu_info(focus, MAIN[sel])
+	else:
+		var parts := _wrap(_menu_desc(focus), 96, 7)
+		var ph := 30.0 + parts.size() * 10
+		var py := clampf(y0 + msub * 27 + ssub * 24 - 6, 46, 240 - ph)
+		panel(352, py, 112, ph, 0.92)
+		var yy := py + 7
+		ut(focus, 360, yy, 9, Color("#ffd166"))
+		yy += 15
+		for part in parts:
+			ut(part, 360, yy, 7, Color.WHITE, "left", 500)
+			yy += 10
+	now_playing_badge(200, 236)
+	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen · F Vollbild", 18, 252, 7, Color(1, 1, 1, 0.55), "left", 600)
 	fs_btn()
 
 
+const SUB_DESC := {"Free Skate": "Ohne Zeitlimit üben", "Spielmodi": "Combo-Jagd, Graffiti oder Checkpoint-Rennen",
+	"Tages-Challenge": "Jeden Tag neu – gleiche Aufgabe für alle", "Tutorial": "Die Grundlagen in 3 Minuten",
+	"Skater wählen": "5 Skater mit eigenen Stärken", "Trickset": "Welche Taste welchen Trick auslöst", "Shop": "Upgrades, Tricks, Outfits und Boards",
+	"Park-Editor": "Eigene Parks bauen und als Link teilen", "Profil & Erfolge": "Skater-Level, Erfolge und Sponsoren", "Jukebox": "Alle Songs anhören und auswählen"}
+
+
+func _menu_desc(name: String) -> String:
+	if SUB_DESC.has(name):
+		return SUB_DESC[name]
+	for m in MAIN:
+		if m.id == name:
+			return m.desc
+	return ""
+
+
+func _menu_info(focus: String, m: Dictionary) -> void:
+	var ci := int(Save.d.char)
+	var ch: Dictionary = Data.CHARS[ci]
+	var cs := Save.char_save(ch.id)
+	panel(200, 46, 264, 182, 0.88)
+	portrait_draw(ci, int(cs.skin), 206, 52, 132)
+	var x := 272.0
+	ut(focus, x, 54, 12, Color("#ffd166"))
+	var yy := 72.0
+	for part in _wrap(_menu_desc(focus), 184, 7.5):
+		ut(part, x, yy, 7.5, Color.WHITE, "left", 500)
+		yy += 10
+	yy += 4
+	R(x, yy, 184, 1, Color(1, 1, 1, 0.12))
+	yy += 6
+	ut(ch.name, x, yy, 9, Color.WHITE)
+	ut(ch.tag, x + 184, yy + 1, 7, Color("#7cc4ff"), "right", 600)
+	yy += 13
+	for i in Data.STATS.size():
+		var k: String = Data.STATS[i][0]
+		ut(Data.STATS[i][1], x, yy + i * 9, 6.5, Color(1, 1, 1, 0.85), "left", 600)
+		bars(x + 92, yy + 2 + i * 9, int(ch.stats[k]), mini(10, int(ch.stats[k]) + int(cs.up.get(k, 0))) - int(ch.stats[k]), 92)
+	ut(CC.money(Save.d.cash), 208, 194, 12, Color("#ffd166"))
+	ut("Ziele gesamt: %d/100" % Save.total_goals(), 208, 210, 7, Color("#bdf5d8"), "left", 600)
+
+
 func draw_levels() -> void:
-	ut(Modes.INFO[pmode].name + " · Level wählen", 16, 10, 14, Color("#ffd166"))
+	header(Modes.INFO[pmode].name + " · Level wählen")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in Data.level_info.size():
 		var lv: Dictionary = Data.level_info[i]
@@ -1423,17 +1623,31 @@ func draw_levels() -> void:
 		var cy := 30 + (i / 5) * 52
 		var lk := level_locked(i)
 		var on := lsel == i
-		R(cx, cy, 84, 48, Color("#ffd166") if on else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.92))
-		if lk:
-			R(cx + 3, cy + 3, 78, 19, Color("#24203c"))
-			ut("GESPERRT", cx + 42, cy + 4, 7, Color.WHITE, "center", 600)
-			ut("%d Ziele" % Data.UNLOCK[i], cx + 42, cy + 12, 7, Color("#ffd166"), "center", 600)
+		var key := "lv%d" % i
+		var a: float = lerpf(_anim.get(key, 0.0), 1.0 if on else 0.0, 0.3)
+		_anim[key] = a
+		var dy: float = -round(a * 2)
+		RR(cx + 2, cy + 3, 84, 48, Color(0, 0, 0, 0.4), 3)
+		RR(cx - 1, cy - 1 + dy, 86, 50, Color("#ffd166") if on else Color(124 / 255.0, 180 / 255.0, 1, 0.3), 3)
+		var th: Dictionary = Data.THEMES.get(lv.get("theme", "hangar"), Data.THEMES.hangar)
+		var thumb = Art.level_thumb(lv.id)
+		if thumb:
+			img(thumb, cx, cy + dy, 84, 48, Rect2(), Color(0.45, 0.45, 0.5) if lk else Color.WHITE)
 		else:
-			var th: Dictionary = Data.THEMES.get(lv.get("theme", "hangar"), Data.THEMES.hangar)
 			var n := 0.62 if th.night else 1.0
-			img(Art.mat_tex(th.floor), cx + 3, cy + 3, 78, 19, Rect2(0, 0, 78, 19), Color(th.tint[0] * n, th.tint[1] * n, th.tint[2] * n))
-		ut(lv.name, cx + 4, cy + 24, 8, INK if on else Color.WHITE, "left", 700, on)
-		ut("%d/%d" % [Save.goals_done(lv.id), lv.goals.size()], cx + 4, cy + 36, 7, INK if on else Color("#bdf5d8"), "left", 600, on)
+			img(Art.mat_tex(th.floor), cx, cy + dy, 84, 48, Rect2(0, 0, 84, 48), Color(th.tint[0] * n, th.tint[1] * n, th.tint[2] * n) * (0.5 if lk else 1.0))
+		for k in 6:
+			R(cx, cy + dy + 22 + k * 4, 84, 4, Color(0.04, 0.03, 0.1, 0.12 + k * 0.1))
+		ut(lv.name, cx + 4, cy + dy + 29, 7.5, Color.WHITE, "left", 700)
+		if lk:
+			RR(cx + 22, cy + dy + 8, 40, 14, Color(0.05, 0.04, 0.12, 0.85), 2)
+			ut("%d Ziele" % Data.UNLOCK[i], cx + 42, cy + dy + 10, 7, Color("#ffd166"), "center", 600)
+		else:
+			var gd := Save.goals_done(lv.id)
+			var gn: int = maxi(1, lv.goals.size())
+			R(cx + 4, cy + dy + 42, 76, 3, Color(1, 1, 1, 0.18))
+			R(cx + 4, cy + dy + 42, 76.0 * gd / gn, 3, Color("#3ddc97") if gd == gn else Color("#ffd166"))
+			ut("%d/%d" % [gd, gn], cx + 80, cy + dy + 31, 6.5, Color("#bdf5d8"), "right", 600)
 		rects.append({"id": i, "x": cx, "y": cy, "w": 84, "h": 48})
 	panel(16, 136, 448, 128, 0.92)
 	var lvs: Dictionary = Data.level_info[lsel]
@@ -1458,7 +1672,7 @@ func draw_levels() -> void:
 
 
 func draw_chars() -> void:
-	ut("Skater wählen", 16, 10, 14, Color("#ffd166"))
+	header("Skater wählen")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in Data.CHARS.size():
 		var ch: Dictionary = Data.CHARS[i]
@@ -1488,7 +1702,7 @@ func draw_chars() -> void:
 
 
 func draw_shop() -> void:
-	ut("Shop", 16, 10, 14, Color("#ffd166"))
+	header("Shop")
 	ut(CC.money(Save.d.cash), 80, 12, 13, Color("#ffd166"))
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in SHOPTABS.size():
@@ -1538,7 +1752,7 @@ func draw_shop() -> void:
 
 func draw_tricks() -> void:
 	var ci := int(Save.d.char)
-	ut("Trickset · " + Data.CHARS[ci].name, 16, 10, 14, Color("#ffd166"))
+	header("Trickset · " + Data.CHARS[ci].name)
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in Data.TCATS.size():
 		btn("cat%d" % i, Data.TCATS[i][1], 16 + i * 90, 32, 86, 18, tcat == i)
@@ -1605,7 +1819,7 @@ func draw_tricks() -> void:
 
 
 func draw_music() -> void:
-	ut("Jukebox", 16, 10, 14, Color("#ffd166"))
+	header("Jukebox")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	btn("mus", "Musik: " + ("An" if Save.d.music else "Aus"), 186, 8, 100, 18, false)
 	btn("next", "Nächster ▶", 290, 8, 86, 18, false)

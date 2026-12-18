@@ -210,3 +210,14 @@ func item_icon(kind: String) -> Texture2D:
 	var tex := ImageTexture.create_from_image(img)
 	_icons[kind] = tex
 	return tex
+
+
+## Vorschaubild eines Levels (assets/art/thumbs/<id>.png, erzeugt mit tools/gen_thumbs.py)
+var _thumbs := {}
+
+
+func level_thumb(id: String) -> Texture2D:
+	if not _thumbs.has(id):
+		var p := "res://assets/art/thumbs/%s.png" % id
+		_thumbs[id] = load(p) if ResourceLoader.exists(p) else null
+	return _thumbs[id]
