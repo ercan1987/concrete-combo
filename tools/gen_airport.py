@@ -337,10 +337,12 @@ def build_eg():
         m.spawn("esc_down%d" % (i + 1), ex + 70, TY0 + 1330, 90)
     LAYOUT["LINKS"].setdefault("eg", {})["og"] = (M0 + 670, TY0 + 1160)
     m.box(M1 - 300, TY0 + 2000, 70, 34, 64, "elevator", ledge=False, tag="Aufzug")
-    m.portal(M1 - 300, TY0 + 2036, 70, 46, "elevator", "Aufzug", group="main")
+    m.portal(M1 - 300, TY0 + 2036, 70, 46, "elevator", "Aufzug ▸ Parkdeck", "deck", "lift_deck", group="main")
     m.spawn("lift_eg", M1 - 265, TY0 + 2120, 90)
     # Laufbänder
-    m.zone(M0, TY1 - 420, M1 - M0 + 1600, 60, "convE")
+    # Laufband vor dem Aufzug unterbrochen, damit man davor stehen bleiben kann
+    m.zone(M0, TY1 - 420, M1 - 330 - M0, 60, "convE")
+    m.zone(M1 - 200, TY1 - 420, 1800, 60, "convE")
     m.zone(M0, TY1 - 340, M1 - M0 + 1600, 60, "convW")
     m.rail(M0, TY1 - 440, M1 - M0 + 1600, 0, 14, "rail", "Handlauf")
     m.rail(M0, TY1 - 270, M1 - M0 + 1600, 0, 14, "rail", "Handlauf")
@@ -409,7 +411,7 @@ def build_eg():
     m.portal(PH0 + 700, PY + 1300, 400, 220, "ramp", "Rampe hoch: Parkdeck", "deck", "ramp_top")
     m.spawn("ramp_bottom", PH0 + 900, PY + 1600, 90)
     m.box(PH0 + 1820, PY + 500, 70, 34, 64, "elevator", ledge=False, tag="Aufzug")
-    m.portal(PH0 + 1820, PY + 536, 70, 46, "elevator", "Aufzug", group="main")
+    m.portal(PH0 + 1820, PY + 536, 70, 46, "elevator", "Aufzug ▸ Parkdeck", "deck", "lift_deck", group="main")
     m.spawn("lift_garage", PH0 + 1855, PY + 620, 90)
     LAYOUT["LINKS"]["eg"]["deck"] = (PH0 + 900, PY + 1410)
     # Bahnhof (Gleise quer über das Gelände)
@@ -583,7 +585,7 @@ def build_og():
         m.spawn("esc_up%d" % (i + 1), ex + 70, 3080, -90)
     LAYOUT["LINKS"]["og"] = {"eg": (3470, 3300), "deck": (735, 3210)}
     m.box(700, 3150, 70, 34, 64, "elevator", ledge=False, tag="Aufzug")
-    m.portal(700, 3186, 70, 46, "elevator", "Aufzug", group="main")
+    m.portal(700, 3186, 70, 46, "elevator", "Aufzug ▸ Terminal EG", "eg", "lift_eg", group="main")
     m.spawn("lift_og", 735, 3290, 90)
     m.zone(600, 1250, TX - 1200, 56, "convE")
     m.zone(600, 1320, TX - 1200, 56, "convW")
@@ -634,7 +636,7 @@ def build_deck():
     for x in range(300, W, 500):
         m.decor(x, H - 40, "lamp")
     m.box(W - 300, 160, 70, 34, 64, "elevator", ledge=False, tag="Aufzug")
-    m.portal(W - 300, 196, 70, 46, "elevator", "Aufzug", group="main")
+    m.portal(W - 300, 196, 70, 46, "elevator", "Aufzug ▸ Terminal EG", "eg", "lift_eg", group="main")
     m.spawn("lift_deck", W - 265, 290, 90)
     m.portal(16, H - 300, 240, 284, "ramp", "Rampe runter: Parkhaus (EG)", "eg", "ramp_bottom")
     m.spawn("ramp_top", 420, H - 400, -90)

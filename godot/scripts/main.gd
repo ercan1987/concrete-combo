@@ -65,6 +65,10 @@ func _ready() -> void:
 		var wt := Node.new()
 		wt.set_script(load("res://scripts/dev/walltest.gd"))
 		add_child(wt)
+	if "--hptest" in OS.get_cmdline_user_args():
+		var ht := Node.new()
+		ht.set_script(load("res://scripts/dev/hptest.gd"))
+		add_child(ht)
 	if "--gaptest" in OS.get_cmdline_user_args():
 		var gt := Node.new()
 		gt.set_script(load("res://scripts/dev/gaptest.gd"))
@@ -310,6 +314,8 @@ func _process(d: float) -> void:
 		if state == "editor":
 			editor.event(e, ui.tap_hit(e) if e.a == "tap" else null)
 			continue
+		if state == "play" and game.mode == "adv" and not Adv.ko.is_empty():
+			continue
 		if state == "play" and not game.paused:
 			if e.a == "pause" and e.d:
 				pause_game()
@@ -412,6 +418,10 @@ func _dbg(cmd: String) -> void:
 		dbg_ov_pos = Vector2(float(a[1]), float(a[2])) if a.size() > 2 else Vector2(0, -CC.TOP)
 	elif cmd == "bail":
 		game.bail()
+	elif cmd.begins_with("hp:"):
+		Adv.set_hp(float(cmd.substr(3)))
+	elif cmd == "adv":
+		Adv.start()
 	elif cmd.begins_with("hud:"):
 		ui.visible = cmd.ends_with("1")
 	elif cmd.begins_with("tp:"):

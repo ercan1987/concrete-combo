@@ -2,7 +2,7 @@ extends Node
 ## Musik (Jukebox mit 16 Tracks, 3 s Pause zwischen den Songs) und Soundeffekte.
 
 const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5", "chime", "jet", "cheer",
-	"whoosh", "wallhit", "land_wood", "land_metal", "bail2", "bail3"]
+	"whoosh", "wallhit", "land_wood", "land_metal", "bail2", "bail3", "siren"]
 ## Untergrund → Roll-Geräusch
 const SURF := {"concrete": "smooth", "smooth": "smooth", "tiles": "smooth", "court": "smooth", "carpet": "smooth", "carpetb": "smooth", "ice": "smooth",
 	"asphalt": "rough", "pavers": "rough", "gravel": "rough", "planks": "wood", "wood": "wood", "metal": "metal", "steel": "metal",

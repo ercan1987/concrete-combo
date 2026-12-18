@@ -1713,9 +1713,9 @@ script = ExtResource("portal")
 position = Vector2(3300, 196)
 size = Vector2i(70, 46)
 kind = "elevator"
-label = "Aufzug"
-target_area = ""
-target_spawn = ""
+label = "Aufzug ▸ Terminal EG"
+target_area = "eg"
+target_spawn = "lift_eg"
 group = "main"
 enter_dir = "any"
 

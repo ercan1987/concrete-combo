@@ -4405,9 +4405,9 @@ script = ExtResource("portal")
 position = Vector2(7500, 4836)
 size = Vector2i(70, 46)
 kind = "elevator"
-label = "Aufzug"
-target_area = ""
-target_spawn = ""
+label = "Aufzug ▸ Parkdeck"
+target_area = "deck"
+target_spawn = "lift_deck"
 group = "main"
 enter_dir = "any"
 
@@ -4418,7 +4418,14 @@ rotation = 1.5708
 [node name="Zone_convE1" type="Node2D" parent="Ground"]
 script = ExtResource("zone")
 position = Vector2(4000, 4880)
-size = Vector2i(5400, 60)
+size = Vector2i(3470, 60)
+surface = "convE"
+
+
+[node name="Zone_convE1_b" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(7600, 4880)
+size = Vector2i(1800, 60)
 surface = "convE"
 
 [node name="Zone_convW1" type="Node2D" parent="Ground"]
@@ -12879,9 +12886,9 @@ script = ExtResource("portal")
 position = Vector2(6220, 7136)
 size = Vector2i(70, 46)
 kind = "elevator"
-label = "Aufzug"
-target_area = ""
-target_spawn = ""
+label = "Aufzug ▸ Parkdeck"
+target_area = "deck"
+target_spawn = "lift_deck"
 group = "main"
 enter_dir = "any"
 

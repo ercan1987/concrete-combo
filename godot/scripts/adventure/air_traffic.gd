@@ -190,4 +190,5 @@ func _collide(pl: Dictionary) -> void:
 			Prog.add("hurdles")
 	elif game.p.z < 40:
 		game.popup("AUTSCH!", Color("#ff6b81"), 12.0)
+		Adv.pending_hit = 28.0
 		game.bail()

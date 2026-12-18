@@ -130,6 +130,7 @@ func hud() -> void:
 	if big_map:
 		draw_big_map()
 		return
+	_health(VW)
 	minimap(VW - right - mw, 6, mw, 74)
 	ui.ut(AirportData.AREAS[Adv.area].name.split(" · ")[1] if " · " in AirportData.AREAS[Adv.area].name else "", VW - right - mw / 2, 82, 6.5, Color(1, 1, 1, 0.7), "center", 600)
 	ui.ut("Bordkarten %d/%d" % [Adv.S().found.size(), AirportData.COLLECTIBLES.size()], VW - right - mw / 2, 91, 6.5, Color("#ffd166"), "center", 600)
@@ -168,6 +169,60 @@ func hud() -> void:
 		ui.ut(txt, VW / 2, 199, 8, Color("#7cf3ff"), "center")
 		if ui.is_touch:
 			ui.btn("talk", "Reden", VW / 2 - 30, 214, 60, 18, true)
+
+
+## Lebensleiste, Warnhinweis, Bildschirm-Tönung, Aufzug-Anzeige, Rettungsdienst
+func _health(VW: float) -> void:
+	var VH: float = ui.VH
+	var hp: float = Adv.hp()
+	var f := hp / Adv.HP_MAX
+	var t: float = ui.t
+	var low := f < 0.3
+	var x := 8.0
+	var y := 46.0
+	var w := 98.0
+	ui.RR(x - 2, y - 2, w + 20, 12, Color(0.04, 0.03, 0.1, 0.62), 2)
+	var beat := 1.0 + (0.25 * maxf(0, sin(t * 9)) if low else 0.0)
+	ui.ut("❤", x + 1, y - 1.5 - (beat - 1) * 2, 8 * beat, Color("#ff6b81"))
+	ui.R(x + 13, y + 1, w, 6, Color(0.1, 0.06, 0.16, 1))
+	var c1 := Color("#3ddc97").lerp(Color("#ffd166"), clampf((0.6 - f) / 0.3, 0, 1)).lerp(Color("#ff4d6d"), clampf((0.32 - f) / 0.2, 0, 1))
+	if low and int(t * 6) % 2 == 0:
+		c1 = c1.lightened(0.3)
+	ui.R(x + 13, y + 1, w * f, 6, c1)
+	ui.R(x + 13, y + 1, w * f, 2, c1.lightened(0.35))
+	for i in range(1, 4):
+		ui.R(x + 13 + w * i / 4.0, y + 1, 1, 6, Color(0, 0, 0, 0.35))
+	if low and Adv.ko.is_empty():
+		ui.ut("Schwer verletzt – such Essen, Getränke oder Verbandszeug!", VW / 2, 160, 8, Color(1, 0.45, 0.5, 0.6 + 0.4 * sin(t * 6)), "center", 600)
+	# Tönung: rot bei Treffer / niedriger Gesundheit, grün beim Heilen
+	var red := maxf(Adv.hurt_flash * 0.5, (0.18 + 0.1 * sin(t * 5)) if low else 0.0)
+	if red > 0.01:
+		for i in 6:
+			var k := (6 - i) / 6.0
+			var bw := 6.0 + i * 7.0
+			var col := Color(0.9, 0.05, 0.15, red * k * 0.35)
+			ui.R(0, 0, bw, VH, col); ui.R(VW - bw, 0, bw, VH, col)
+			ui.R(0, 0, VW, bw * 0.6, col); ui.R(0, VH - bw * 0.6, VW, bw * 0.6, col)
+	if Adv.heal_flash > 0:
+		ui.R(0, 0, VW, VH, Color(0.2, 0.9, 0.5, Adv.heal_flash * 0.12))
+	# Aufzug: Türen öffnen sich
+	if Adv.elev_portal != null:
+		var pr := clampf(Adv.elev_t / 0.75, 0, 1)
+		var lbl: String = Adv.elev_portal.label
+		var tw: float = ui.tw(lbl, 8) + 20
+		ui.R(VW / 2 - tw / 2, 176, tw, 18, Color(0.04, 0.03, 0.1, 0.8))
+		ui.ut(lbl, VW / 2, 178, 8, Color("#ffd166"), "center")
+		ui.R(VW / 2 - tw / 2 + 4, 190, (tw - 8) * pr, 2, Color("#ffd166"))
+	# Rettungsdienst
+	if not Adv.ko.is_empty():
+		var kt: float = Adv.ko.t
+		ui.R(0, 0, VW, 22, Color(0, 0, 0, 0.55))
+		ui.R(0, VH - 22, VW, 22, Color(0, 0, 0, 0.55))
+		var on := int(kt * 4) % 2 == 0
+		ui.ut("RETTUNGSDIENST", VW / 2, 5, 11, Color("#ff6b81") if on else Color("#7cc4ff"), "center")
+		ui.ut("Behandlung: -1.000 $", VW / 2, VH - 17, 8, Color.WHITE, "center", 600)
+		if kt > Adv.KO_LEN - 1.4:
+			ui.R(0, 0, VW, VH, Color(0, 0, 0, clampf((kt - (Adv.KO_LEN - 1.4)) / 1.2, 0, 1)))
 
 
 func _waypoint() -> void:

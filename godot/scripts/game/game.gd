@@ -948,6 +948,10 @@ func _wall_off(jump: bool) -> void:
 
 
 ## Material unter dem Skater (Rampe, Kiste oder Bodenzone) – für Geräusche
+func v_len() -> float:
+	return Vector2(p.vx, p.vy).length() if p.st == "air" else p.s
+
+
 func surface_mat() -> String:
 	var gq := geo.ground_at(p.x, p.y)
 	if gq.ramp != null:
@@ -1294,6 +1298,8 @@ func award_air() -> void:
 
 
 func bail() -> void:
+	if mode == "adv" and p.st != "bail":
+		Adv.on_bail(v_len() > 170)
 	p.wr = null
 	Audio.set_grind(false)
 	Audio.play(["bail", "bail2", "bail3"][randi() % 3])
@@ -1803,6 +1809,8 @@ func collect_items() -> void:
 
 func game_event(e: Dictionary) -> void:
 	var a: String = e.a
+	if mode == "adv" and not Adv.ko.is_empty():
+		return
 	if e.d:
 		prev_press[a] = last_press.get(a, -9.0)
 		last_press[a] = now

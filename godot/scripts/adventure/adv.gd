@@ -21,6 +21,25 @@ var announce := ""
 var announce_t := 0.0
 var _ann_next := 12.0
 var flyover := {}            ## {"x","y","vx","t"} Schatten eines landenden Flugzeugs
+# Gesundheit
+const HP_MAX := 100.0
+const ITEMS := {
+	"food": {"heal": 30, "label": "Snack"},
+	"drink": {"heal": 15, "label": "Getränk"},
+	"bandage": {"heal": 45, "label": "Verband"},
+}
+const ITEM_RESPAWN_MS := 150000
+var items: Array = []         ## Heil-Gegenstände im Bereich {"x","y","kind","id","v"}
+var _item_gone := {}          ## id → Zeitpunkt (ms), ab dem es wieder da ist
+var hurt_flash := 0.0
+var heal_flash := 0.0
+var pending_hit := 0.0        ## Zusatzschaden für den nächsten Sturz (z. B. Flugzeug)
+var ko := {}                  ## Bewusstlos: {"t","x","y","side"} – Rettungsdienst holt einen ab
+const KO_LEN := 8.2
+# Aufzug
+var elev_portal = null        ## Aufzug, vor dem man gerade steht
+var elev_t := 0.0
+var _lift_block := true       ## nach dem Ankommen erst einmal aus dem Aufzug herausfahren
 var _fly_next := 20.0
 
 
@@ -136,6 +155,13 @@ func enter(g, lv: SkateLevel, a: String) -> void:
 	_portal_cool = 1.2
 	banner = AirportData.AREAS[a].name
 	banner_t = 3.5
+	ko = {}
+	elev_portal = null
+	elev_t = 0.0
+	_lift_block = true
+	if hp() <= 0:
+		set_hp(HP_MAX)
+	_spawn_items(g, a)
 	# schon gefundene Bordkarten ausblenden
 	for it in g.pickups:
 		if S().found.has(str(it.name)):
@@ -169,6 +195,10 @@ func _process(_d: float) -> void:
 
 
 func leave() -> void:
+	if game and is_instance_valid(game.view):
+		game.view.visible = true
+	ko = {}
+	elev_portal = null
 	game = null
 	npcs = []
 	portals = []
@@ -201,20 +231,49 @@ func tick(dt: float) -> void:
 				best = d
 				near_npc = n
 	# Bereichsübergänge
-	if _portal_cool <= 0 and p.st in ["ground", "manual"] and p.z < 8:
+	var at_lift = null
+	if _portal_cool <= 0 and ko.is_empty() and p.st in ["ground", "manual"] and p.z < 8:
 		var lp2: Vector2 = game.level.global_position
 		for po in portals:
 			var r := Rect2(po.global_position - lp2, Vector2(po.size))
+			if po.kind == "elevator":
+				# Aufzug: einfach davor stehen bleiben – die Türen öffnen sich und er fährt los
+				if r.grow_individual(18, 18, 18, 44).has_point(Vector2(p.x, p.y)) and p.s < 75:
+					at_lift = po
+				continue
 			if r.has_point(Vector2(p.x, p.y)):
 				_portal_cool = 1.5
-				if po.kind == "elevator":
-					if p.s < 90:
-						elevator(str(po.group))
-					else:
-						_portal_cool = 0.3
-				else:
-					go_area(str(po.target_area), str(po.target_spawn))
+				go_area(str(po.target_area), str(po.target_spawn))
 				break
+	if at_lift == null and _portal_cool <= 0 and p.st in ["ground", "manual", "air"]:
+		_lift_block = false
+	elif _lift_block:
+		at_lift = null
+	if at_lift != elev_portal:
+		elev_portal = at_lift
+		elev_t = 0.0
+		if at_lift != null:
+			Audio.play("chime", 0.6, 1.2)
+	if elev_portal != null:
+		elev_t += dt
+		if elev_t >= 0.75:
+			_portal_cool = 1.5
+			var po2 = elev_portal
+			elev_portal = null
+			Audio.play("chime", 0.9)
+			var dst := lift_target(po2)
+			if dst.is_empty():
+				elevator(str(po2.group))
+			else:
+				go_area(dst[0], dst[1])
+			return
+	# Gesundheit: Gegenstände einsammeln, Bewusstlosigkeit
+	hurt_flash = maxf(0, hurt_flash - dt)
+	heal_flash = maxf(0, heal_flash - dt)
+	if not ko.is_empty():
+		_ko_tick(dt)
+		return
+	_item_tick()
 	# Luft-Höhe messen
 	if p.st == "air":
 		var gq = game.geo.ground_at(p.x, p.y)
@@ -479,6 +538,149 @@ func talk() -> void:
 	# 4) Smalltalk
 	var chat: Array = info.get("chat", ["Hallo!"])
 	_open(info, [chat[randi() % chat.size()]], [], Callable())
+
+
+## Ziel eines Aufzugs: [Bereich, Spawn] aus dem Portal (leer = Menü mit Stockwerken)
+func lift_target(po) -> Array:
+	if str(po.target_area) != "" and str(po.target_spawn) != "":
+		return [str(po.target_area), str(po.target_spawn)]
+	return []
+
+
+# ---------- Gesundheit ----------
+
+func hp() -> float:
+	return float(S().get("hp", HP_MAX))
+
+
+func set_hp(v: float) -> void:
+	S().hp = clampf(v, 0.0, HP_MAX)
+
+
+func hurt(n: float, why := "") -> void:
+	if game == null or not ko.is_empty() or n <= 0:
+		return
+	set_hp(hp() - n)
+	hurt_flash = 0.7
+	game.popup("-%d ❤" % int(n) + ("  " + why if why != "" else ""), Color("#ff6b81"), 10.0)
+	Ctl.rumble(0.5, 0.5, 0.2)
+	if hp() <= 0:
+		_knockout()
+	else:
+		Save.persist()
+
+
+## Sturz im Adventure: Grundschaden, mehr bei hohem Tempo und tiefem Fall
+func on_bail(hard: bool) -> void:
+	var dmg := 9.0 + (7.0 if hard else 0.0) + clampf((_air_max - 60.0) * 0.18, 0.0, 22.0) + pending_hit
+	pending_hit = 0.0
+	hurt(round(dmg))
+
+
+func _spawn_items(g, a: String) -> void:
+	items = []
+	var i := 0
+	var nv := 0
+	for b in g.geo.boxes:
+		var kind := ""
+		match str(b.kind):
+			"kiosk", "stall": kind = "food"
+			"vending":
+				nv += 1
+				kind = "drink" if nv % 2 == 1 else ""
+			"wc", "gatedesk": kind = "bandage"
+		i += 1
+		if kind == "":
+			continue
+		for pos in [Vector2(b.x + b.w / 2.0, b.y + b.h + 16), Vector2(b.x + b.w / 2.0, b.y - 14), Vector2(b.x - 16, b.y + b.h / 2.0), Vector2(b.x + b.w + 16, b.y + b.h / 2.0)]:
+			if _free_spot(g, pos):
+				items.append({"x": pos.x, "y": pos.y, "kind": kind, "id": "%s:%d" % [a, i], "v": i % 3})
+				break
+	# ein paar Verbandskästen verteilt (fester Zufall je Bereich)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(a + "erste-hilfe")
+	var n := 0
+	var tries := 0
+	while n < 5 and tries < 400:
+		tries += 1
+		var pos := Vector2(rng.randf_range(80, g.level.size.x - 80), rng.randf_range(80, g.level.size.y - 80))
+		if _free_spot(g, pos):
+			items.append({"x": pos.x, "y": pos.y, "kind": "bandage", "id": "%s:kit%d" % [a, n], "v": 0})
+			n += 1
+
+
+func _free_spot(g, pos: Vector2) -> bool:
+	for d in [Vector2.ZERO, Vector2(10, 0), Vector2(-10, 0), Vector2(0, 8), Vector2(0, -8)]:
+		var q = g.geo.ground_at(pos.x + d.x, pos.y + d.y)
+		if q.h != 0 or q.box != null or q.ramp != null:
+			return false
+	return g.geo.mat_at(pos.x, pos.y) not in ["water", "lava", "void"]
+
+
+func item_here(it: Dictionary) -> bool:
+	return Time.get_ticks_msec() >= int(_item_gone.get(it.id, 0))
+
+
+func _item_tick() -> void:
+	var p = game.p
+	if p.z > 26 or hp() >= HP_MAX:
+		return
+	for it in items:
+		if not item_here(it):
+			continue
+		if absf(p.x - it.x) < 16 and absf(p.y - it.y) < 12:
+			var inf: Dictionary = ITEMS[it.kind]
+			var before := hp()
+			set_hp(before + float(inf.heal))
+			_item_gone[it.id] = Time.get_ticks_msec() + ITEM_RESPAWN_MS
+			heal_flash = 0.6
+			game.popup("+%d ❤ %s" % [int(hp() - before), Loc.T(inf.label)], Color("#3ddc97"), 10.0)
+			Audio.play("collect", 0.9, 1.15)
+			Save.persist()
+			return
+
+
+# ---------- Bewusstlos: Rettungsdienst ----------
+
+func _knockout() -> void:
+	var p = game.p
+	var lw: float = game.level.size.x
+	ko = {"t": 0.0, "x": p.x, "y": p.y, "side": -1.0 if p.x > 420 or p.x > lw - 420 else 1.0}
+	Ctl.release_all()
+	Audio.set_grind(false)
+	Audio.play("siren", 0.9)
+	game.toast("Schwer verletzt! Der Rettungsdienst ist unterwegs …", Color("#ff6b81"))
+
+
+func _ko_tick(dt: float) -> void:
+	var p = game.p
+	ko.t += dt
+	p.st = "bail"
+	p.bail_t = 0.7
+	p.vx = 0.0; p.vy = 0.0
+	p.x = ko.x; p.y = ko.y
+	# ab dem Hochheben liegt die Figur auf der Trage (Zeichnung in adv_layer)
+	game.view.visible = ko.t < 3.6
+	if ko.t >= KO_LEN:
+		_ko_end()
+
+
+func _ko_end() -> void:
+	var main = get_tree().get_first_node_in_group("main")
+	Save.d.cash = maxi(0, int(Save.d.cash) - 1000)
+	set_hp(HP_MAX)
+	S().area = "eg"
+	S().spawn = "start"
+	S().erase("pos")
+	Save.persist()
+	ko = {}
+	if game:
+		game.view.visible = true
+		game.stop()
+	leave()
+	main.go("menu")
+	main.ui.msg = "Vom Rettungsdienst versorgt – Behandlung: -1.000 $"
+	main.ui.msg_t = 6.0
 
 
 func elevator(group: String) -> void:
