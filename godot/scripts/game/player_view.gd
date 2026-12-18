@@ -188,6 +188,7 @@ func _landing_marker(p, geo: LevelGeo, ox: float, oy: float) -> void:
 
 ## Rail aufleuchten lassen, auf der man gleich landen würde (Grind-Taste drücken!)
 func _rail_glow(gr, ox: float, oy: float) -> void:
+	game.rail_hint_ms = Time.get_ticks_msec()
 	var pulse := 0.55 + 0.35 * sin(Time.get_ticks_msec() / 80.0)
 	var a := Vector2(round(gr.x1 - ox), round(gr.y1 - gr.h - oy))
 	var b := Vector2(round(gr.x2 - ox), round(gr.y2 - gr.h - oy))

@@ -60,6 +60,8 @@ var run := {}
 var p := P.new()
 var combo := {"tricks": [], "base": 0.0}
 var special_on := false
+var trick_log: Array = []     ## letzte Tricknamen (Test-Hilfe)
+var rail_hint_ms := -100000   ## Zeitpunkt, zu dem zuletzt eine Rail in Reichweite leuchtete (für Touch-Knopf)
 var spec := 0.0
 var pickups: Array = []
 var parts: Array = []
@@ -626,6 +628,9 @@ func add_trick(nm: String, pts: float, cat := "") -> Dictionary:
 	var f := maxf(0.25, 1.0 - 0.25 * reps)
 	var e := {"name": nm, "pts": pts * f, "f": f}
 	combo.tricks.append(e)
+	trick_log.append(nm)
+	if trick_log.size() > 24:
+		trick_log.pop_front()
 	if mode == "adv":
 		Adv.on_trick(nm)
 	if cat in ["flip", "grab", "grind", "lip", "manual"]:
@@ -845,14 +850,19 @@ func _late_dir() -> void:
 	var dk := Ctl.dir_key()
 	if dk == "":
 		return
-	if p.flip != null and not p.flip.get("special", false) and p.flip.get("dk", "x") == "" and p.flip.t < 0.09:
+	var sw := Ctl.swipe_fresh()
+	var win := 0.26 if sw else 0.09
+	# Wisch-Geste (Touch) überschreibt auch eine schon gehaltene Joystick-Richtung
+	var fdk: String = p.flip.get("dk", "x") if p.flip != null else "x"
+	var gdk: String = p.grab.get("dk", "x") if p.grab != null else "x"
+	if p.flip != null and not p.flip.get("special", false) and (fdk == "" or (sw and fdk != dk)) and p.flip.t < win:
 		var tr = Data.slot_trick("flip", dk)
 		if tr and tr.id != p.flip.id:
 			combo.tricks.erase(p.flip.e)
 			var kind: String = tr.a if tr.a != "" else "flip"
 			p.flip = {"id": tr.id, "kind": kind, "t": p.flip.t, "dur": FLIP_DUR.get(kind, 0.4), "dk": dk, "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
 			recalc()
-	elif p.grab != null and not p.grab.get("special", false) and p.grab.get("dk", "x") == "" and p.grab.t < 0.09:
+	elif p.grab != null and not p.grab.get("special", false) and (gdk == "" or (sw and gdk != dk)) and p.grab.t < win:
 		var tg = Data.slot_trick("grab", dk)
 		if tg and tg.id != p.grab.id:
 			combo.tricks.erase(p.grab.e)
@@ -1795,6 +1805,10 @@ const TUT := [
 ]
 
 
+func _touch_swipe() -> bool:
+	return bool(Save.d.get("touch", {}).get("swipe", true))
+
+
 func tut_text() -> String:
 	if tut.is_empty():
 		return ""
@@ -1803,12 +1817,21 @@ func tut_text() -> String:
 		return Loc.T("Geschafft! Du kennst jetzt die Grundlagen. Ab in die Karriere!")
 	var tpl: String = Loc.T(TUT[i][0])
 	match TUT[i][1]:
-		"dist": return tpl % (Ctl.hint("left") + "/" + Ctl.hint("right") + "/" + Ctl.hint("up") + "/" + Ctl.hint("down"))
+		"dist":
+			if Ctl.last_dev == "touch":
+				return Loc.T("Fahren: Zieh den Joystick links in eine Richtung – dein Skater rollt los.")
+			return tpl % (Ctl.hint("left") + "/" + Ctl.hint("right") + "/" + Ctl.hint("up") + "/" + Ctl.hint("down"))
 		"air": return tpl % Ctl.hint("ollie")
-		"flip": return tpl % Ctl.hint("flip")
+		"flip":
+			if Ctl.last_dev == "touch" and _touch_swipe():
+				return Loc.T("Flip: Spring und tipp in der Luft auf FLIP. Wisch auf dem Knopf in eine Richtung für andere Flips.")
+			return tpl % Ctl.hint("flip")
 		"grab": return tpl % Ctl.hint("grab")
 		"grind": return tpl % Ctl.hint("grind")
-		"manual": return tpl % [Ctl.hint("up"), Ctl.hint("down")]
+		"manual":
+			if Ctl.last_dev == "touch":
+				return Loc.T("Manual: Tipp auf MANUAL – so verbindest du Tricks.")
+			return tpl % [Ctl.hint("up"), Ctl.hint("down")]
 	return tpl
 
 

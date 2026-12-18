@@ -34,15 +34,16 @@ const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmod
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "vib", "name", "keys", "cloud", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "vib", "touch", "name", "keys", "cloud", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
 	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
-	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte"}
+	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
 	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
-	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen"}
+	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen",
+	"touch": "Größe, Deckkraft und Seite der Knöpfe, Joystick-Art, Wisch-Tricks und Vibration beim Tippen"}
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
 var ksel := 0
@@ -139,6 +140,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _process(d: float) -> void:
 	t += d
+	if main and main.touch:
+		main.touch.preview = main.state == "touchopts"
 	if msg_t > 0:
 		msg_t -= d
 	if s > 0:
@@ -566,6 +569,8 @@ func opt_list() -> Array:
 	var o: Array = OPTS.duplicate()
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		o.erase("window")
+	if not (is_touch or OS.has_feature("mobile")):
+		o.erase("touch")
 	return o
 
 
@@ -585,6 +590,10 @@ func opt_act(id: String) -> void:
 		"keys":
 			ksel = 0; kcap = ""
 			main.go("keys")
+			return
+		"touch":
+			tsel = 0
+			main.go("touchopts")
 			return
 		"cloud":
 			csel2 = 0
@@ -719,6 +728,16 @@ func ui_event(e: Dictionary) -> void:
 		return
 	if st == "keys":
 		keys_event(nav, ok, back, tap)
+		return
+	if st == "touchopts":
+		if nav == "up": tsel = posmod(tsel - 1, TOPTS.size()); Audio.play("ui")
+		elif nav == "down": tsel = (tsel + 1) % TOPTS.size(); Audio.play("ui")
+		elif nav == "left": touch_adj(TOPTS[tsel], -1)
+		elif nav == "right": touch_adj(TOPTS[tsel], 1)
+		elif back or (tap is String and tap == "back"): main.go("options")
+		elif ok: touch_adj(TOPTS[tsel], 1)
+		elif tap is int:
+			tsel = tap; touch_adj(TOPTS[tap], 1)
 		return
 	if st == "cloud":
 		if nav == "up": csel2 = posmod(csel2 - 1, 4); Audio.play("ui")
@@ -923,7 +942,7 @@ func _draw() -> void:
 		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		bg_dim(dim.get(st, 0.6))
 		ox = (VW - 480) / 2
 		match st:
@@ -939,6 +958,7 @@ func _draw() -> void:
 			"credits": draw_credits()
 			"keys": draw_keys()
 			"cloud": draw_cloud()
+			"touchopts": draw_touchopts()
 			"profile": draw_profile()
 			"online": onl.draw_browser()
 			"room": onl.draw_room()
@@ -1400,6 +1420,43 @@ func cloud_act(i: int) -> void:
 			if code.strip_edges() != "":
 				Net.cloud_load(code)
 	Audio.play("ui")
+
+
+## Touch-Steuerung einstellen (mit Live-Vorschau der Knöpfe)
+const TOPTS := ["size", "alpha", "lh", "joy", "swipe", "haptic"]
+const TOPT_LABEL := {"size": "Knopf-Größe", "alpha": "Deckkraft", "lh": "Seite der Knöpfe", "joy": "Joystick", "swipe": "Wisch-Tricks", "haptic": "Vibration beim Tippen"}
+var tsel := 0
+
+
+func touch_adj(id: String, dirv: int) -> void:
+	var c: Dictionary = Save.d.get("touch", {})
+	var d: Dictionary = main.touch.cfg()
+	match id:
+		"size", "alpha": c[id] = posmod(int(d[id]) + dirv, 3)
+		"joy": c[id] = 1 - int(d[id])
+		_: c[id] = not bool(d[id])
+	Save.d.touch = c
+	Save.persist()
+	Audio.play("ui")
+	if id == "haptic" and c[id]:
+		Input.vibrate_handheld(30)
+
+
+func draw_touchopts() -> void:
+	header("Touch-Steuerung")
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	var d: Dictionary = main.touch.cfg()
+	for i in TOPTS.size():
+		var id: String = TOPTS[i]
+		var sub := ""
+		match id:
+			"size": sub = ["Klein", "Mittel", "Groß"][int(d.size)]
+			"alpha": sub = ["Niedrig", "Mittel", "Hoch"][int(d.alpha)]
+			"lh": sub = "Links" if d.lh else "Rechts"
+			"joy": sub = "Fest" if int(d.joy) == 1 else "Schwebend"
+			"swipe": sub = "An" if d.swipe else "Aus"
+			"haptic": sub = "An" if d.haptic else "Aus"
+		btn(i, TOPT_LABEL[id], 120, 34 + i * 18, 240, 16, tsel == i, sub)
 
 
 func draw_cloud() -> void:

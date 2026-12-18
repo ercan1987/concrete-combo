@@ -429,7 +429,7 @@ func _dbg(cmd: String) -> void:
 func _info() -> Dictionary:
 	var d := {"state": state, "level": level.level_id if level else "", "fps": Engine.get_frames_per_second()}
 	if game.active:
-		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused})
+		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused, "tricks": game.trick_log})
 	if game.online and game.remotes:
 		var rv := []
 		for k in game.remotes.views:

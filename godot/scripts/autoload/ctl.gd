@@ -186,7 +186,23 @@ func dir_vec() -> Vector2:
 	return vv.normalized() if vv.length() > 0 else Vector2.ZERO
 
 
+## Wisch-Geste auf einem Trick-Knopf (Touch): gilt kurz als Trick-Richtung
+var swipe_dk := ""
+var swipe_ms := -100000
+
+
+func swipe(dk: String) -> void:
+	swipe_dk = dk
+	swipe_ms = Time.get_ticks_msec()
+
+
+func swipe_fresh() -> bool:
+	return swipe_dk != "" and Time.get_ticks_msec() - swipe_ms < 300
+
+
 func dir_key() -> String:
+	if swipe_fresh():
+		return swipe_dk
 	var h := (1 if held.right else 0) - (1 if held.left else 0)
 	var v := (1 if held.down else 0) - (1 if held.up else 0)
 	return ("u" if v < 0 else ("d" if v > 0 else "")) + ("l" if h < 0 else ("r" if h > 0 else ""))
