@@ -93,5 +93,26 @@ func _run() -> void:
 		await _f(1); tt += 1
 	Ctl.release("left")
 	print("CT u-turn frames=%d speed_after=%.0f fakie=%s" % [tt, g.p.s, g.is_fakie()])
+	# 6) Flip beim Hochfahren der Quarterpipe drücken → beim Absprung ausgeführt
+	var qp: LevelGeo.Ramp = null
+	for r in g.geo.ramps:
+		if r.vert and r.dir == "W" and r.h > 120:
+			qp = r
+			break
+	if qp:
+		Ctl.release_all()
+		g.p.st = "ground"; g.p.z = 0; g.p.flip = null; g.p.grab = null; g.p.queued = null
+		g.p.x = qp.x + qp.w + 90; g.p.y = qp.y + qp.h / 2.0; g.p.m = PI; g.p.hd = PI; g.p.s = 300
+		var pressed := false
+		var got := "none"
+		for i in 120:
+			await _f(1)
+			var gq: LevelGeo.Ground = g.geo.ground_at(g.p.x, g.p.y)
+			if not pressed and gq.ramp == qp:
+				Ctl.press("flip"); await _f(1); Ctl.release("flip"); pressed = true
+			if g.p.st == "air" and g.p.flip != null:
+				got = g.p.flip.id
+				break
+		print("CT ramp-flip pressed=%s flip=%s st=%s" % [pressed, got, g.p.st])
 	print("CT DONE")
 	get_tree().quit()

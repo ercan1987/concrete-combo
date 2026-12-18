@@ -232,6 +232,29 @@ func _flat(x: float, y: float) -> bool:
 	return g.h < 1 and g.h < CC.WALL and g.box == null and g.ramp == null and not CC.HAZ.has(geo.mat_at(x, y))
 
 
+## Weg für Passanten frei? (dicht abgetastet, mit Abstand zu Wänden, Kisten, Rampen, Wasser und Geländern)
+func _path_ok(a: Vector2, b: Vector2) -> bool:
+	var ln := a.distance_to(b)
+	if ln < 1:
+		return false
+	var dv := (b - a) / ln
+	var st := 0.0
+	while st <= ln:
+		var q := a + dv * st
+		if not (_flat(q.x, q.y) and _flat(q.x + 8, q.y) and _flat(q.x - 8, q.y) and _flat(q.x, q.y + 8) and _flat(q.x, q.y - 8)):
+			return false
+		st += 8
+	for g in geo.grinds_in(minf(a.x, b.x) - 10, minf(a.y, b.y) - 10, maxf(a.x, b.x) + 10, maxf(a.y, b.y) + 10):
+		if g.kind != "rail":
+			continue
+		if Geometry2D.segment_intersects_segment(a, b, Vector2(g.x1, g.y1), Vector2(g.x2, g.y2)) != null:
+			return false
+		if Geometry2D.get_closest_point_to_segment(Vector2(g.x1, g.y1), a, b).distance_to(Vector2(g.x1, g.y1)) < 8 \
+				or Geometry2D.get_closest_point_to_segment(Vector2(g.x2, g.y2), a, b).distance_to(Vector2(g.x2, g.y2)) < 8:
+			return false
+	return true
+
+
 func _spawn_walkers() -> void:
 	for w in walkers:
 		if is_instance_valid(w.view):
@@ -269,15 +292,7 @@ func _spawn_walkers() -> void:
 		var dirs := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1).normalized(), Vector2(1, -1).normalized()]
 		var dv: Vector2 = dirs[rng.randi() % 4]
 		var ln := rng.randf_range(110, 260)
-		var ok := true
-		var st := 0.0
-		while st <= ln:
-			var q := Vector2(ax, ay) + dv * st
-			if not (_flat(q.x, q.y) and _flat(q.x + 8, q.y) and _flat(q.x - 8, q.y) and _flat(q.x, q.y + 8) and _flat(q.x, q.y - 8)):
-				ok = false
-				break
-			st += 8
-		if not ok:
+		if not _path_ok(Vector2(ax, ay), Vector2(ax, ay) + dv * ln):
 			continue
 		var far := true
 		for o in walkers:
@@ -337,7 +352,7 @@ func _recycle_walkers(dt: float, burst := 3) -> void:
 			var dv: Vector2 = dirs[randi() % dirs.size()]
 			var ln := randf_range(100, 260)
 			var b := q + dv * ln
-			if not (_flat(b.x, b.y) and _flat((q.x + b.x) / 2, (q.y + b.y) / 2)):
+			if not _path_ok(q, b):
 				continue
 			w.ax = q.x; w.ay = q.y; w.bx = b.x; w.by = b.y; w.len = ln; w.t = 0.0; w.dir = 1.0; w.wait = 0.0
 			w.x = q.x; w.y = q.y
@@ -850,6 +865,19 @@ func _start_grab(dk: String) -> void:
 	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "dk": dk, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p, "grab")}
 
 
+## Beim Absprung (Ollie, Rampe, Kante): auf dem Boden vorgemerkten Trick ausführen, gehaltenen Grab starten
+func _launch_tricks(win: float) -> void:
+	var qd = p.queued
+	p.queued = null
+	if p.st != "air":
+		return
+	if qd != null and qd.get("ground", false) and (now - qd.t < win or (Ctl.held.ollie and now - qd.t < 1.0)):
+		if qd.k == "flip": _start_flip(qd.dir if qd.dir != "" else Ctl.dir_key())
+		else: _start_grab(qd.dir if qd.dir != "" else Ctl.dir_key())
+	elif Ctl.held.grab:
+		try_grab()
+
+
 ## Vorgemerkten Trick direkt anhängen (Kickflip → Heelflip in einem Sprung), wenn noch Zeit in der Luft ist
 func _chain() -> void:
 	var qd = p.queued
@@ -910,6 +938,7 @@ func vert_launch(r: LevelGeo.Ramp, bonus: float) -> void:
 	p.vert_ramp = r
 	p.z0 = r.H
 	p.z = z
+	_launch_tricks(0.9)
 
 
 func ollie() -> void:
@@ -938,13 +967,7 @@ func ollie() -> void:
 	takeoff(PS.ollie + PS.ollieC * p.charge + extra, vx, vy)
 	Audio.play("pop")
 	dust(p.x, p.y, p.z, 6)
-	var qd = p.queued
-	p.queued = null
-	if qd != null and qd.get("ground", false) and (now - qd.t < 0.25 or (Ctl.held.ollie and now - qd.t < 1.0)):
-		if qd.k == "flip": _start_flip(qd.dir if qd.dir != "" else Ctl.dir_key())
-		else: _start_grab(qd.dir if qd.dir != "" else Ctl.dir_key())
-	elif Ctl.held.grab:
-		try_grab()
+	_launch_tricks(0.25)
 
 
 func start_lip(r: LevelGeo.Ramp) -> void:
@@ -1307,6 +1330,7 @@ func up_ground(dt: float, manual: bool) -> void:
 	p.x = nx; p.y = ny
 	if gn.h < p.z - 3:
 		takeoff(p.s * along * 2.2 if along > 0 else 0.0, cos(p.m) * p.s, sin(p.m) * p.s)
+		_launch_tricks(0.6 if along > 0 else 0.3)
 		return
 	p.z = gn.h
 	var m2 := geo.mat_at(p.x, p.y)

@@ -108,5 +108,14 @@ func _run() -> void:
 		for pl in at.planes:
 			st[pl.state] = st.get(pl.state, 0) + 1
 		print("after 30s planes states=", st, " alts=", at.planes.map(func(p): return int(p.alt)))
+	var bad := 0
+	for k in 12:
+		g.p.x = randf_range(1500, 12500); g.p.y = randf_range(2900, 9000); g.p.st = "ground"; g.p.s = 0
+		for f in 30:
+			await get_tree().process_frame
+	for w in g.walkers:
+		if not g._path_ok(Vector2(w.ax, w.ay), Vector2(w.bx, w.by)):
+			bad += 1
+	print("walker paths blocked=", bad, "/", g.walkers.size())
 	print("ADV DONE")
 	get_tree().quit()

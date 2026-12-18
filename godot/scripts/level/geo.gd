@@ -49,6 +49,7 @@ var gaps: Array = []
 
 const CELL := 64
 var _grid := {}
+var _ggrid := {}
 var _wall := Ground.new()
 
 
@@ -130,6 +131,27 @@ func finish() -> void:
 	for i in boxes.size():
 		var b := boxes[i]
 		_put(b.x, b.y, b.w, b.h, ["b", i])
+	_ggrid = {}
+	for g in grinds:
+		var x0 := minf(g.x1, g.x2)
+		var y0 := minf(g.y1, g.y2)
+		for cy in range(int(floor(y0 / CELL)), int(floor(maxf(g.y1, g.y2) / CELL)) + 1):
+			for cx in range(int(floor(x0 / CELL)), int(floor(maxf(g.x1, g.x2) / CELL)) + 1):
+				var k := cy * 4096 + cx
+				if not _ggrid.has(k):
+					_ggrid[k] = []
+				_ggrid[k].append(g)
+
+
+## Grind-Linien (Rails, Kanten, Coping), deren Verlauf das Rechteck berühren kann
+func grinds_in(x0: float, y0: float, x1: float, y1: float) -> Array:
+	var out: Array = []
+	for cy in range(int(floor(y0 / CELL)), int(floor(y1 / CELL)) + 1):
+		for cx in range(int(floor(x0 / CELL)), int(floor(x1 / CELL)) + 1):
+			for g in _ggrid.get(cy * 4096 + cx, []):
+				if not out.has(g):
+					out.append(g)
+	return out
 
 
 func _put(x: float, y: float, w: float, h: float, e: Array) -> void:

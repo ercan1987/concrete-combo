@@ -47,6 +47,13 @@ func _process(dt: float) -> void:
 				continue
 			if p.z >= b.H - 2 and p.x > b.x - 8 and p.x < b.x + b.w + 8 and p.y > b.y - 40 and p.y < b.y + b.h + 8:
 				sk = maxf(sk, b.y + b.h + 0.5)
+		# Rails/Kanten: auf oder über der Stange → vor ihr zeichnen (nicht „dazwischen hängen“)
+		for g in game.geo.grinds_in(p.x - 14, p.y - 40, p.x + 14, p.y + 14):
+			if g.kind == "coping" or g.kind == "ledge":
+				continue
+			var gy := maxf(g.y1, g.y2)
+			if p.z >= g.h - 3 and p.x > minf(g.x1, g.x2) - 12 and p.x < maxf(g.x1, g.x2) + 12 and p.y > minf(g.y1, g.y2) - 40 and p.y < gy + 10:
+				sk = maxf(sk, gy + 1.0)
 	position = Vector2(p.x, sk)
 	var rdt := dt if not game.paused else 0.0
 	canvas.rig.show_board = p.st != "bail"
