@@ -27,9 +27,10 @@ var _anchor := Vector2.ZERO
 
 
 func _rebuild() -> void:
-	var r := sprite(th())
-	_tex = ImageTexture.create_from_image(r[0])
-	_anchor = r[1]
+	if not _defer():
+		var r := sprite(th())
+		_tex = ImageTexture.create_from_image(r[0])
+		_anchor = r[1]
 	# Leuchtende Deko bekommt automatisch einen Lichtkegel
 	var old := get_node_or_null("DecorLight")
 	if LIGHT.has(kind):

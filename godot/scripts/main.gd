@@ -255,7 +255,10 @@ func _process(d: float) -> void:
 			if load_req.opts.has("park"):
 				set_level(Park.build(load_req.opts.park))
 			elif load_req.opts.has("adv"):
+				SkatePiece.lazy_queue = []
+				SkatePiece.lazy_mode = true
 				set_level(load(AirportData.AREAS[load_req.opts.adv].scene).instantiate())
+				SkatePiece.lazy_mode = false
 			else:
 				_load_level_scene(Data.LEVELS[load_req.i])
 			game.setup(level, load_req.m, load_req.opts)
@@ -325,6 +328,8 @@ func _dbg(cmd: String) -> void:
 		Adv.go_area(a[1], a[2])
 	elif cmd == "fx":
 		Adv._ann_next = 0; Adv._fly_next = 0
+	elif cmd == "map":
+		ui.advui.big_map = not ui.advui.big_map
 	elif cmd == "talk":
 		Adv.talk()
 	elif cmd == "next":
@@ -343,7 +348,7 @@ func _dbg(cmd: String) -> void:
 
 
 func _info() -> Dictionary:
-	var d := {"state": state, "level": level.level_id if level else ""}
+	var d := {"state": state, "level": level.level_id if level else "", "fps": Engine.get_frames_per_second()}
 	if game.active:
 		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused})
 	if game.online and game.remotes:

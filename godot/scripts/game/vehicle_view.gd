@@ -18,6 +18,7 @@ func _make(horiz: bool) -> ImageTexture:
 	b.height = int(v.H)
 	b.size = Vector2i(int(v.L), int(v.D)) if horiz else Vector2i(int(v.D), int(v.L))
 	b.tag = "taxi" if v.kind == "car" and int(v.col) == 1 else ""
+	b.label = ""
 	var lv = get_tree().get_first_node_in_group("game")
 	var th: Dictionary = Data.THEMES.get(lv.level.theme if lv and lv.level else "hangar", Data.THEMES.hangar)
 	var img: Image = b.paint(th)
@@ -27,7 +28,11 @@ func _make(horiz: bool) -> ImageTexture:
 
 func _process(_d: float) -> void:
 	position = Vector2(v.x, v.y + (v.D / 2.0 if v.horiz else v.L / 2.0)).round()
-	queue_redraw()
+	var g = get_tree().get_first_node_in_group("game")
+	if g:
+		visible = absf(v.x - g.p.x) < 900 + v.L and absf(v.y - g.p.y) < 620 + v.L
+	if visible:
+		queue_redraw()
 
 
 func _draw() -> void:

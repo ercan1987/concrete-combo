@@ -23,7 +23,7 @@ func _build_map() -> void:
 	if _map_for == lv.get_instance_id() and _map_tex:
 		return
 	_map_for = lv.get_instance_id()
-	var S := 16
+	var S := 16 if lv.size.x < 6000 else 20
 	var w := int(lv.size.x / S)
 	var h := int(lv.size.y / S)
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -35,6 +35,11 @@ func _build_map() -> void:
 			img.fill_rect(Rect2i(int(z.x / S), int(z.y / S), maxi(1, int(z.w / S)), maxi(1, int(z.h / S))), mat_col[z.mat])
 	for r in g.geo.ramps:
 		img.fill_rect(Rect2i(int(r.x / S), int(r.y / S), maxi(1, int(r.w / S)), maxi(1, int(r.h / S))), Color(0.62, 0.5, 0.36))
+	mat_col["concrete"] = Color(0.36, 0.37, 0.42)
+	mat_col["gravel"] = Color(0.32, 0.3, 0.3)
+	mat_col["smooth"] = Color(0.4, 0.42, 0.48)
+	mat_col["wood"] = Color(0.48, 0.36, 0.24)
+	mat_col["tiles"] = Color(0.3, 0.31, 0.4)
 	for b in g.geo.boxes:
 		var c := Color(0.72, 0.74, 0.82)
 		if b.kind == "glasswall": c = Color(0.5, 0.75, 0.95)
@@ -45,44 +50,74 @@ func _build_map() -> void:
 	_map_size = Vector2(lv.size)
 
 
+var big_map := false
+const MAP_S := 16
+
+
+## Karte zeichnen. view = sichtbarer Weltausschnitt (leer = ganze Karte)
 func minimap(x: float, y: float, w: float, h: float, big := false) -> void:
 	_build_map()
 	if _map_tex == null:
 		return
 	var lvs := _map_size
-	var sc := minf(w / lvs.x, h / lvs.y)
-	var mw := lvs.x * sc
-	var mh := lvs.y * sc
+	var view := Rect2(Vector2.ZERO, lvs)
+	if not big:
+		var c := Vector2(main.game.p.x, main.game.p.y)
+		var vw := 2600.0
+		var vh := vw * h / w
+		view = Rect2(c - Vector2(vw, vh) / 2, Vector2(vw, vh))
+		view.position = view.position.clamp(Vector2.ZERO, (lvs - view.size).max(Vector2.ZERO))
+	var sc := minf(w / view.size.x, h / view.size.y)
+	var mw := view.size.x * sc
+	var mh := view.size.y * sc
 	var ox := x + (w - mw) / 2
 	var oy := y + (h - mh) / 2
-	ui.R(ox - 2, oy - 2, mw + 4, mh + 4, Color(0.04, 0.03, 0.1, 0.85))
-	ui.img(_map_tex, ox, oy, mw, mh)
-	var P := func(v: Vector2) -> Vector2: return Vector2(ox + v.x * sc, oy + v.y * sc)
-	# Figuren mit Markern
+	ui.R(ox - 2, oy - 2, mw + 4, mh + 4, Color(0.04, 0.03, 0.1, 0.88))
+	var Sx: float = _map_tex.get_width() / lvs.x
+	ui.img(_map_tex, ox, oy, mw, mh, Rect2(view.position * Sx, view.size * Sx))
+	ui.rects.append({"id": "map", "x": ox, "y": oy, "w": mw, "h": mh})
+	var P := func(v: Vector2) -> Vector2: return Vector2(ox + (v.x - view.position.x) * sc, oy + (v.y - view.position.y) * sc)
+	var inside := func(q: Vector2) -> bool: return q.x >= ox and q.y >= oy and q.x <= ox + mw and q.y <= oy + mh
 	for n in Adv.npcs:
 		var mk := Adv.marker(n.npc_id)
+		if mk == "" and not big:
+			continue
 		var q: Vector2 = P.call(n.global_position - main.level.global_position)
+		if not inside.call(q): continue
 		var col := Color("#ffd166") if mk == "!" else (Color("#3ddc97") if mk == "?" else Color(0.7, 0.75, 0.9))
 		ui.R(q.x - 1.5, q.y - 1.5, 3, 3, col)
-		if big and mk != "":
-			ui.ut(mk, q.x + 3, q.y - 6, 7, col)
-	# Übergänge
+		if big:
+			ui.ut((mk + " " if mk != "" else "") + str(n.info().get("name", "")), q.x + 3, q.y - 5, 6, col, "left", 600)
 	for po in Adv.portals:
 		var r := Rect2(po.global_position - main.level.global_position, Vector2(po.size))
 		var q2: Vector2 = P.call(r.get_center())
+		if not inside.call(q2): continue
 		ui.R(q2.x - 2, q2.y - 2, 4, 4, Color("#b28dff"))
 		if big:
-			ui.ut(str(po.label).left(26), q2.x + 4, q2.y - 3, 5.5, Color("#d6c6ff"), "left", 600)
-	# Ziel
+			ui.ut(str(po.label).left(30), q2.x + 4, q2.y - 3, 5.5, Color("#d6c6ff"), "left", 600)
+	var at = main.level.get_node_or_null("AirTraffic")
+	if at:
+		for pl in at.planes:
+			var q4: Vector2 = P.call(pl.pos)
+			if inside.call(q4):
+				ui.R(q4.x - 2, q4.y - 2, 4, 4, Color(1, 1, 1, 0.9) if pl.state == "move" else Color(0.8, 0.85, 0.95, 0.6))
 	var wp = Adv.waypoint()
 	if wp != null:
 		var q3: Vector2 = P.call(wp)
+		q3 = q3.clamp(Vector2(ox, oy), Vector2(ox + mw, oy + mh))
 		var pul := 2.0 + sin(ui.t * 6) * 1.0
 		ui.R(q3.x - pul, q3.y - pul, pul * 2, pul * 2, Color("#ff6b81"))
-	# Spieler
 	var pp: Vector2 = P.call(Vector2(main.game.p.x, main.game.p.y))
 	ui.R(pp.x - 2, pp.y - 2, 4, 4, Color.WHITE)
 	ui.R(pp.x - 1, pp.y - 1, 2, 2, Color("#3c78d8"))
+
+
+func draw_big_map() -> void:
+	var VW: float = ui.VW
+	ui.R(0, 0, VW, 270, Color(0.04, 0.03, 0.1, 0.8))
+	ui.ut("KARTE · " + AirportData.AREAS[Adv.area].name, 16, 8, 11, Color("#ffd166"))
+	ui.ut("K / Tippen: schließen", VW - 16, 10, 7, Color(1, 1, 1, 0.6), "right", 600)
+	minimap(16, 26, VW - 32, 236, true)
 
 
 # ---------- HUD ----------
@@ -92,6 +127,9 @@ func hud() -> void:
 	var VW: float = ui.VW
 	var right := 44.0 if ui.is_touch else 6.0
 	var mw := 112.0
+	if big_map:
+		draw_big_map()
+		return
 	minimap(VW - right - mw, 6, mw, 74)
 	ui.ut(AirportData.AREAS[Adv.area].name.split(" · ")[1] if " · " in AirportData.AREAS[Adv.area].name else "", VW - right - mw / 2, 82, 6.5, Color(1, 1, 1, 0.7), "center", 600)
 	ui.ut("Bordkarten %d/%d" % [Adv.S().found.size(), AirportData.COLLECTIBLES.size()], VW - right - mw / 2, 91, 6.5, Color("#ffd166"), "center", 600)

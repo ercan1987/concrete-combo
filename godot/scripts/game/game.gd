@@ -186,6 +186,9 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	_spawn_walkers()
 	if mode == "adv":
 		Adv.enter(self, lv, str(opts.get("adv", "eg")))
+		for k in 10:
+			_recycle_t = 0.0
+			_recycle_walkers(0.0, 4)
 		_spawn_vehicles(str(opts.get("adv", "eg")))
 	else:
 		Adv.leave()
@@ -236,12 +239,28 @@ func _spawn_walkers() -> void:
 	var objs := level.get_node("Objects")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level.level_id + board)
-	var want := 12 if mode == "adv" else 5
+	var want := 5
+	var spots: Array = []     ## [Rect2, Anzahl] – Menschenmengen (Adventure)
+	if mode == "adv":
+		for cr in AirportLayout.CROWD.get(Adv.area, []):
+			spots.append(cr)
+		want = 0
+		for cr in spots: want += int(cr[1])
+	else:
+		spots = [[Rect2(60, 60, geo.W - 120, geo.H - 120), want]]
 	var tries := 0
-	while walkers.size() < want and tries < 400:
+	var spot_i := 0
+	var spot_n := 0
+	while walkers.size() < want and tries < want * 40:
 		tries += 1
-		var ax := rng.randf_range(60, geo.W - 60)
-		var ay := rng.randf_range(60, geo.H - 60)
+		if spot_n >= int(spots[spot_i][1]):
+			spot_i += 1
+			spot_n = 0
+			if spot_i >= spots.size():
+				break
+		var sr: Rect2 = spots[spot_i][0]
+		var ax := rng.randf_range(sr.position.x, sr.end.x)
+		var ay := rng.randf_range(sr.position.y, sr.end.y)
 		if Vector2(ax, ay).distance_to(Vector2(geo.start.x, geo.start.y)) < 140:
 			continue
 		var dirs := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1).normalized(), Vector2(1, -1).normalized()]
@@ -259,10 +278,12 @@ func _spawn_walkers() -> void:
 			continue
 		var far := true
 		for o in walkers:
-			if Vector2(o.ax, o.ay).distance_to(Vector2(ax, ay)) < 120:
+			if Vector2(o.ax, o.ay).distance_to(Vector2(ax, ay)) < (60 if mode == "adv" else 120):
 				far = false
+				break
 		if not far:
 			continue
+		spot_n += 1
 		var w := {"ax": ax, "ay": ay, "bx": ax + dv.x * ln, "by": ay + dv.y * ln, "len": ln, "t": rng.randf(), "dir": 1.0 if rng.randf() < 0.5 else -1.0,
 			"spd": rng.randf_range(32, 48), "x": ax, "y": ay, "gz": 0.0, "hd": 0.0, "ph": rng.randf(), "stun": 0.0, "cool": 0.0, "wait": 0.0,
 			"ci": rng.randi() % Data.CHARS.size(), "skin": rng.randi() % 3,
@@ -276,6 +297,47 @@ func _spawn_walkers() -> void:
 		w.view = v
 		walkers.append(w)
 		_move_walker(w, 0.0)
+
+
+var _recycle_t := 0.0
+
+
+## Große Karten: Passanten, die weit weg sind, tauchen in der Nähe des Spielers wieder auf
+func _recycle_walkers(dt: float, burst := 3) -> void:
+	_recycle_t -= dt
+	if _recycle_t > 0:
+		return
+	_recycle_t = 0.15
+	var me := Vector2(p.x, p.y)
+	var near := 0
+	var far_list := []
+	for w in walkers:
+		var d := Vector2(w.x, w.y).distance_to(me)
+		if d < 1100: near += 1
+		elif d > 1500: far_list.append(w)
+	if near >= 42 or far_list.is_empty():
+		return
+	var rects: Array = AirportLayout.CROWD.get(Adv.area, [])
+	for k in mini(burst, far_list.size()):
+		var w: Dictionary = far_list.pop_at(randi() % far_list.size())
+		for tr in 12:
+			var a := randf() * TAU
+			var r := randf_range(360, 1000)
+			var q := me + Vector2(cos(a), sin(a)) * r
+			var ok := false
+			for cr in rects:
+				if Rect2(cr[0]).has_point(q): ok = true
+			if not ok or not _flat(q.x, q.y):
+				continue
+			var dirs := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, 1).normalized(), Vector2(1, -1).normalized()]
+			var dv: Vector2 = dirs[randi() % dirs.size()]
+			var ln := randf_range(100, 260)
+			var b := q + dv * ln
+			if not (_flat(b.x, b.y) and _flat((q.x + b.x) / 2, (q.y + b.y) / 2)):
+				continue
+			w.ax = q.x; w.ay = q.y; w.bx = b.x; w.by = b.y; w.len = ln; w.t = 0.0; w.dir = 1.0; w.wait = 0.0
+			w.x = q.x; w.y = q.y
+			break
 
 
 func _move_walker(w: Dictionary, dt: float) -> void:
@@ -304,9 +366,11 @@ var vehicles: Array = []
 func _spawn_vehicles(area: String) -> void:
 	vehicles = []
 	var objs := level.get_node("Objects")
-	for vd in AirportData.VEHICLES.get(area, []):
+	for vd in AirportLayout.VEHICLES.get(area, []):
+		var op: Dictionary = vd[7] if vd.size() > 7 else {}
 		var v := {"kind": vd[0], "L": float(vd[1]), "D": float(vd[2]), "H": float(vd[3]), "col": int(vd[4]), "spd": float(vd[5]),
-			"pts": vd[6], "seg": 0, "t": 0.0, "x": vd[6][0].x, "y": vd[6][0].y, "horiz": true, "cool": 0.0, "wait": 0.0}
+			"pts": vd[6], "seg": int(op.get("start", 0)), "t": 0.0, "x": vd[6][0].x, "y": vd[6][0].y, "horiz": true, "cool": 0.0, "wait": 0.0,
+			"stop": op.get("stop", {}), "tp": op.get("tp", false)}
 		var node := Node2D.new()
 		node.set_script(load("res://scripts/game/vehicle_view.gd"))
 		node.set("v", v)
@@ -325,11 +389,22 @@ func _move_vehicles(dt: float) -> void:
 		var dir := (b - a).normalized()
 		var ahead: bool = near.dot(dir) > 0 and near.dot(dir) < v.L * 0.5 + 40 and absf(near.dot(dir.orthogonal())) < v.D * 0.6 + 10
 		var spd: float = v.spd * (0.15 if ahead and p.st != "air" else 1.0)
+		if v.wait > 0:
+			v.wait -= dt
+			spd = 0.0
 		v.t += spd * dt
 		var L := a.distance_to(b)
 		while v.t >= L:
 			v.t -= L
 			v.seg = (v.seg + 1) % v.pts.size()
+			# Haltestelle?
+			if v.stop.has(str(v.seg)):
+				v.wait = float(v.stop[str(v.seg)])
+				v.t = 0.0
+			# letzter Punkt → zurück zum Anfang springen (Zug fährt aus dem Bild)
+			if v.tp and v.seg == v.pts.size() - 1:
+				v.seg = 0
+				v.t = 0.0
 			a = v.pts[v.seg]
 			b = v.pts[(v.seg + 1) % v.pts.size()]
 			L = maxf(1.0, a.distance_to(b))
@@ -357,6 +432,8 @@ func _move_vehicles(dt: float) -> void:
 func _living(dt: float) -> void:
 	if not vehicles.is_empty():
 		_move_vehicles(dt)
+	if mode == "adv":
+		_recycle_walkers(dt)
 	for w in walkers:
 		_move_walker(w, dt)
 		if w.cool > 0 or p.st == "bail":
@@ -509,6 +586,8 @@ func add_trick(nm: String, pts: float, cat := "") -> Dictionary:
 	var f := maxf(0.25, 1.0 - 0.25 * reps)
 	var e := {"name": nm, "pts": pts * f, "f": f}
 	combo.tricks.append(e)
+	if mode == "adv":
+		Adv.on_trick(nm)
 	if cat in ["flip", "grab", "grind", "lip", "manual"]:
 		if cat == "flip":
 			Prog.add("flips")

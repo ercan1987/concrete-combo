@@ -20,6 +20,16 @@ func _process(dt: float) -> void:
 		canvas.rig.show_board = false
 		_ready_rig = true
 	position = Vector2(w.x, w.y).round()
+	# Detailstufe: weit weg = nicht zeichnen und nicht rendern
+	var far: bool = absf(w.x - game.p.x) > 760 or absf(w.y - game.p.y) > 520
+	if far:
+		if visible:
+			visible = false
+			canvas.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	if not visible:
+		visible = true
+		canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var d := dt if (game.active and not game.paused) else 0.0
 	canvas.rig.update(d, {"st": "walk", "hd": w.hd, "walk_ph": w.ph, "stun": w.stun > 0})
 	canvas.world_origin = Vector3(w.x, w.y, w.gz)

@@ -4,13 +4,13 @@ extends SkatePiece
 ## Kiste / Kante / Plattform / Objekt mit Höhe. Kanten sind grindbar (außer ledge = false).
 ## Position = linke obere Ecke der Grundfläche, size = Grundfläche, height = Höhe in Pixeln.
 
-const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids"
+const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids,train,fuel,catering,followme,wc,stall,sink,tower,hangar,canopy,rental,gatebridge,vending,cart,ad,stairtruck"
 
 @export var size := Vector2i(64, 16):
 	set(v): size = v.max(Vector2i(2, 2)); _changed()
 @export_range(0, 200) var height := 16:
 	set(v): height = v; _changed()
-@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids") var kind := "ledge":
+@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids", "train", "fuel", "catering", "followme", "wc", "stall", "sink", "tower", "hangar", "canopy", "rental", "gatebridge", "vending", "cart", "ad", "stairtruck") var kind := "ledge":
 	set(v): kind = v; _changed()
 ## Name für Ziele wie „Grinde X“ (leer = Art der Kiste)
 @export var tag := ""
@@ -44,10 +44,19 @@ func _rebuild() -> void:
 	_shade = _layer("Shade", Z_SHADE)
 	if not _shade.draw.is_connected(_draw_shade):
 		_shade.draw.connect(_draw_shade)
+	if _defer():
+		_tex = null
+		_body.queue_redraw()
+		_shade.queue_redraw()
+		return
 	_tex = ImageTexture.create_from_image(paint(th()))
 	_body.queue_redraw()
 	_shade.queue_redraw()
 	set_process(not Engine.is_editor_hint() and kind in ["fuselage", "fountain", "crucible", "carousel", "elevator"])
+
+
+func lazy_rect() -> Rect2:
+	return Rect2(global_position - Vector2(0, height + 8), Vector2(size.x + 20, size.y + height + 28))
 
 
 func _process(_d: float) -> void:
@@ -385,6 +394,107 @@ func paint(t: Dictionary) -> Image:
 			F.call(C.call([240, 190, 40]), 0, 0, w, T); F.call(C.call([40, 40, 50]), w / 3, 2, w / 3, T - 4)
 			F.call(Color("#ff8c2a"), w / 2 - 2, T / 2 - 2, 4, 4)
 			front.call([210, 160, 30]); F.call(C.call([30, 30, 40]), 3, T + Hh - 5, 8, 5); F.call(C.call([30, 30, 40]), w - 11, T + Hh - 5, 8, 5)
+		"train":
+			F.call(C.call([210, 214, 224]), 0, 0, w, T); F.call(C.call([180, 40, 50]), 0, T / 2 - 2, w, 4)
+			for xx in range(0, w, 120):
+				F.call(C.call([60, 64, 80]), xx, 0, 2, T)
+			front.call([196, 200, 212])
+			for xx in range(10, w - 16, 20):
+				F.call(C.call([40, 60, 90]), xx, T + 5, 14, 10); F.call(Color("#cfe8ff"), xx + 1, T + 6, 4, 2)
+			F.call(C.call([180, 40, 50]), 0, T + Hh - 10, w, 3)
+		"fuel":
+			F.call(C.call([200, 204, 214]), 0, 0, w, T); F.call(C.call([230, 60, 60]), 0, 0, w / 4, T)
+			for xx in range(w / 4 + 4, w - 4, 10):
+				F.call(C.call([170, 174, 186]), xx, 0, 1, T)
+			front.call([180, 184, 196]); F.call(C.call([230, 60, 60]), 0, T + 4, w / 4, Hh - 8)
+			if w > 50: Pix.ptext(img, "FUEL", w / 2 - 8, T + 6, Color("#d64550"), 1)
+		"catering":
+			F.call(C.call([240, 242, 248]), 0, 0, w, T); F.call(C.call([60, 120, 200]), 0, 0, w, 3)
+			front.call([220, 224, 232]); F.call(C.call([60, 120, 200]), 0, T + Hh / 2, w, 3)
+			if w > 50: Pix.ptext(img, "CATERING", 4, T + 4, Color("#2f62c8"), 1)
+		"followme":
+			for xx in range(0, w, 6):
+				F.call(C.call([250, 210, 40] if (xx / 6) % 2 == 0 else [30, 30, 40]), xx, 0, 6, T)
+			front.call([240, 200, 40]); F.call(Color("#ff8c2a"), w / 2 - 2, T / 2 - 2, 4, 4)
+			if w > 40: Pix.ptext(img, "FOLLOW ME", 2, T + 3, Color("#1d1430"), 1)
+		"wc":
+			F.call(C.call([214, 210, 204]), 0, 0, w, T); F.call(C.call([238, 236, 232]), 0, 0, w, 2)
+			front.call([60, 110, 170])
+			var cx := w / 2
+			F.call(Color("#ffffff"), cx - 18, T + 6, 36, 18)
+			F.call(Color("#2f62c8"), cx - 14, T + 9, 3, 3); F.call(Color("#2f62c8"), cx - 15, T + 13, 5, 8)
+			F.call(Color("#d64550"), cx + 10, T + 9, 3, 3); F.call(Color("#d64550"), cx + 8, T + 13, 7, 5); F.call(Color("#d64550"), cx + 10, T + 18, 3, 3)
+			F.call(Color("#1d1430"), cx - 1, T + 7, 2, 16)
+			if w > 60: Pix.ptext(img, "WC", 6, T + 6, Color(1, 1, 1, 0.9), 2)
+		"stall":
+			F.call(C.call([180, 186, 200]), 0, 0, w, T)
+			for xx in range(0, w, 30):
+				F.call(C.call([120, 126, 140]), xx, 0, 2, T)
+			front.call([150, 160, 178])
+			for xx in range(4, w - 20, 30):
+				F.call(C.call([190, 196, 210]), xx, T + 3, 22, Hh - 6); F.call(Color("#3ddc97") if (xx / 30) % 3 else Color("#ff4d5e"), xx + 16, T + Hh / 2, 3, 3)
+		"sink":
+			F.call(C.call([236, 238, 244]), 0, 0, w, T)
+			for xx in range(8, w - 14, 28):
+				F.call(C.call([200, 206, 218]), xx, 2, 18, T - 4); F.call(C.call([140, 150, 170]), xx + 8, 1, 2, 3)
+			front.call([200, 204, 214])
+			F.call(Color(0.6, 0.8, 1.0, 0.8), 2, T + 2, w - 4, 4)
+		"tower":
+			F.call(C.call([70, 80, 110]), 0, 0, w, T); F.call(C.call([150, 200, 240]), 4, 4, w - 8, T - 8); F.call(C.call([220, 240, 255]), 8, 8, 8, T - 16)
+			front.call([200, 204, 214])
+			F.call(C.call([60, 90, 130]), 0, T + 4, w, 18)
+			for xx in range(4, w - 6, 10):
+				F.call(Color("#cfe8ff"), xx, T + 6, 6, 12)
+			for yy in range(T + 30, T + Hh - 10, 16):
+				F.call(C.call([170, 174, 186]), 0, yy, w, 2)
+		"hangar":
+			F.call(C.call([150, 156, 170]), 0, 0, w, T)
+			for xx in range(0, w, 8):
+				F.call(C.call([130, 136, 150]), xx, 0, 2, T)
+			front.call([120, 126, 140])
+			F.call(C.call([60, 64, 80]), w / 6, T + 12, w * 2 / 3, Hh - 14)
+			for xx in range(w / 6, w * 5 / 6, 16):
+				F.call(C.call([80, 84, 100]), xx, T + 12, 1, Hh - 14)
+			if w > 120: Pix.ptext(img, "CCX TECHNIK", w / 2 - 30, T + 4, Color("#ffd166"), 1)
+		"canopy":
+			F.call(C.call([236, 238, 244]), 0, 0, w, T); F.call(C.call([214, 60, 60]), 0, T - 6, w, 6)
+			for xx in range(20, w - 20, 60):
+				F.call(C.call([220, 224, 232]), xx, 6, 40, T - 16)
+			front.call([214, 60, 60])
+			if w > 80: Pix.ptext(img, "TANKSTELLE", 6, T + 3, Color(1, 1, 1, 0.95), 1)
+		"rental":
+			F.call(C.call([60, 64, 80]), 0, 0, w, T); F.call(C.call([240, 240, 245]), 0, 0, w, 2)
+			front.call([250, 200, 40] if color % 2 == 0 else [60, 160, 90])
+			if w > 50: Pix.ptext(img, label if label != "" else "MIETWAGEN", 4, T + 4, Color("#1d1430"), 1)
+		"vending":
+			var vc: Array = [[200, 50, 60], [40, 110, 200], [40, 150, 90]][color % 3]
+			F.call(C.call(vc), 0, 0, w, T)
+			front.call(CC.mixc(vc, black, 0.1))
+			F.call(Color("#cfe8ff"), 3, T + 4, w - 12, Hh - 14)
+			for yy in range(T + 6, T + Hh - 12, 6):
+				for xx in range(5, w - 12, 5):
+					F.call(C.call([[230, 80, 80], [250, 200, 60], [60, 160, 230], [90, 200, 120]][(xx + yy) % 4]), xx, yy, 3, 3)
+			F.call(C.call([30, 30, 40]), w - 8, T + 6, 4, 8)
+		"cart":
+			for xx in range(0, w - 6, 14):
+				F.call(C.call([170, 176, 190]), xx, 0, 12, T)
+				F.call(C.call([120, 126, 140]), xx, 0, 12, 2)
+			front.call([140, 146, 160])
+			for xx in range(0, w - 6, 14):
+				F.call(C.call([60, 64, 80]), xx + 1, T + Hh - 4, 3, 3); F.call(C.call([60, 64, 80]), xx + 8, T + Hh - 4, 3, 3)
+		"ad":
+			var ac: Array = [[230, 80, 120], [60, 140, 230], [250, 190, 60], [90, 200, 140], [150, 90, 220]][color % 5]
+			F.call(C.call([60, 64, 80]), 0, 0, w, T)
+			front.call([60, 64, 80])
+			F.call(C.call(ac), 2, T + 3, w - 4, Hh - 8)
+			F.call(C.call(CC.mixc(ac, white, 0.5)), 4, T + 6, w - 8, 4)
+			F.call(C.call(CC.mixc(ac, black, 0.3)), 4, T + Hh / 2, w - 8, 3)
+		"stairtruck":
+			F.call(C.call([240, 242, 248]), 0, 0, w, T)
+			for xx in range(4, w - 4, 6):
+				F.call(C.call([150, 156, 170]), xx, 2, 3, T - 4)
+			front.call([220, 224, 232]); F.call(C.call([60, 120, 200]), 0, T + Hh - 10, w, 3)
+			F.call(C.call([30, 30, 40]), 4, T + Hh - 5, 8, 5); F.call(C.call([30, 30, 40]), w - 12, T + Hh - 5, 8, 5)
 		"fids":
 			# Anzeigetafel: dunkles Feld mit Flugliste
 			F.call(C.call([60, 64, 80]), 0, 0, w, T)

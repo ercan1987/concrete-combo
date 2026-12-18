@@ -19,17 +19,17 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 - Skater-Level mit XP, 31 Erfolge, 4 Sponsoren mit Aufträgen und Sponsor-Boards
 - Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen, Geheimtor im Hangar
 - **Online** mit eigenen Räumen (bis 8 Spieler), Raumliste, Challenges mit Bereit-Check und Chat
-- **Adventure-Modus**: Open-World-Flughafen mit Figuren, Aufträgen, Aufzügen und Verkehr
+- **Adventure-Modus**: großer Open-World-Flughafen mit startenden und landenden Flugzeugen, Geschäften, WCs, Bahnhof, Verkehr, Figuren und Aufträgen
 - Vollbild-Button (auch Taste F)
 - **Park-Editor im Spiel:** eigene Parks bauen, als Link teilen (`?park=CC1-…`), Probefahrt und Score-Lauf
 
 ## Adventure: CCX Flughafen (Open World)
-Hauptmenü → **Adventure**. Drei zusammenhängende Bereiche:
-- **Erdgeschoss** – Vorfeld mit Flugzeugen, Fluggastbrücken, Gepäckschleppern und Bus (außen), Terminal-Halle mit Check-in, Gepäckbändern, Laufbändern, Café und Info-Schalter, Vorplatz mit Straße, Taxis und Verkehr (außen)
-- **Obergeschoss** – Sicherheitskontrolle, Duty Free, Food Court, Gates mit Sitzreihen, Crew-Lounge, Aussichtsterrasse (außen)
-- **Parkdeck** – Dach des Parkhauses mit Funbox, Quarterpipes, Rails
+Hauptmenü → **Adventure**. Ein großer Flughafen in drei Bereichen (Erdgeschoss 14 000 × 10 400 px):
+- **Erdgeschoss / Vorfeld & Landseite** – Start- und Landebahn mit Befeuerung, Rollweg, Vorfeld mit 13 Positionen (Fluggastbrücken, Treppenwagen, Gepäckwagen), Tower, Hangar, Feuerwache, Fracht. **Flugzeuge landen, rollen zur Position, werden zurückgeschoben und starten.** Dazu Schlepper, Tankwagen, Catering, Follow-me. Terminal mit zwei Check-in-Hallen, Marktplatz mit vielen Geschäften und **Halfpipe**, Gepäckausgabe mit 6 Bändern, Autovermietung, mehreren WCs. Landseite mit Straßen und Verkehr, Taxis, Bussen, Bahnhof mit fahrendem Zug, Parkplatz, Parkhaus, Hotel, Tankstelle und **Skatepark mit Halfpipes**.
+- **Obergeschoss** – Sicherheitskontrolle, Duty-Free-Mall, Food Court, Lounge, Crew-Lounge, WCs, Gates B1–B9, Skybar-Terrasse mit **Halfpipe**.
+- **Parkdeck** – Dach des Parkhauses mit Halfpipe, Funbox, Quarterpipes, Rails, Treppen-Gap.
 
-Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 16 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“); 18 Aufträge (Koffer suchen, Lieferungen gegen die Zeit, Rennen über das Vorfeld, Combo-, Manual-, Grind- und Gap-Aufgaben), 12 versteckte Bordkarten, Durchsagen, Anzeigetafeln, Reisende mit Rollkoffern, Überflüge, Minikarte, Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert.
+Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 17 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“), 21 Aufträge, 16 versteckte Bordkarten, viele Reisende mit Rollkoffern, Durchsagen, Anzeigetafeln. Minikarte rechts oben, **große Karte mit K** (Handy: Minikarte antippen), Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert. Damit die riesige Karte flüssig bleibt, wird nur die Umgebung um den Spieler gezeichnet.
 
 - Inhalte (Figuren, Texte, Quests, Fahrzeuge): `godot/scripts/adventure/airport_data.gd`
 - Logik: `godot/scripts/adventure/adv.gd`, Oberfläche: `godot/scripts/ui/adv_ui.gd`

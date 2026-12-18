@@ -21,6 +21,15 @@ func _near(g, nid: String) -> void:
 	print("NPC fehlt: ", nid)
 
 
+func _portal(g, kind: String, target := "") -> void:
+	for po in Adv.portals:
+		if po.kind == kind and (target == "" or po.target_area == target):
+			var c: Vector2 = po.global_position - g.level.global_position + Vector2(po.size) / 2
+			g.p.x = c.x; g.p.y = c.y; g.p.s = 30; g.p.st = "ground"; g.p.z = 0
+			return
+	print("Portal fehlt: ", kind, " ", target)
+
+
 func _run() -> void:
 	var main = get_parent()
 	Save.d.erase("adv")
@@ -49,31 +58,32 @@ func _run() -> void:
 	Adv.talk(); for i in 5: Adv.dialog_input("next")
 	print("lastcall=", Adv.quest_state("lastcall"), " obj=", Adv.objective())
 	# Rolltreppe nach oben
-	g.p.x = 1940; g.p.y = 1180; g.p.s = 50; g.p.st = "ground"
-	await _w(1.8)
+	_portal(g, "escalator", "og")
+	await _w(2.5)
 	g = main.game
 	print("AREA ", Adv.area, " pos=", Vector2(g.p.x, g.p.y), " npcs=", Adv.npcs.size(), " wp=", Adv.waypoint())
 	_near(g, "berger"); await _w(0.3)
 	Adv.talk(); for i in 4: Adv.dialog_input("next")
 	print("lastcall=", Adv.quest_state("lastcall"))
 	# Aufzug zum Parkdeck
-	g.p.x = 292; g.p.y = 1536; g.p.s = 0; g.p.st = "ground"
+	_portal(g, "elevator"); g.p.s = 0
 	await _w(0.6)
 	print("elevator dialog=", Adv.dialog.get("choices", []))
 	Adv.dialog_input(0)
-	await _w(1.8)
+	await _w(2.5)
 	g = main.game
 	print("AREA ", Adv.area, " pos=", Vector2(g.p.x, g.p.y), " npcs=", Adv.npcs.size())
 	# Rampe runter
-	g.p.x = 100; g.p.y = 1500; g.p.s = 60; g.p.st = "ground"
-	await _w(1.8)
+	_portal(g, "ramp", "eg")
+	await _w(3.0)
 	g = main.game
 	print("AREA ", Adv.area, " pos=", Vector2(g.p.x, g.p.y))
 	for k in 240:
-		Ctl.press("up") if k % 80 < 50 else Ctl.release("up")
+		Ctl.press("right") if k % 80 < 50 else Ctl.release("right")
 		if k % 60 == 20: Ctl.press("ollie")
 		if k % 60 == 30: Ctl.release("ollie")
 		await get_tree().physics_frame
+	print("LEVEL now=", main.level.level_id, " state=", main.state, " adv=", Adv.area)
 	print("ride ok st=", g.p.st, " score=", g.run.score, " done=", Adv.done_count())
 	# Durchsage & Überflug erzwingen
 	Adv._ann_next = 0; Adv._fly_next = 0
@@ -87,5 +97,16 @@ func _run() -> void:
 	var bags := 0
 	for w in g.walkers: if w.get("bag", false): bags += 1
 	print("walkers with bags=", bags, "/", g.walkers.size())
+	var at = g.level.get_node_or_null("AirTraffic")
+	print("planes=", at.planes.size() if at else -1, " stands=", at.stands.size() if at else -1, " lazy_left=", SkatePiece.lazy_queue.size(), " vehicles=", g.vehicles.size())
+	# Flugverkehr beschleunigt laufen lassen
+	if at:
+		at._sched = 0
+		for k in 30:
+			at._process(1.0)
+		var st := {}
+		for pl in at.planes:
+			st[pl.state] = st.get(pl.state, 0) + 1
+		print("after 30s planes states=", st, " alts=", at.planes.map(func(p): return int(p.alt)))
 	print("ADV DONE")
 	get_tree().quit()

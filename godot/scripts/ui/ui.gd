@@ -95,6 +95,10 @@ func _chat_key(e: InputEvent) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_K and main.state == "play" and game.mode == "adv" and not Ctl.typing:
+		advui.big_map = not advui.big_map
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and main.state == "play" and game.mode == "adv" and not game.paused and Adv.near_npc != null:
 		Adv.talk()
 		get_viewport().set_input_as_handled()
@@ -357,7 +361,7 @@ func pause_act(i: int) -> void:
 		match i:
 			1:
 				game.paused = false
-				Adv.go_area(Adv.area, "start" if Adv.area == "eg" else ("esc_up" if Adv.area == "og" else "ramp_top"))
+				Adv.go_area(Adv.area, str(AirportLayout.SPAWNS.get(Adv.area, "start")))
 			2: advui.cycle_track()
 			3:
 				Adv.S().pos = [int(game.p.x), int(game.p.y)]

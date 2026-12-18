@@ -63,6 +63,19 @@ func _process(dt: float) -> void:
 			hd = v.angle()
 			moving = true
 			walk_ph = fmod(walk_ph + dt * 34.0 / 22.0, 1.0)
+	var gg := get_tree().get_first_node_in_group("game")
+	if gg and gg.active:
+		var lvp0: Vector2 = level().global_position if level() else Vector2.ZERO
+		var lp := global_position - lvp0
+		var far: bool = absf(lp.x - gg.p.x) > 760 or absf(lp.y - gg.p.y) > 520
+		if far:
+			if visible:
+				visible = false
+				canvas.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			return
+		if not visible:
+			visible = true
+			canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if talking:
 		var g := get_tree().get_first_node_in_group("game")
 		if g:

@@ -41,8 +41,15 @@ func material(t: Dictionary) -> String:
 func _rebuild() -> void:
 	z_as_relative = false
 	z_index = Z_RAMP
+	if _defer():
+		_tex = null
+		return
 	var img := paint(th())
 	_tex = ImageTexture.create_from_image(img)
+
+
+func lazy_rect() -> Rect2:
+	return Rect2(global_position - Vector2(10, height + 10), Vector2(size.x + 20, size.y + height + 20))
 
 
 func _draw() -> void:

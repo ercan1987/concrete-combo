@@ -84,13 +84,28 @@ func step(id: String) -> Dictionary:
 	var qs := q(id)
 	var steps: Array = AirportData.QUESTS[id].steps
 	var i := int(qs.get("i", 0))
-	return steps[i] if i < steps.size() else {}
+	return resolve(steps[i]) if i < steps.size() else {}
+
+
+## Namen aus AirportLayout (Positionen, Routen, Bereiche) in echte Werte umwandeln
+func resolve(st: Dictionary) -> Dictionary:
+	var o := st.duplicate()
+	if o.get("items") is String: o.items = AirportLayout.ITEMS[o.items]
+	if o.get("pts") is String: o.pts = AirportLayout.ROUTES[o.pts]
+	if o.get("rect") is String: o.rect = AirportLayout.RECTS[o.rect]
+	if o.get("pos") is String: o.pos = AirportLayout.POINTS[o.pos]
+	return o
+
+
+func npc_where(nid: String) -> Array:
+	return AirportLayout.NPCS.get(nid, ["eg", Vector2.ZERO])
 
 
 # ---------- Start & Bereiche ----------
 
 func start() -> void:
 	var s := S()
+	area = str(s.area)
 	var opts := {"adv": str(s.area)}
 	if s.has("pos"):
 		opts.pos = s.pos
@@ -100,6 +115,7 @@ func start() -> void:
 
 
 func go_area(a: String, spawn: String) -> void:
+	area = a
 	S().area = a
 	S().spawn = spawn
 	S().erase("pos")
@@ -125,11 +141,24 @@ func enter(g, lv: SkateLevel, a: String) -> void:
 		if S().found.has(str(it.name)):
 			it.got = true
 			it.queue_redraw()
+	SkatePiece.lazy_pump(Rect2(Vector2(g.p.x, g.p.y) - Vector2(800, 560), Vector2(1600, 1120)), 0)
+	if a == "eg":
+		var at := Node2D.new()
+		at.name = "AirTraffic"
+		at.set_script(load("res://scripts/adventure/air_traffic.gd"))
+		lv.add_child(at)
+		at.setup(g)
 	layer = Node2D.new()
 	layer.name = "AdvLayer"
 	layer.z_index = 29
 	layer.set_script(load("res://scripts/adventure/adv_layer.gd"))
 	lv.add_child(layer)
+
+
+func _process(_d: float) -> void:
+	if game != null and is_instance_valid(game.level) and not SkatePiece.lazy_queue.is_empty():
+		var c := Vector2(game.p.x, game.p.y)
+		SkatePiece.lazy_pump(Rect2(c - Vector2(900, 640), Vector2(1800, 1200)), 4000)
 
 
 func leave() -> void:
@@ -250,7 +279,9 @@ func _quest_tick(dt: float) -> void:
 					if _manual_t >= float(st.secs):
 						game.popup("GESCHAFFT!", Color("#3ddc97"), 12.0)
 						advance(id)
-			"deliver", "score", "race":
+			"deliver", "score", "race", "goto":
+				if st.t == "goto" and float(st.get("secs", 0)) <= 0:
+					continue
 				if float(st.get("secs", 0)) > 0:
 					qs.timer = float(qs.get("timer", st.secs)) - dt
 					if qs.timer <= 0:
@@ -300,6 +331,13 @@ func on_combo(total: int) -> void:
 				advance(id)
 
 
+func on_trick(name: String) -> void:
+	for id in active_ids():
+		var st := step(id)
+		if st.get("t", "") == "trick" and str(st.name) == name:
+			advance(id)
+
+
 func on_gap(name: String) -> void:
 	for id in active_ids():
 		var st := step(id)
@@ -347,7 +385,7 @@ func _begin_step(id: String) -> void:
 	qs.erase("timer")
 	if st.get("t", "") == "score":
 		qs.base = game.run.score if game else 0
-	if float(st.get("secs", 0)) > 0 and st.get("t", "") in ["deliver", "score", "race"]:
+	if float(st.get("secs", 0)) > 0 and st.get("t", "") in ["deliver", "score", "race", "goto"]:
 		qs.timer = float(st.secs)
 
 
@@ -514,8 +552,8 @@ func objective() -> Dictionary:
 	var o := {"text": str(st.get("text", "")), "name": AirportData.QUESTS[id].name, "extra": ""}
 	match str(st.get("t", "")):
 		"talk", "deliver":
-			var n: Dictionary = AirportData.NPCS.get(st.npc, {})
-			o.area = n.get("area", area); o.pos = n.get("pos", Vector2.ZERO)
+			var nw := npc_where(st.npc)
+			o.area = nw[0]; o.pos = nw[1]
 		"goto":
 			o.area = st.area; o.pos = st.pos
 		"collect":
@@ -544,7 +582,7 @@ func objective() -> Dictionary:
 			o.area = st.area; o.pos = Rect2(st.rect).get_center() if st.has("rect") else Vector2.ZERO
 			if st.t == "combo": o.extra = "Beste: " + CC.fmt(int(qs.get("v", 0)))
 			else: o.extra = "%.1f/%.0f s" % [float(qs.get("v", 0)), float(st.secs)]
-		"gap", "air":
+		"gap", "air", "trick":
 			o.area = st.get("area", area); o.pos = st.get("pos", Vector2.ZERO)
 		"score":
 			o.area = st.area; o.pos = Vector2.ZERO
@@ -562,4 +600,4 @@ func waypoint() -> Variant:
 		return null
 	if o.area == area:
 		return o.pos if o.pos != Vector2.ZERO else null
-	return AirportData.ROUTES.get(area, {}).get(o.area, null)
+	return AirportLayout.LINKS.get(area, {}).get(o.area, null)

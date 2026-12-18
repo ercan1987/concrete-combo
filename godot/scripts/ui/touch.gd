@@ -69,6 +69,9 @@ func _input(e: InputEvent) -> void:
 		if e.pressed:
 			if Vector2(p.x - pause_btn.x, p.y - pause_btn.y).length() < pause_btn.r * 1.4:
 				Ctl.events.append({"a": "pause", "d": true})
+			elif Adv.game != null and p.x > size.x - 200 and p.y < 140 and Adv.near_npc == null:
+				var u = get_tree().get_first_node_in_group("main").ui
+				u.advui.big_map = not u.advui.big_map
 			elif Adv.near_npc != null and Adv.dialog.is_empty() and Vector2(p.x - chat_btn.x, p.y - (chat_btn.y + 44)).length() < chat_btn.r * 1.4:
 				Ctl.events.append({"a": "talk", "d": true})
 			elif MP.active() and Vector2(p.x - chat_btn.x, p.y - chat_btn.y).length() < chat_btn.r * 1.3:
