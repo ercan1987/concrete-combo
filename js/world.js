@@ -1,39 +1,42 @@
 'use strict';
 /* ===== Welt: Themen, Materialien, Höhenmodell, statische Ebene, Objekt-Sprites ===== */
 const THEMES={
-  hangar:{floor:'concrete',wall:'metal',ramp:'wood',tint:[1,0.97,0.93],night:false,amb:'dust',side:'#2a2540',music:{seed:7,bpm:112,mood:'dorian'}},
-  school:{floor:'asphalt',wall:'brick',ramp:'wood',tint:[1.03,1.01,0.96],night:false,amb:'leaves',side:'#6a4034',music:{seed:21,bpm:124,mood:'major'}},
-  docks:{floor:'concrete',wall:'warehouse',ramp:'wood',tint:[1.08,0.95,0.86],night:false,amb:'none',side:'#2c3e50',music:{seed:33,bpm:100,mood:'mixo'}},
+  hangar:{floor:'concrete',wall:'metal',ramp:'wood',tint:[0.95,0.97,1.04],night:false,amb:'dust',side:'#2a2540',music:{seed:7,bpm:112,mood:'dorian'}},
+  school:{floor:'asphalt',wall:'brick',ramp:'wood',tint:[1,1,1.02],night:false,amb:'leaves',side:'#6a4034',music:{seed:21,bpm:124,mood:'major'}},
+  docks:{floor:'concrete',wall:'warehouse',ramp:'wood',tint:[1.04,0.96,0.94],night:false,amb:'none',side:'#2c3e50',music:{seed:33,bpm:100,mood:'mixo'}},
   mall:{floor:'tiles',wall:'glass',ramp:'metal',tint:[0.98,1,1.04],night:false,amb:'none',side:'#3a3f5a',music:{seed:45,bpm:118,mood:'major'}},
-  park:{floor:'smooth',wall:'fence',ramp:'concrete',tint:[1.02,1.01,0.98],night:false,amb:'leaves',side:'#4a5a3a',music:{seed:52,bpm:128,mood:'dorian'}},
+  park:{floor:'smooth',wall:'fence',ramp:'concrete',tint:[0.98,1,1.03],night:false,amb:'leaves',side:'#4a5a3a',music:{seed:52,bpm:128,mood:'dorian'}},
   plaza:{floor:'pavers',wall:'building',ramp:'concrete',tint:[0.9,0.86,1.05],night:true,amb:'none',side:'#1c1830',music:{seed:68,bpm:96,mood:'minor'}},
-  canal:{floor:'smooth',wall:'concrete',ramp:'concrete',tint:[0.93,0.97,1.02],night:false,amb:'none',side:'#4a4e5a',music:{seed:74,bpm:132,mood:'minor'}},
-  roof:{floor:'gravel',wall:'parapet',ramp:'wood',tint:[1.07,0.9,0.92],night:false,amb:'none',side:'#3a2e40',music:{seed:81,bpm:108,mood:'dorian'}},
+  canal:{floor:'smooth',wall:'concrete',ramp:'concrete',tint:[0.92,0.96,1.05],night:false,amb:'none',side:'#4a4e5a',music:{seed:74,bpm:132,mood:'minor'}},
+  roof:{floor:'gravel',wall:'parapet',ramp:'wood',tint:[1.02,0.92,0.98],night:false,amb:'none',side:'#3a2e40',music:{seed:81,bpm:108,mood:'dorian'}},
   winter:{floor:'snow',wall:'cabin',ramp:'wood',tint:[0.97,1,1.05],night:false,amb:'snow',side:'#5a4636',music:{seed:93,bpm:116,mood:'major'}},
   foundry:{floor:'metal',wall:'furnace',ramp:'metal',tint:[0.86,0.72,0.66],night:true,amb:'sparks',side:'#24181a',music:{seed:107,bpm:140,mood:'minor'}}
 };
 const HAZ={water:1,lava:1,void:1};
 const FRIC={grass:3.2,snow:1.4,ice:0.12,gravel:1.3};
 const add=(c,v)=>[c[0]+v,c[1]+v,c[2]+v];
+function slab(x,y,S,base,n,seam){const lx=x%S,ly=y%S,v=hash2(Math.floor(x/S),Math.floor(y/S))*10-5;let c=[base[0]+v+n*5,base[1]+v+n*5,base[2]+v+n*6];
+  if(lx===0||ly===0)c=add(c,-(seam||34));else if(lx===1||ly===1)c=add(c,16);else if(lx===S-1||ly===S-1)c=add(c,-12);
+  else if(((lx+ly)%S===Math.floor(S/2))&&hash2(Math.floor(x/S),Math.floor(y/S)+7)>0.7)c=add(c,-7);return c;}
 const MATS={
-  concrete:(x,y,n)=>{let c=[92+n*8,100+n*8,122+n*9];if(x%64===0||y%64===0)c=add(c,-9);if(n>0.988)c=add(c,16);return c;},
-  smooth:(x,y,n)=>{let c=[166+n*7,168+n*7,176+n*7];if(x%96===0||y%96===0)c=add(c,-14);const k=hash2(x>>4,y>>4);if(k>0.93&&((x*3+y*5)%23===0))c=add(c,-22);return c;},
-  asphalt:(x,y,n)=>{let c=[72+n*6,76+n*6,88+n*7];const h=hash2(x*3+1,y*7+2);if(h>0.97)c=add(c,22);else if(h<0.03)c=add(c,-14);return c;},
-  tiles:(x,y,n)=>{const tx=Math.floor(x/24),ty=Math.floor(y/24),alt=(tx+ty)&1;let c=alt?[218,210,200]:[198,188,178];if(x%24===0||y%24===0)c=[150,142,136];else if(x%24===1||y%24===1)c=add(c,10);return add(c,n*6);},
-  planks:(x,y,n)=>{const row=Math.floor(y/8),v=hash2(row,Math.floor((x+row*37)/64));let c=[150+v*26,104+v*18,66+v*10];if(y%8===0)c=add(c,-30);else if(y%8===1)c=add(c,8);if((x+row*37)%64===0)c=add(c,-24);return add(c,n*6);},
-  wood:(x,y,n)=>{const col=Math.floor(x/8),v=hash2(col,Math.floor((y+col*29)/72));let c=[160+v*22,112+v*16,72+v*10];if(x%8===0)c=add(c,-26);if((y+col*29)%72===0)c=add(c,-20);return add(c,n*6);},
-  grass:(x,y,n)=>{const h=hash2(x,y*3);let c=[82,152,74];if(h>0.72)c=[100,174,86];else if(h<0.2)c=[66,130,64];if(hash2(x>>2,y>>2)>0.86)c=add(c,10);if(hash2(x,y)>0.996)c=[255,236,120];return c;},
-  pavers:(x,y,n)=>{const row=Math.floor(y/16),ox=(row&1)*16,bx=Math.floor((x+ox)/32),v=hash2(bx,row);let c=[150+v*18,146+v*14,160+v*12];if(y%16===0||(x+ox)%32===0)c=[104,98,116];else if(y%16===1||(x+ox)%32===1)c=add(c,10);return add(c,n*6);},
-  gravel:(x,y,n)=>{const h=hash2(x,y);let c=[130,122,114];if(h>0.8)c=[152,144,134];else if(h<0.25)c=[104,98,92];if(hash2(x+7,y)>0.975)c=[178,170,152];return c;},
-  snow:(x,y,n)=>{let c=[230+n*8,238+n*7,250];const h=hash2(x>>3,y>>3);if(h>0.8)c=add(c,-6);if(hash2(x,y)>0.988)c=[255,255,255];if(hash2(x>>1,y)>0.995)c=[200,214,236];return c;},
-  ice:(x,y,n)=>{let c=[170+n*10,218+n*8,240];if(((x*2+y)%53)<1)c=[232,250,255];if(((x+y*3)%71)<1)c=[150,200,226];return c;},
-  metal:(x,y,n)=>{let c=[96,100,112];const px=x%8,py=y%8;if((px===2&&py===2)||(px===6&&py===6))c=[136,140,152];else if((px===3&&py===3)||(px===7&&py===7))c=[70,72,82];if(x%64===0||y%64===0)c=[58,60,70];return add(c,n*6);},
-  water:(x,y,n)=>{let c=[38,108,170];const w=Math.sin(x*0.15+y*0.05)+Math.sin(y*0.21-x*0.07);if(w>1.45)c=[110,186,232];else if(w>1.1)c=[70,150,206];else if(w<-1.2)c=[28,86,146];return c;},
+  concrete:(x,y,n)=>slab(x,y,32,[88,96,120],n),
+  smooth:(x,y,n)=>slab(x,y,48,[132,140,160],n,24),
+  asphalt:(x,y,n)=>{let c=[64,70,88];const h=hash2(x*3+1,y*7+2);if(h>0.965)c=add(c,20);else if(h<0.04)c=add(c,-12);return add(c,n*5);},
+  tiles:(x,y,n)=>{const S=24,tx=Math.floor(x/S),ty=Math.floor(y/S);return slab(x,y,S,(tx+ty)&1?[176,178,196]:[156,160,182],n,30);},
+  planks:(x,y,n)=>{const row=Math.floor(y/8),v=hash2(row,Math.floor((x+row*37)/64));let c=[120+v*22,84+v*14,62+v*8];if(y%8===0)c=add(c,-30);else if(y%8===1)c=add(c,12);if((x+row*37)%64===0)c=add(c,-24);return add(c,n*6);},
+  wood:(x,y,n)=>{const col=Math.floor(x/8),v=hash2(col,Math.floor((y+col*29)/72));let c=[146+v*20,100+v*14,72+v*8];if(x%8===0)c=add(c,-30);else if(x%8===1)c=add(c,12);if((y+col*29)%72===0)c=add(c,-22);return add(c,n*6);},
+  grass:(x,y,n)=>{const h=hash2(x,y*3);let c=[58,112,74];if(h>0.72)c=[76,136,84];else if(h<0.2)c=[44,92,62];if(hash2(x>>2,y>>2)>0.86)c=add(c,10);if(hash2(x,y)>0.996)c=[220,230,140];return c;},
+  pavers:(x,y,n)=>slab(x,y,20,[116,112,140],n,30),
+  gravel:(x,y,n)=>{const h=hash2(x,y);let c=[110,108,116];if(h>0.8)c=[132,130,140];else if(h<0.25)c=[88,86,96];if(hash2(x+7,y)>0.975)c=[160,158,166];return c;},
+  snow:(x,y,n)=>{let c=[214+n*8,226+n*7,244];const h=hash2(x>>3,y>>3);if(h>0.8)c=add(c,-8);if(hash2(x,y)>0.988)c=[255,255,255];if(hash2(x>>1,y)>0.995)c=[180,196,226];return c;},
+  ice:(x,y,n)=>{let c=[150+n*10,204+n*8,232];if(((x*2+y)%53)<1)c=[226,246,255];if(((x+y*3)%71)<1)c=[120,176,214];return c;},
+  metal:(x,y,n)=>{let c=slab(x,y,32,[84,90,106],n,30);const px=x%8,py=y%8;if((px===2&&py===2)||(px===6&&py===6))c=add(c,26);else if((px===3&&py===3)||(px===7&&py===7))c=add(c,-16);return c;},
+  water:(x,y,n)=>{let c=[30,86,150];const w=Math.sin(x*0.15+y*0.05)+Math.sin(y*0.21-x*0.07);if(w>1.45)c=[110,186,232];else if(w>1.1)c=[60,134,196];else if(w<-1.2)c=[22,66,124];return c;},
   lava:(x,y,n)=>{const w=Math.sin(x*0.08+y*0.04)*Math.sin(y*0.11-x*0.03);let c=[232,92,30];if(w>0.4)c=[255,196,70];else if(w<-0.3)c=[130,32,20];if(hash2(x>>2,y>>2)>0.92)c=[60,22,20];return c;},
-  void:(x,y,n)=>{let c=[16,18,38];if(hash2(x,y)>0.996)c=[255,220,120];else if(hash2(x>>1,y)>0.998)c=[255,90,90];if(x%40===0)c=[24,26,50];return c;},
-  court:(x,y,n)=>add([66,122,166],n*6),
-  carpet:(x,y,n)=>(((x>>2)+(y>>2))&1)?[152,52,72]:[138,46,64],
-  convE:(x,y,n)=>{let c=[60,62,70];if(((x>>2)+(y>>3))%4===0)c=[96,98,108];if(y%16===0||y%16===15)c=[230,190,60];return c;}
+  void:(x,y,n)=>{let c=[14,16,34];if(hash2(x,y)>0.996)c=[255,220,120];else if(hash2(x>>1,y)>0.998)c=[255,90,90];if(x%40===0)c=[22,24,46];return c;},
+  court:(x,y,n)=>slab(x,y,64,[58,96,140],n,12),
+  carpet:(x,y,n)=>(((x>>2)+(y>>2))&1)?[120,46,74]:[108,40,66],
+  convE:(x,y,n)=>{let c=[54,56,66];if(((x>>2)+(y>>3))%4===0)c=[90,92,104];if(y%16===0||y%16===15)c=[230,190,60];return c;}
 };
 const MATNAMES=Object.keys(MATS);
 
@@ -280,9 +283,10 @@ function paintBox(b,th){
     if(w>40)ptext(x,'CC-'+(100+(b.color||0)*37),6,T+Math.floor(Hh/2)-2,'rgba(255,255,255,.75)',1);
   }else if(k==='planter'){
     F(C([186,182,176]),0,0,w,T);F(C([92,64,44]),2,2,w-4,T-4);
-    for(let i=0;i<(w*T)/9;i++){const xx=2+Math.floor(hash2(i,b.x)*(w-4)),yy=2+Math.floor(hash2(b.y,i)*(T-4));F(C(hash2(i,1)>0.5?[86,160,76]:[64,132,62]),xx,yy,2,2);}
-    for(let i=0;i<w/8;i++)F(['#ff6b81','#ffd166','#ffffff','#b28dff'][i%4],3+Math.floor(hash2(i,9)*(w-6)),3+Math.floor(hash2(9,i)*(T-6)),2,2);
-    front([150,146,140]);
+    F(C([40,34,40]),2,2,w-4,T-4);
+    const nb=Math.max(2,Math.floor(w*T/90));
+    for(let i=0;i<nb;i++){const bx=4+Math.floor(hash2(i,b.x)*(w-8)),by=3+Math.floor(hash2(b.y,i)*(T-6)),r=3+Math.floor(hash2(i,b.y)*4);disc(x,bx,by+1,r,'#1c3626');disc(x,bx,by,r,C([52,96,66]));disc(x,bx-1,by-1,Math.max(1,r-2),C([84,140,86]));F(C([132,186,112]),bx-2,by-r+1,2,1);}
+    front([120,128,146]);F(C([150,158,176]),0,T,w,2);
   }else if(k==='bench'||k==='table'){
     const wc=k==='bench'?[176,120,70]:[188,134,82];F(C(wc),0,0,w,T);for(let yy=0;yy<T;yy+=4)F(C(mixc(wc,[0,0,0],0.3)),0,yy,w,1);
     F(C(mixc(wc,[255,255,255],0.2)),0,0,w,1);F('rgba(0,0,0,0)',0,T,w,Hh);
@@ -332,6 +336,7 @@ function paintBox(b,th){
   }else{
     F(C([150,150,166]),0,0,w,T);F('#e6e9f2',0,0,w,1);front([104,104,120]);
   }
+  if(k!=='car'&&k!=='fuselage'){x.fillStyle='rgba(14,12,30,.85)';x.fillRect(0,0,w,1);x.fillRect(0,0,1,T+Hh);x.fillRect(w-1,0,1,T+Hh);x.fillRect(0,T+Hh-1,w,1);x.fillStyle='rgba(14,12,30,.45)';x.fillRect(0,T,w,1);}
   return c;
 }
 
@@ -364,7 +369,7 @@ function decorSprite(dc,th){
     for(const [dx,dy] of [[-1,0],[1,0],[-0.7,0.6],[0.7,0.6],[0,-1],[-0.6,-0.7],[0.6,-0.7]])for(let i=0;i<18;i++)F(C(i>12?[96,170,80]:[60,130,64]),25+Math.round(dx*i),22+Math.round(dy*i*0.6+i*i*0.02),3,2);
     outline(c,'#1d2a22');
   }else if(k==='lamp'){
-    [c,x]=mk(14,64);ax=7;ay=62;F(C([60,64,80]),6,8,2,54);F(C([90,96,116]),6,8,1,54);F(C([60,64,80]),2,6,10,3);F('#fff2c0',3,9,8,2);F(C([50,54,66]),4,58,6,4);outline(c,'#141020');
+    [c,x]=mk(16,66);ax=8;ay=64;F('#22263a',4,4,8,60);F('#343a54',4,4,2,60);F('#1a1d2c',10,4,2,60);F('#9fd8ff',6,8,4,10);F('#e6f6ff',7,9,2,4);F('#5aa0e0',6,16,4,2);F('#1a1d2c',2,60,12,4);outline(c,'#0e0c1c');
   }else if(k==='barrel'){
     const col=[[200,64,60],[52,104,170],[226,170,46]][(dc.c||0)%3];[c,x]=mk(14,20);ax=7;ay=19;
     F(C(col),1,4,12,15);F(C(mixc(col,[255,255,255],0.25)),2,4,3,15);F(C(mixc(col,[0,0,0],0.3)),11,4,2,15);F(C(mixc(col,[0,0,0],0.35)),1,8,12,1);F(C(mixc(col,[0,0,0],0.35)),1,14,12,1);

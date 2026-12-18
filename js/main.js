@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Hauptschleife ===== */
 const stageEl=document.getElementById('stage'),gcv=document.getElementById('game');
-gcv.width=VW;gcv.height=VH;
+gcv.width=GW;gcv.height=GH;
 const g=gcv.getContext('2d');g.imageSmoothingEnabled=false;
 function resize(){
   const s=Math.min(innerWidth/VW,innerHeight/VH),sc=s>=2?Math.floor(s):s;
@@ -20,12 +20,14 @@ function gameEvent(e){
   if(e.a==='ok'||e.a==='tap'||e.a==='back')return;
   if(e.d){
     prevPress[e.a]=lastPress[e.a];lastPress[e.a]=now;
+    if(e.a==='ollie'&&DF().ollieOnPress&&(p.st==='ground'||p.st==='manual'||p.st==='grind'||p.st==='lip')&&!p.skipRelease){p.charge=0.5;ollie();p.ollied=true;return;}
     if(e.a==='flip')tryFlip();
     else if(e.a==='grab')tryGrab();
     else if(e.a==='down'&&now-lastPress.up<0.3&&(p.st==='ground'||p.st==='air'))manualReq(false);
     else if(e.a==='up'&&now-lastPress.down<0.3&&(p.st==='ground'||p.st==='air'))manualReq(true);
   }else if(e.a==='ollie'){
     if(p.skipRelease){p.skipRelease=false;return;}
+    if(p.ollied){p.ollied=false;return;}
     if(p.st==='ground'||p.st==='manual'||p.st==='grind'||p.st==='lip')ollie();
   }
 }
@@ -42,17 +44,18 @@ function frame(ts){
   processEvents();
   if(state==='loading'){
     U.load.t++;
-    if(U.load.t===2){LV=compileLevel(LEVELS[U.load.i],U.load.i);initRun(U.load.m);state='play';musicPlay(LV.th.music);U.rt=0;}
+    if(U.load.t===2){LV=compileLevel(LEVELS[U.load.i],U.load.i);initRun(U.load.m);state='play';U.rt=0;}
   }else if(state==='play'&&!paused){acc+=d;const h=1/120;let n=0;while(acc>=h&&state==='play'&&!paused&&n<16){step(h);acc-=h;n++;}if(state==='result')U.rt=performance.now();}
-  else{acc=0;if(state!=='play'){setRoll(0);const tt=ts/1000;cam.x=clamp(LV.W/2-VW/2+Math.sin(tt*0.11)*(LV.W/2-VW/2),0,LV.W-VW);cam.y=clamp(LV.H/2-VH/2+Math.sin(tt*0.17)*(LV.H/2-VH/2),-TOP+8,LV.H-VH);}}
+  else{acc=0;if(state!=='play'){setRoll(0);const tt=ts/1000;cam.x=clamp(LV.W/2-GW/2+Math.sin(tt*0.11)*(LV.W/2-GW/2),0,LV.W-GW);cam.y=clamp(LV.H/2-GH/2+Math.sin(tt*0.17)*(LV.H/2-GH/2),-TOP+8,LV.H-GH);}}
   if(state!=='loading'||U.load.t<2)renderWorld(g,ts/1000,state==='play'||state==='result');
   drawUI(ts/1000);drawTouch();
   requestAnimationFrame(frame);
 }
-LV=compileLevel(LEVELS[0],0);
-cam.x=LV.W/2-VW/2;cam.y=LV.H/2-VH/2;
-p=newPlayer(LEVELS[0].start);
-state='title';
-musicPlay(MENU_MUSIC);
-requestAnimationFrame(frame);
-window.__cc={get p(){return p;},get state(){return state;},get run(){return run;},get LV(){return LV;},startLevel,groundAt,SAVE:()=>SAVE,get combo(){return combo;},cam};
+loadArt().then(()=>{
+  LV=compileLevel(LEVELS[0],0);
+  cam.x=LV.W/2-GW/2;cam.y=LV.H/2-GH/2;
+  p=newPlayer(LEVELS[0].start);
+  state='title';
+  requestAnimationFrame(frame);
+});
+window.__cc={DF,SAVE_:()=>SAVE,MUS,TRACKS,musicSelect,get p(){return p;},get state(){return state;},get run(){return run;},get LV(){return LV;},startLevel,groundAt,SAVE:()=>SAVE,get combo(){return combo;},cam};

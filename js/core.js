@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Konstanten & Hilfsfunktionen ===== */
-const VW=480,VH=270,TOP=80,WALL=999,TAU=Math.PI*2,G=420,GR=180;
+const VW=480,VH=270,GW=640,GH=360,TOP=80,WALL=999,TAU=Math.PI*2,G=420,GR=180;
 const FONT='"Pixelify Sans",ui-monospace,Menlo,monospace';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const norm=a=>{a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI;};
@@ -25,10 +25,10 @@ function ptextW(str,s){return String(str).length*4*(s||1)-(s||1);}
 
 /* ===== Speicherstand ===== */
 const SAVE_KEY='cc_save_v2';
-function defaultSave(){return {v:2,cash:0,char:0,board:0,boards:[0],chars:{},goals:{},best:{},music:true,sfx:true};}
+function defaultSave(){return {v:2,cash:0,char:0,board:0,boards:[0],chars:{},goals:{},best:{},music:true,sfx:true,diff:0,tricks:[],track:0};}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&s.v===2)return Object.assign(defaultSave(),s);}catch(e){}return defaultSave();}
 let SAVE=loadSave();
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
-function charSave(id){if(!SAVE.chars[id])SAVE.chars[id]={up:{},skin:0,skins:[0]};return SAVE.chars[id];}
+function charSave(id){if(!SAVE.chars[id])SAVE.chars[id]={up:{},skin:0,skins:[0]};const c=SAVE.chars[id];if(!c.slots)c.slots=JSON.parse(JSON.stringify(DEFAULT_SLOTS));return c;}
 function goalsDone(lid){const g=SAVE.goals[lid];return g?Object.keys(g).length:0;}
 function totalGoals(){let n=0;for(const k in SAVE.goals)n+=Object.keys(SAVE.goals[k]).length;return n;}
