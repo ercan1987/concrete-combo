@@ -47,7 +47,7 @@ func _layout() -> void:
 	var o: float = r * 1.62
 	btns = [
 		{"a": "ollie", "x": cx, "y": cy + o, "r": r * 1.15, "label": "OLLIE", "icon": "▲", "col": Color8(124, 243, 255)},
-		{"a": "flip", "x": cx - o, "y": cy, "r": r, "label": "FLIP", "icon": "⟳", "col": Color8(255, 107, 129)},
+		{"a": "flip", "x": cx - o, "y": cy, "r": r, "label": "FLIP", "icon": "♦", "col": Color8(255, 107, 129)},
 		{"a": "grab", "x": cx, "y": cy - o, "r": r, "label": "GRAB", "icon": "✦", "col": Color8(255, 209, 102)},
 		{"a": "grind", "x": cx + o, "y": cy, "r": r, "label": "GRIND", "icon": "⚡", "col": Color8(61, 220, 151)},
 		{"a": "manual", "x": cx - o * 1.95, "y": cy + o * 1.05, "r": r * 0.76, "label": "MANUAL", "icon": "", "col": Color8(201, 167, 255)},
