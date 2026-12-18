@@ -95,7 +95,7 @@ func _chat_key(e: InputEvent) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_K and main.state == "play" and game.mode == "adv" and not Ctl.typing:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_TAB or e.keycode == KEY_N) and main.state == "play" and game.mode == "adv" and not Ctl.typing:
 		advui.big_map = not advui.big_map
 		get_viewport().set_input_as_handled()
 		return

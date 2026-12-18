@@ -42,7 +42,7 @@ func _process(dt: float) -> void:
 	# Sortier-Y: steht der Skater auf einer Kiste, muss er vor dieser gezeichnet werden
 	var sk: float = p.y
 	if p.st != "bail":
-		for b in game.geo.boxes:
+		for b in game.geo.boxes_in(p.x - 8, p.y - 8, p.x + 8, p.y + 40):
 			if b.kind == "none":
 				continue
 			if p.z >= b.H - 2 and p.x > b.x - 8 and p.x < b.x + b.w + 8 and p.y > b.y - 40 and p.y < b.y + b.h + 8:

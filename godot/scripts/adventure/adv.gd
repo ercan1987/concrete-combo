@@ -141,7 +141,8 @@ func enter(g, lv: SkateLevel, a: String) -> void:
 		if S().found.has(str(it.name)):
 			it.got = true
 			it.queue_redraw()
-	SkatePiece.lazy_pump(Rect2(Vector2(g.p.x, g.p.y) - Vector2(800, 560), Vector2(1600, 1120)), 0)
+	SkatePiece.lazy_pump(Rect2(Vector2(g.p.x, g.p.y) + g.level.global_position - Vector2(800, 560), Vector2(1600, 1120)), 0)
+	_lazy_at = Vector2(-99999, -99999)
 	if a == "eg":
 		var at := Node2D.new()
 		at.name = "AirTraffic"
@@ -155,10 +156,16 @@ func enter(g, lv: SkateLevel, a: String) -> void:
 	lv.add_child(layer)
 
 
+var _lazy_at := Vector2(-99999, -99999)
+var _lazy_more := false
+
+
 func _process(_d: float) -> void:
 	if game != null and is_instance_valid(game.level) and not SkatePiece.lazy_queue.is_empty():
-		var c := Vector2(game.p.x, game.p.y)
-		SkatePiece.lazy_pump(Rect2(c - Vector2(900, 640), Vector2(1800, 1200)), 4000)
+		var c: Vector2 = Vector2(game.p.x, game.p.y) + game.level.global_position
+		if _lazy_more or c.distance_to(_lazy_at) > 96:
+			_lazy_at = c
+			_lazy_more = SkatePiece.lazy_pump(Rect2(c - Vector2(900, 640), Vector2(1800, 1200)), 2500)
 
 
 func leave() -> void:

@@ -5,6 +5,7 @@ var game
 var w: Dictionary
 var canvas: RigCanvas
 var _ready_rig := false
+var _acc := 1.0
 
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _process(dt: float) -> void:
 		_ready_rig = true
 	position = Vector2(w.x, w.y).round()
 	# Detailstufe: weit weg = nicht zeichnen und nicht rendern
-	var far: bool = absf(w.x - game.p.x) > 760 or absf(w.y - game.p.y) > 520
+	var far: bool = not SkatePiece.view.grow(40).has_point(global_position)
 	if far:
 		if visible:
 			visible = false
@@ -29,8 +30,14 @@ func _process(dt: float) -> void:
 		return
 	if not visible:
 		visible = true
-		canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var d := dt if (game.active and not game.paused) else 0.0
+		_acc = 1.0
+	# Passanten mit 30 Bildern/s animieren (Pixel-Leinwand nur dann neu rendern)
+	_acc += dt
+	if _acc < 1.0 / 30.0:
+		return
+	var d: float = minf(_acc, 0.1) if (game.active and not game.paused) else 0.0
+	_acc = 0.0
+	canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
 	canvas.rig.update(d, {"st": "walk", "hd": w.hd, "walk_ph": w.ph, "stun": w.stun > 0})
 	canvas.world_origin = Vector3(w.x, w.y, w.gz)
 	canvas.rig.update_hair(d, canvas.world_origin)

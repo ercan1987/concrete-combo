@@ -141,6 +141,19 @@ func _put(x: float, y: float, w: float, h: float, e: Array) -> void:
 			_grid[k].append(e)
 
 
+## Kisten, deren Fläche das Rechteck berührt (über das Raster, ohne alle Kisten zu durchlaufen)
+func boxes_in(x0: float, y0: float, x1: float, y1: float) -> Array:
+	var out: Array = []
+	for cy in range(int(floor(y0 / CELL)), int(floor(y1 / CELL)) + 1):
+		for cx in range(int(floor(x0 / CELL)), int(floor(x1 / CELL)) + 1):
+			for e in _grid.get(cy * 4096 + cx, []):
+				if e[0] == "b":
+					var b := boxes[e[1]]
+					if not out.has(b):
+						out.append(b)
+	return out
+
+
 ## Höhe/Rampe/Kiste an einer Bodenposition (Reihenfolge wie im Original: Rampen, dann Kisten)
 func ground_at(x: float, y: float) -> Ground:
 	if x < 16 or x >= W - 16 or y < 16 or y >= H - 16:

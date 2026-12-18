@@ -5,6 +5,8 @@ var pl: Dictionary
 var shadow := false
 
 const OUT := Color("#141226")
+static var _ol_cache := {}
+var _last := Vector4(INF, 0, 0, 0)
 
 
 func _process(_d: float) -> void:
@@ -19,14 +21,24 @@ func _process(_d: float) -> void:
 		# in der Luft über allem, am Boden normal y-sortiert
 		z_as_relative = alt < 20
 		z_index = 0 if alt < 20 else 45
-	queue_redraw()
+	var sc: float = pl.scale * (1.0 + alt / 900.0) * 0.85
+	var on := SkatePiece.view.grow(240 * sc).has_point(global_position)
+	visible = on
+	if not on:
+		return
+	var key := Vector4(pl.hd, alt, float(int(Time.get_ticks_msec() / 400) % 2), 0.0)
+	if key != _last:
+		_last = key
+		queue_redraw()
 
 
 func _poly(pts: Array, col: Color, outline: bool) -> void:
 	var pv := PackedVector2Array(pts)
 	if outline:
-		var grown := Geometry2D.offset_polygon(pv, 2.0)
-		for g in grown:
+		var k := str(pts)
+		if not _ol_cache.has(k):
+			_ol_cache[k] = Geometry2D.offset_polygon(pv, 2.0)
+		for g in _ol_cache[k]:
 			draw_colored_polygon(g, OUT)
 	draw_colored_polygon(pv, col)
 

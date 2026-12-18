@@ -1,6 +1,6 @@
 extends Node
 ## Spiellogik eines Laufs: Skater-Physik (Boden, Luft, Grind, Lip, Manual, Bail), Tricks, Combos, Ziele, Kamera.
-## Läuft mit 120 Schritten pro Sekunde (_physics_process).
+## Spielerphysik in 120-Hz-Teilschritten innerhalb von _process (siehe _process/step).
 
 signal run_ended
 
@@ -21,6 +21,8 @@ class P:
 	var safe_x := 0.0; var safe_y := 0.0; var resp_x := 0.0; var resp_y := 0.0; var resp_t := 0.0
 	var hazard := false; var land_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
 	var trick_end_t := -9.0; var tricks_in_air := 0
+	var fakie_t := 0.0          ## wie lange schon rückwärts (Boden) → automatischer Revert
+	var queued = null           ## vorgemerkter Trick {"k": "flip"/"grab", "dir": String, "t": float}
 
 var geo: LevelGeo
 var level: SkateLevel
@@ -82,6 +84,7 @@ var fx: Node2D         ## Partikel & Popups
 
 func _ready() -> void:
 	add_to_group("game")
+	process_priority = -100   ## vor Kamera und Darstellung rechnen
 	Prog.unlocked.connect(_on_unlock)
 
 
@@ -300,6 +303,7 @@ func _spawn_walkers() -> void:
 
 
 var _recycle_t := 0.0
+var _wframe := 0
 
 
 ## Große Karten: Passanten, die weit weg sind, tauchen in der Nähe des Spielers wieder auf
@@ -434,8 +438,22 @@ func _living(dt: float) -> void:
 		_move_vehicles(dt)
 	if mode == "adv":
 		_recycle_walkers(dt)
+	_wframe += 1
+	var wi := 0
 	for w in walkers:
-		_move_walker(w, dt)
+		wi += 1
+		var fx: float = absf(p.x - w.x)
+		var fy: float = absf(p.y - w.y)
+		if fx > 900 or fy > 600:
+			# weit weg: nur jedes 4. Bild bewegen (gleiche Strecke)
+			w.acc = w.get("acc", 0.0) + dt
+			if (_wframe + wi) % 4 != 0:
+				continue
+			_move_walker(w, w.acc)
+			w.acc = 0.0
+			continue
+		_move_walker(w, dt + w.get("acc", 0.0))
+		w.acc = 0.0
 		if w.cool > 0 or p.st == "bail":
 			continue
 		var d := Vector2(p.x - w.x, p.y - w.y).length()
@@ -771,13 +789,38 @@ func try_flip() -> void:
 			big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 		return
 	if p.flip != null or p.grab != null:
+		p.queued = {"k": "flip", "dir": Ctl.dir_key(), "t": now}
 		return
-	var tr = Data.slot_trick("flip", Ctl.dir_key())
+	_start_flip(Ctl.dir_key())
+
+
+func _start_flip(dk: String) -> void:
+	var tr = Data.slot_trick("flip", dk)
 	if tr == null:
 		return
 	var kind: String = tr.a if tr.a != "" else "flip"
-	p.flip = {"id": tr.id, "kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
+	p.flip = {"id": tr.id, "kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "dk": dk, "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
 	Audio.play("flick")
+
+
+## Richtung kurz nach dem Knopf gedrückt? Dann den passenden Trick nehmen (bis 0,09 s)
+func _late_dir() -> void:
+	var dk := Ctl.dir_key()
+	if dk == "":
+		return
+	if p.flip != null and not p.flip.get("special", false) and p.flip.get("dk", "x") == "" and p.flip.t < 0.09:
+		var tr = Data.slot_trick("flip", dk)
+		if tr and tr.id != p.flip.id:
+			combo.tricks.erase(p.flip.e)
+			var kind: String = tr.a if tr.a != "" else "flip"
+			p.flip = {"id": tr.id, "kind": kind, "t": p.flip.t, "dur": FLIP_DUR.get(kind, 0.4), "dk": dk, "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
+			recalc()
+	elif p.grab != null and not p.grab.get("special", false) and p.grab.get("dk", "x") == "" and p.grab.t < 0.09:
+		var tg = Data.slot_trick("grab", dk)
+		if tg and tg.id != p.grab.id:
+			combo.tricks.erase(p.grab.e)
+			p.grab = {"id": tg.id, "name": tg.n, "t": p.grab.t, "dk": dk, "rate": 150 + tg.p * 0.4, "e": add_trick(tg.n, tg.p, "grab")}
+			recalc()
 
 
 func try_grab() -> void:
@@ -795,11 +838,31 @@ func try_grab() -> void:
 			big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 		return
 	if p.flip != null or p.grab != null:
+		p.queued = {"k": "grab", "dir": Ctl.dir_key(), "t": now}
 		return
-	var tr = Data.slot_trick("grab", Ctl.dir_key())
+	_start_grab(Ctl.dir_key())
+
+
+func _start_grab(dk: String) -> void:
+	var tr = Data.slot_trick("grab", dk)
 	if tr == null:
 		return
-	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p, "grab")}
+	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "dk": dk, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p, "grab")}
+
+
+## Vorgemerkten Trick direkt anhängen (Kickflip → Heelflip in einem Sprung), wenn noch Zeit in der Luft ist
+func _chain() -> void:
+	var qd = p.queued
+	p.queued = null
+	if qd == null or qd.get("ground", false) or now - qd.t > 0.4 or p.st != "air":
+		return
+	var tz := p.z - geo.ground_at(p.x, p.y).h
+	var g := grav()
+	var rest := (p.vz + sqrt(maxf(0.0, p.vz * p.vz + 2.0 * g * maxf(0.0, tz)))) / g
+	if rest < 0.3:
+		return
+	if qd.k == "flip": _start_flip(qd.dir if qd.dir != "" else Ctl.dir_key())
+	else: _start_grab(qd.dir if qd.dir != "" else Ctl.dir_key())
 
 
 # ---------- Physik ----------
@@ -875,8 +938,11 @@ func ollie() -> void:
 	takeoff(PS.ollie + PS.ollieC * p.charge + extra, vx, vy)
 	Audio.play("pop")
 	dust(p.x, p.y, p.z, 6)
-	if now - last_press.flip < 0.15:
-		try_flip()
+	var qd = p.queued
+	p.queued = null
+	if qd != null and qd.get("ground", false) and (now - qd.t < 0.25 or (Ctl.held.ollie and now - qd.t < 1.0)):
+		if qd.k == "flip": _start_flip(qd.dir if qd.dir != "" else Ctl.dir_key())
+		else: _start_grab(qd.dir if qd.dir != "" else Ctl.dir_key())
 	elif Ctl.held.grab:
 		try_grab()
 
@@ -1112,6 +1178,7 @@ func land(gn: LevelGeo.Ground) -> void:
 		run.max_spin = maxi(run.max_spin, p.last_spin)
 	run.max_air = maxf(run.max_air, p.peak)
 	p.m = m; p.s = sp; p.vz = 0; p.st = "ground"; p.vert_ramp = null; p.flip = null; p.grab = null; p.land_t = 0.12
+	p.queued = null; p.fakie_t = 0.0
 	p.hd = m + PI if d > PI / 2 else m
 	Audio.play("land", 0.7 if pump else 1.0)
 	dust(p.x, p.y, p.z, 7)
@@ -1138,18 +1205,24 @@ func up_ground(dt: float, manual: bool) -> void:
 		var dv := Ctl.dir_vec()
 		if dv != Vector2.ZERO:
 			var want := atan2(dv.y, dv.x)
-			if p.s < 18:
-				var f := is_fakie()
-				p.m = want
-				p.hd = want + PI if f else want
 			var diff := CC.norm(want - p.m)
-			if absf(diff) > 2.3:
-				p.s = maxf(0, p.s - (60.0 if ice else 280.0) * dt)
-				p.m += signf(diff) * 1.6 * dt
-				if p.s > 60 and randf() < 0.3:
+			if p.s < 30:
+				# (fast) im Stand: Fahrtrichtung sofort, der Körper dreht sich schnell hinterher (Kickturn)
+				p.m = want
+				p.fakie_t = 1.0
+				if p.s < max_s:
+					p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * dt)
+					p.pushing = true
+			elif absf(diff) > 2.3:
+				# Kehrtwende: kräftig carven und etwas bremsen statt festzukleben
+				p.s = maxf(0, p.s - (60.0 if ice else 120.0) * dt)
+				p.m += signf(diff) * (1.4 if ice else float(D.turn) * 0.85) * dt
+				if p.s > 80 and randf() < 0.35:
 					dust(p.x, p.y, p.z, 1)
 			else:
-				var tr := (1.6 if ice else float(D.turn)) * dt
+				# schnell = etwas weitere Kurven, langsam = enger
+				var k := clampf(p.s / max_s, 0.0, 1.2)
+				var tr := (1.6 if ice else float(D.turn) * lerpf(1.35, 0.95, k)) * dt
 				p.m += clampf(diff, -tr, tr)
 				if absf(diff) < 0.9 and p.s < max_s:
 					p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * dt)
@@ -1190,8 +1263,21 @@ func up_ground(dt: float, manual: bool) -> void:
 		if p.s < 0:
 			p.s = -p.s
 			p.m += PI
-	var tgt := p.m + PI if is_fakie() else p.m
-	p.hd += CC.norm(tgt - p.hd) * minf(1, dt * 14)
+	if is_fakie() and not manual:
+		p.fakie_t += dt
+		if p.fakie_t > 0.2:
+			# Revert: in einer kurzen Drehung wieder vorwärts fahren
+			var dr := CC.norm(p.m - p.hd)
+			p.hd += signf(dr) * minf(absf(dr), 11.0 * dt)
+			if not is_fakie():
+				p.fakie_t = 0.0
+				if p.land_win > 0 and not combo.tricks.is_empty():
+					add_trick("Revert", 100, "bonus")
+					p.land_win = maxf(p.land_win, 0.45)
+	else:
+		p.fakie_t = 0.0
+		var tgt := p.m + PI if is_fakie() else p.m
+		p.hd += CC.norm(tgt - p.hd) * minf(1, dt * 14)
 	var cm2 := cos(p.m)
 	var sm2 := sin(p.m)
 	var nx := p.x + cm2 * p.s * dt
@@ -1277,14 +1363,17 @@ func up_air(dt: float) -> void:
 			var d := CC.norm(p.hd - T)
 			var d2 := CC.norm(p.hd - T - PI)
 			var dd := d if absf(d) < absf(d2) else d2
-			if absf(dd) < 0.7:
-				p.hd -= dd * minf(1, dt * 4)
+			if absf(dd) < 1.05:
+				p.hd -= dd * minf(1, dt * 7)
 	p.crouch += ((1.0 if p.grab != null else 0.55) - p.crouch) * minf(1, dt * 10)
+	if p.flip != null or p.grab != null:
+		_late_dir()
 	if p.flip != null:
 		p.flip.t += dt
 		if p.flip.t >= p.flip.dur:
 			p.flip = null
 			p.trick_end_t = now
+			_chain()
 	if p.grab != null:
 		if Ctl.held.grab:
 			p.grab.t += dt
@@ -1293,6 +1382,7 @@ func up_air(dt: float) -> void:
 		else:
 			p.grab = null
 			p.trick_end_t = now
+			_chain()
 	if p.vz < 0 and want_grind():
 		if p.vert_ramp and pz >= p.vert_ramp.H and p.z <= p.vert_ramp.H + 2 and Vector2(p.vx, p.vy).length() < 60:
 			start_lip(p.vert_ramp)
@@ -1473,8 +1563,12 @@ func game_event(e: Dictionary) -> void:
 			ollie()
 			p.ollied = true
 			return
-		if a == "flip": try_flip()
-		elif a == "grab": try_grab()
+		if a == "flip":
+			if p.st == "air": try_flip()
+			elif p.st in ["ground", "manual", "grind", "lip"]: p.queued = {"k": "flip", "dir": Ctl.dir_key(), "t": now, "ground": true}
+		elif a == "grab":
+			if p.st == "air": try_grab()
+			elif p.st in ["ground", "manual", "grind", "lip"]: p.queued = {"k": "grab", "dir": Ctl.dir_key(), "t": now, "ground": true}
 		elif a == "down" and now - last_press.get("up", -9.0) < 0.3 and p.st in ["ground", "air"]: manual_req(false)
 		elif a == "up" and now - last_press.get("down", -9.0) < 0.3 and p.st in ["ground", "air"]: manual_req(true)
 	elif a == "ollie":
@@ -1490,7 +1584,10 @@ func game_event(e: Dictionary) -> void:
 
 # ---------- Schritt ----------
 
-func _physics_process(dt: float) -> void:
+## Läuft einmal pro Bild (nicht im festen Physik-Takt): Spielerphysik in kleinen Teilschritten,
+## die Welt (Passanten, Fahrzeuge, Kamera, Effekte) einmal pro Bild → kein Ruckeln durch ungleich viele Physikschritte.
+func _process(delta: float) -> void:
+	var dt := minf(delta, 0.05)
 	if not active or (paused and not online):
 		return
 	if paused:
@@ -1514,6 +1611,18 @@ func _physics_process(dt: float) -> void:
 
 
 func step(dt: float) -> void:
+	var n := maxi(1, ceili(dt * 120.0 - 0.001))
+	var sub := dt / n
+	for i in n:
+		if not _sim(sub) or not active:
+			return
+	if not active:
+		return
+	_world(dt)
+
+
+## Ein Physik-Teilschritt des Spielers. false = Lauf beendet.
+func _sim(dt: float) -> bool:
 	now += dt
 	if rule in ["career", "score", "graffiti", "combo"] and time_left > 0:
 		time_left -= dt
@@ -1560,23 +1669,17 @@ func step(dt: float) -> void:
 			bank_combo()
 	if p.st != "bail":
 		collect_items()
-	_living(dt)
-	if mode == "adv":
-		Adv.tick(dt)
-	if online:
-		MP.cur_score = live_score()
-		MP.tick(dt, p)
 	var timed := rule in ["career", "score", "graffiti", "combo"]
 	if timed and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
 		bank_combo()
 		end_run()
-		return
+		return false
 	if rule == "combo" and _combo_over and p.st == "ground" and p.bail_t <= 0:
 		end_run()
-		return
+		return false
 	if rule == "combo" and _combo_over and p.st == "bail" and p.bail_t < 0.5:
 		end_run()
-		return
+		return false
 	if rule == "race":
 		race_ms = int(now * 1000)
 		if cp_idx < race_cp.size():
@@ -1589,15 +1692,28 @@ func step(dt: float) -> void:
 				if cp_idx >= race_cp.size():
 					bank_combo()
 					end_run()
-					return
+					return false
 		if now > 300:
 			end_run()
-			return
+			return false
 	rec_t += dt
 	if rec_t >= 1.0 / Ghost.RATE:
 		rec_t -= 1.0 / Ghost.RATE
 		if rec.samples.size() < 6000:
 			rec.add(p)
+	return true
+
+
+## Einmal pro Bild: Welt, Kamera, Effekte
+func _world(dt: float) -> void:
+	_living(dt)
+	if not active:
+		return
+	if mode == "adv":
+		Adv.tick(dt)
+	if online:
+		MP.cur_score = live_score()
+		MP.tick(dt, p)
 	var v := cur_vel()
 	var vs := vis()
 	var tx := p.x + v.x * 0.3 - vs.x / 2

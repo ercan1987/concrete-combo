@@ -29,7 +29,7 @@ Hauptmenü → **Adventure**. Ein großer Flughafen in drei Bereichen (Erdgescho
 - **Obergeschoss** – Sicherheitskontrolle, Duty-Free-Mall, Food Court, Lounge, Crew-Lounge, WCs, Gates B1–B9, Skybar-Terrasse mit **Halfpipe**.
 - **Parkdeck** – Dach des Parkhauses mit Halfpipe, Funbox, Quarterpipes, Rails, Treppen-Gap.
 
-Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 17 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“), 21 Aufträge, 16 versteckte Bordkarten, viele Reisende mit Rollkoffern, Durchsagen, Anzeigetafeln. Minikarte rechts oben, **große Karte mit K** (Handy: Minikarte antippen), Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert. Damit die riesige Karte flüssig bleibt, wird nur die Umgebung um den Spieler gezeichnet.
+Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 17 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“), 21 Aufträge, 16 versteckte Bordkarten, viele Reisende mit Rollkoffern, Durchsagen, Anzeigetafeln. Minikarte rechts oben, **große Karte mit N** (Handy: Minikarte antippen), Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert. Damit die riesige Karte flüssig bleibt, wird nur die Umgebung um den Spieler gezeichnet.
 
 - Inhalte (Figuren, Texte, Quests, Fahrzeuge): `godot/scripts/adventure/airport_data.gd`
 - Logik: `godot/scripts/adventure/adv.gd`, Oberfläche: `godot/scripts/ui/adv_ui.gd`
@@ -67,15 +67,19 @@ Hauptmenü → **Park-Editor**. Unten wählst du das Bauteil, oben gehts zu Test
 Auf dem Handy: einmal tippen setzt den Cursor, nochmal tippen setzt das Teil. Der Park wird automatisch gespeichert.
 
 ## Steuerung
+Nach einer Landung rückwärts (Fakie) dreht sich der Skater automatisch wieder nach vorne – mit laufender Combo gibt das einen „Revert“.
+
 | Taste | Gamepad | Aktion |
 |---|---|---|
 | Pfeile / WASD | Stick / Steuerkreuz | fahren & lenken |
 | Leertaste | A | Ollie |
 | J / K / L (+ Richtung) | X / Y / B | Flip / Grab (halten) / Grind & Lip |
-| ← → in der Luft | | Drehen |
+| ← → in der Luft | | Drehen (loslassen = Drehung wird sauber zu Ende gebracht) |
+| Flip/Grab beim Ollie-Laden | | wird beim Absprung ausgeführt; zweiter Druck in der Luft = Trick anhängen |
 | ↑↓ oder ↓↑ schnell | | Manual / Nose Manual |
 | Special-Balken voll | | J J · K K · L L = Special-Tricks |
 | P / Esc | Start | Pause & Ziele |
+| N | | große Karte (Adventure) |
 | M / R | | Ton aus / Neustart |
 
 ## Im Godot-Editor bearbeiten

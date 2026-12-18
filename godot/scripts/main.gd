@@ -22,6 +22,12 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	process_priority = -200   ## Eingaben vor der Spielphysik verteilen
+	var cs := Node.new()
+	cs.name = "CamStep"
+	cs.set_script(load("res://scripts/game/cam_step.gd"))
+	cs.set("main", self)
+	add_child(cs)
 	editor = Node.new()
 	editor.name = "ParkEditor"
 	editor.set_script(load("res://scripts/editor/park_editor.gd"))
@@ -50,6 +56,14 @@ func _ready() -> void:
 			var mt := Node.new()
 			mt.set_script(load("res://scripts/dev/mptest.gd"))
 			add_child(mt)
+	if "--ctltest" in OS.get_cmdline_user_args():
+		var ct := Node.new()
+		ct.set_script(load("res://scripts/dev/ctltest.gd"))
+		add_child(ct)
+	if "--perftest" in OS.get_cmdline_user_args():
+		var pt := Node.new()
+		pt.set_script(load("res://scripts/dev/perftest.gd"))
+		add_child(pt)
 	if "--advtest" in OS.get_cmdline_user_args():
 		var at := Node.new()
 		at.set_script(load("res://scripts/dev/advtest.gd"))
@@ -73,6 +87,7 @@ func _load_level_scene(path: String) -> void:
 
 func set_level(n: SkateLevel) -> void:
 	game.stop()
+	SkatePiece.cull_off()
 	if level:
 		level.queue_free()
 		world.remove_child(level)
@@ -255,16 +270,20 @@ func _process(d: float) -> void:
 			if load_req.opts.has("park"):
 				set_level(Park.build(load_req.opts.park))
 			elif load_req.opts.has("adv"):
-				SkatePiece.lazy_queue = []
+				SkatePiece.lazy_reset()
 				SkatePiece.lazy_mode = true
 				set_level(load(AirportData.AREAS[load_req.opts.adv].scene).instantiate())
 				SkatePiece.lazy_mode = false
+				SkatePiece.cull_build(level)
 			else:
 				_load_level_scene(Data.LEVELS[load_req.i])
 			game.setup(level, load_req.m, load_req.opts)
 			state = "play"
 			ui.rt = 0
-	# Kamera
+
+
+## Kamera: läuft nach der Spielphysik (CamStep, Priorität -50), damit Kamera und Skater im selben Bild stimmen
+func update_cam(d: float) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	if state == "play" or state == "result":
 		var c: Vector2 = game.cam
@@ -274,7 +293,9 @@ func _process(d: float) -> void:
 		c.y = clampf(c.y, -CC.TOP, level.size.y - vs.y)
 		var z: float = 1.0 + game.zoom_kick
 		cam.zoom = Vector2(z, z)
-		cam.position = (c + vs * (1.0 - 1.0 / z) / 2.0).round()
+		# auf Bildschirm-Pixel runden (nicht auf Spiel-Pixel) → flüssiges Scrollen ohne Ruckeln
+		var px: float = maxf(1.0, get_window().size.x / vs.x)
+		cam.position = ((c + vs * (1.0 - 1.0 / z) / 2.0) * px).round() / px
 	elif state == "editor" and level:
 		cam.zoom = Vector2.ONE
 		var ec: Vector2 = editor.cam_t
@@ -288,6 +309,8 @@ func _process(d: float) -> void:
 		var H := level.size.y
 		cam.position = Vector2(clampf(W / 2.0 - vs.x / 2 + sin(_t * 0.11) * (W / 2.0 - vs.x / 2), 0, maxf(0, W - vs.x)),
 			clampf(H / 2.0 - vs.y / 2 + sin(_t * 0.17) * (H / 2.0 - vs.y / 2), -CC.TOP + 8, maxf(-CC.TOP + 8, H - vs.y))).round()
+	SkatePiece.view = Rect2(cam.position - Vector2(48, 48), vs / cam.zoom + Vector2(96, 140))
+	SkatePiece.cull_update(SkatePiece.view.grow(320))
 
 
 # ---------- Test-Hooks im Browser (window.cc.start(i), window.cc.info()) ----------

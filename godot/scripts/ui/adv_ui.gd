@@ -116,7 +116,7 @@ func draw_big_map() -> void:
 	var VW: float = ui.VW
 	ui.R(0, 0, VW, 270, Color(0.04, 0.03, 0.1, 0.8))
 	ui.ut("KARTE · " + AirportData.AREAS[Adv.area].name, 16, 8, 11, Color("#ffd166"))
-	ui.ut("K / Tippen: schließen", VW - 16, 10, 7, Color(1, 1, 1, 0.6), "right", 600)
+	ui.ut("N / Tippen: schließen", VW - 16, 10, 7, Color(1, 1, 1, 0.6), "right", 600)
 	minimap(16, 26, VW - 32, 236, true)
 
 

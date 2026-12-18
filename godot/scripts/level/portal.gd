@@ -25,7 +25,8 @@ func _rebuild() -> void:
 
 
 func _process(_d: float) -> void:
-	queue_redraw()
+	if SkatePiece.on_screen(Rect2(global_position - Vector2(16, 40), Vector2(size) + Vector2(32, 56))):
+		queue_redraw()
 
 
 func _draw() -> void:

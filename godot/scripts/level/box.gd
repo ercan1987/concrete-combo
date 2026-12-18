@@ -60,7 +60,7 @@ func lazy_rect() -> Rect2:
 
 
 func _process(_d: float) -> void:
-	if _body:
+	if _body and SkatePiece.on_screen(Rect2(global_position - Vector2(8, height + 8), Vector2(size.x + 16, size.y + height + 24))):
 		_body.queue_redraw()
 
 

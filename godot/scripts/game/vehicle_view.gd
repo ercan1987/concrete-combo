@@ -30,7 +30,7 @@ func _process(_d: float) -> void:
 	position = Vector2(v.x, v.y + (v.D / 2.0 if v.horiz else v.L / 2.0)).round()
 	var g = get_tree().get_first_node_in_group("game")
 	if g:
-		visible = absf(v.x - g.p.x) < 900 + v.L and absf(v.y - g.p.y) < 620 + v.L
+		visible = SkatePiece.view.grow(v.L + 40).has_point(global_position)
 	if visible:
 		queue_redraw()
 

@@ -67,7 +67,7 @@ func _process(dt: float) -> void:
 	if gg and gg.active:
 		var lvp0: Vector2 = level().global_position if level() else Vector2.ZERO
 		var lp := global_position - lvp0
-		var far: bool = absf(lp.x - gg.p.x) > 760 or absf(lp.y - gg.p.y) > 520
+		var far: bool = not SkatePiece.view.grow(48).has_point(global_position)
 		if far:
 			if visible:
 				visible = false
@@ -75,7 +75,7 @@ func _process(dt: float) -> void:
 			return
 		if not visible:
 			visible = true
-			canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		canvas.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if talking:
 		var g := get_tree().get_first_node_in_group("game")
 		if g:

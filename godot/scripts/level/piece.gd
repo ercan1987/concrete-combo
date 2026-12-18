@@ -16,6 +16,78 @@ var _dirty := true
 ## Großkarten: Texturen erst malen, wenn das Teil in die Nähe der Kamera kommt
 static var lazy_mode := false
 static var lazy_queue: Array = []
+static var _cells := {}
+static var _indexed := 0
+const LCELL := 512
+## Sichtbarer Bereich (globale Koordinaten), jedes Bild von main.gd gesetzt. Animierte Teile zeichnen nur, wenn sichtbar.
+static var view := Rect2(-1e9, -1e9, 2e9, 2e9)
+
+
+static func on_screen(r: Rect2) -> bool:
+	return view.intersects(r)
+
+
+## Große Karten: Teile außerhalb des Sichtbereichs ganz ausblenden (spart dem Renderer Arbeit)
+static var _vis_cells := {}
+static var _vis_on: Array = []
+static var _vis_key := Rect2i()
+static var cull_on := false
+
+
+static func cull_build(root: Node) -> void:
+	_vis_cells = {}
+	_vis_on = []
+	_vis_key = Rect2i()
+	cull_on = true
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			if c is SkatePiece:
+				var r: Rect2 = c.lazy_rect()
+				for cy in range(int(floor(r.position.y / LCELL)), int(floor(r.end.y / LCELL)) + 1):
+					for cx in range(int(floor(r.position.x / LCELL)), int(floor(r.end.x / LCELL)) + 1):
+						var k := cy * 65536 + cx
+						if not _vis_cells.has(k):
+							_vis_cells[k] = []
+						_vis_cells[k].append(c)
+				c.visible = false
+			elif c is Node2D or c is Node:
+				if c.get_child_count() > 0 and not (c is SubViewport):
+					stack.append(c)
+
+
+static func cull_off() -> void:
+	cull_on = false
+	_vis_cells = {}
+	_vis_on = []
+
+
+static func cull_update(area: Rect2) -> void:
+	if not cull_on:
+		return
+	var key := Rect2i(int(floor(area.position.x / LCELL)), int(floor(area.position.y / LCELL)), int(floor(area.end.x / LCELL)), int(floor(area.end.y / LCELL)))
+	if key == _vis_key:
+		return
+	_vis_key = key
+	var now_on := {}
+	for cy in range(key.position.y, key.size.y + 1):
+		for cx in range(key.position.x, key.size.x + 1):
+			for pc in _vis_cells.get(cy * 65536 + cx, []):
+				now_on[pc] = true
+	for pc in _vis_on:
+		if is_instance_valid(pc) and not now_on.has(pc):
+			pc.visible = false
+	for pc in now_on:
+		if is_instance_valid(pc):
+			pc.visible = true
+	_vis_on = now_on.keys()
+
+
+static func lazy_reset() -> void:
+	lazy_queue = []
+	_cells = {}
+	_indexed = 0
 var _lazy_done := false
 var _queued := false
 
@@ -31,6 +103,13 @@ func _defer() -> bool:
 
 
 func lazy_rect() -> Rect2:
+	var sz = get("size")
+	if sz is Vector2i or sz is Vector2:
+		return Rect2(global_position - Vector2(80, 200), Vector2(sz) + Vector2(160, 280))
+	var en = get("end")
+	if en is Vector2i:
+		var r := Rect2(global_position, Vector2.ZERO).expand(global_position + Vector2(en))
+		return r.grow_individual(60, 200, 60, 60)
 	return Rect2(global_position - Vector2(80, 200), Vector2(400, 400))
 
 
@@ -41,23 +120,39 @@ func lazy_paint() -> void:
 
 
 ## Malt wartende Teile im Bereich view (budget_us = Zeitbudget, 0 = alles im Bereich)
-static func lazy_pump(view: Rect2, budget_us: int) -> void:
+## Rückgabe: true = im Bereich ist noch etwas offen (Budget aufgebraucht)
+static func lazy_pump(area: Rect2, budget_us: int) -> bool:
 	if lazy_queue.is_empty():
-		return
+		return false
+	if lazy_queue.size() > _indexed:
+		for i in range(_indexed, lazy_queue.size()):
+			var pc = lazy_queue[i]
+			if not is_instance_valid(pc):
+				continue
+			var r: Rect2 = pc.lazy_rect()
+			for cy in range(int(floor(r.position.y / LCELL)), int(floor(r.end.y / LCELL)) + 1):
+				for cx in range(int(floor(r.position.x / LCELL)), int(floor(r.end.x / LCELL)) + 1):
+					var k := cy * 65536 + cx
+					if not _cells.has(k):
+						_cells[k] = []
+					_cells[k].append(pc)
+		_indexed = lazy_queue.size()
 	var t0 := Time.get_ticks_usec()
-	var keep: Array = []
-	var stop := false
-	for pc in lazy_queue:
-		if not is_instance_valid(pc):
-			continue
-		if stop or pc._lazy_done or not view.intersects(pc.lazy_rect()):
-			if not pc._lazy_done:
-				keep.append(pc)
-			continue
-		pc.lazy_paint()
-		if budget_us > 0 and Time.get_ticks_usec() - t0 > budget_us:
-			stop = true
-	lazy_queue = keep
+	for cy in range(int(floor(area.position.y / LCELL)), int(floor(area.end.y / LCELL)) + 1):
+		for cx in range(int(floor(area.position.x / LCELL)), int(floor(area.end.x / LCELL)) + 1):
+			var k := cy * 65536 + cx
+			var cell: Array = _cells.get(k, [])
+			if cell.is_empty():
+				continue
+			while not cell.is_empty():
+				var pc = cell.pop_back()
+				if not is_instance_valid(pc) or pc._lazy_done:
+					continue
+				pc.lazy_paint()
+				if budget_us > 0 and Time.get_ticks_usec() - t0 > budget_us:
+					return true
+			_cells.erase(k)
+	return false
 
 
 func _ready() -> void:
