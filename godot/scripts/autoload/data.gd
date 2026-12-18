@@ -211,6 +211,6 @@ func derive(c: Dictionary) -> Dictionary:
 	for st in STATS:
 		s[st[0]] = stat_val(c, st[0])
 	var D := DF()
-	return {"s": s, "maxPush": 140.0 + s.speed * 6, "ollie": 132.0 + s.ollie * 4 + (30.0 if D.ollieOnPress else 0.0), "ollieC": 55.0 + s.ollie * 3,
+	return {"s": s, "maxPush": 140.0 + s.speed * 6, "ollie": 128.0 + s.ollie * 4 + (24.0 if D.ollieOnPress else 0.0), "ollieC": 76.0 + s.ollie * 4,
 		"vertMul": 1.38 + s.air * 0.035, "pumpCap": 128.0 + s.air * 5, "spin": 5.4 + s.spin * 0.42, "landTol": 0.42 + s.landing * 0.035 + D.land,
 		"railK": (1.45 - s.rail * 0.085) * D.balK, "manK": (1.45 - s.manual * 0.085) * D.balK}

@@ -125,7 +125,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		advui.big_map = not advui.big_map
 		get_viewport().set_input_as_handled()
 		return
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and main.state == "play" and game.mode == "adv" and not game.paused and Adv.near_npc != null:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E and main.state == "play" and game.mode == "adv" and not game.paused and Adv.near_npc != null and game.p.st != "air":
 		Adv.talk()
 		get_viewport().set_input_as_handled()
 		return
@@ -1314,7 +1314,7 @@ func draw_options() -> void:
 	var id2: String = ol[osel]
 	var lines: Array = []
 	if id2 == "diff":
-		lines = [Data.DF().name + ": " + ["sehr verzeihend", "ausgewogen", "für Profis"][int(Save.d.diff)], "Einsteiger: Ollie beim Drücken, verzeihende Landungen"]
+		lines = [Data.DF().name + ": " + ["sehr verzeihend", "ausgewogen", "für Profis"][int(Save.d.diff)], "Einsteiger: höhere Sprünge, verzeihende Landungen"]
 	else:
 		lines = [OPT_HINT.get(id2, "")]
 	var yy := 44.0
@@ -1327,7 +1327,7 @@ func draw_options() -> void:
 	ut("↑↓ wählen · ←→ ändern · Enter", 298, 140, 7, Color(1, 1, 1, 0.5), "left", 500)
 
 
-const KEY_LABEL := {"left": "Links", "right": "Rechts", "up": "Hoch", "down": "Runter", "ollie": "Ollie", "flip": "Flip", "grab": "Grab", "grind": "Grind / Lip", "pause": "Pause"}
+const KEY_LABEL := {"left": "Links", "right": "Rechts", "up": "Hoch", "down": "Runter", "ollie": "Ollie", "flip": "Flip", "grab": "Grab", "grind": "Grind / Lip", "spinl": "Drehen links", "spinr": "Drehen rechts", "pause": "Pause"}
 
 
 func keys_event(nav: String, ok: bool, back: bool, tap) -> void:
@@ -1378,15 +1378,15 @@ func draw_keys() -> void:
 	ut("Gamepad", 262, 26, 8, Color("#7cc4ff"), "left", 600)
 	for i in Ctl.REMAP.size():
 		var a: String = Ctl.REMAP[i]
-		var y := 36 + i * 21
+		var y := 34 + i * 18
 		var on := ksel == i
-		btn(i, KEY_LABEL[a], 16, y, 310, 18, on)
+		btn(i, KEY_LABEL[a], 16, y, 310, 16, on)
 		var waiting := kcap == a
-		ut("Taste drücken …" if waiting else Ctl.key_name(a, false), 190, y + 4, 9, INK if on else Color.WHITE, "left", 700, on)
+		ut("Taste drücken …" if waiting else Ctl.key_name(a, false), 190, y + 3, 9, INK if on else Color.WHITE, "left", 700, on)
 		if not waiting:
-			ut(Ctl.key_name(a, true), 262, y + 4, 9, INK if on else Color("#ffd166"), "left", 700, on)
-	var ry := 36 + Ctl.REMAP.size() * 21
-	btn(Ctl.REMAP.size(), "Standard wiederherstellen", 16, ry, 310, 18, ksel == Ctl.REMAP.size())
+			ut(Ctl.key_name(a, true), 262, y + 3, 9, INK if on else Color("#ffd166"), "left", 700, on)
+	var ry := 34 + Ctl.REMAP.size() * 18
+	btn(Ctl.REMAP.size(), "Standard wiederherstellen", 16, ry, 310, 16, ksel == Ctl.REMAP.size())
 	panel(340, 36, 124, 110, 0.88)
 	var yy := 44.0
 	for part in _wrap("Eintrag wählen, Enter drücken, dann die neue Taste oder den Gamepad-Knopf drücken. Esc bricht ab.", 110, 8):

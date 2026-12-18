@@ -1,7 +1,7 @@
 extends Node
 ## Eingabe: Tastatur, Gamepad und Touch landen hier als gedrückte Aktionen + Ereignis-Warteschlange.
 
-const ACTS := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind"]
+const ACTS := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind", "spinl", "spinr"]
 const UI_ACTS := ["ok", "pause", "back", "mute", "restart"]
 
 var held := {}
@@ -14,7 +14,7 @@ var ana_src := ""
 
 
 var last_dev := "key"   ## key / pad / touch – für passende Tasten-Symbole
-const REMAP := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind", "pause"]
+const REMAP := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind", "spinl", "spinr", "pause"]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "↑", 12: "↓", 13: "←", 14: "→"}
 
 
@@ -91,7 +91,7 @@ func key_name(a: String, pad := false) -> String:
 ## Taste für die gerade benutzte Eingabe (Tastatur oder Gamepad)
 func hint(a: String) -> String:
 	if last_dev == "touch":
-		return {"ollie": "OLLIE", "flip": "FLIP", "grab": "GRAB", "grind": "GRIND", "left": "←", "right": "→", "up": "↑", "down": "↓"}.get(a, a)
+		return {"ollie": "OLLIE", "flip": "FLIP", "grab": "GRAB", "grind": "GRIND", "spinl": "⟲", "spinr": "⟳", "left": "←", "right": "→", "up": "↑", "down": "↓"}.get(a, a)
 	return key_name(a, last_dev == "pad")
 
 
@@ -143,7 +143,20 @@ func _input(e: InputEvent) -> void:
 				events.append({"a": a, "d": true})
 
 
+var _trig := {"spinl": false, "spinr": false}
+
+
 func _process(_d: float) -> void:
+	# Schultertasten-Trigger (L2/R2) drehen ebenfalls
+	if Input.get_connected_joypads().size() > 0:
+		for a in ["spinl", "spinr"]:
+			var tv := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT if a == "spinl" else JOY_AXIS_TRIGGER_RIGHT)
+			var on: bool = tv > (0.35 if _trig[a] else 0.55)
+			if on != _trig[a]:
+				_trig[a] = on
+				last_dev = "pad"
+				if on: press(a)
+				else: release(a)
 	# Linker Stick am Gamepad
 	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)) if Input.get_connected_joypads().size() > 0 else Vector2.ZERO
 	if v.length() > 0.25:

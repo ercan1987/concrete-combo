@@ -51,6 +51,8 @@ func _layout() -> void:
 		{"a": "grab", "x": cx, "y": cy - o, "r": r, "label": "GRAB", "icon": "✦", "col": Color8(255, 209, 102)},
 		{"a": "grind", "x": cx + o, "y": cy, "r": r, "label": "GRIND", "icon": "⚡", "col": Color8(61, 220, 151)},
 		{"a": "manual", "x": cx - o * 1.95, "y": cy + o * 1.05, "r": r * 0.76, "label": "MANUAL", "icon": "", "col": Color8(201, 167, 255)},
+		{"a": "spinl", "x": cx - o * 1.3, "y": cy - o * 1.2, "r": r * 0.72, "label": "", "icon": "⟲", "col": Color8(255, 160, 90)},
+		{"a": "spinr", "x": cx + o * 1.3, "y": cy - o * 1.2, "r": r * 0.72, "label": "", "icon": "⟳", "col": Color8(255, 160, 90)},
 	]
 	home = Vector2(m + R * 1.25, h - m - R * 1.25)
 	if c.lh:
@@ -146,7 +148,7 @@ func _input(e: InputEvent) -> void:
 			else:
 				# vom Ollie-Knopf auf einen Trick-Knopf rutschen
 				var b = _hit(p.x, p.y, 1.4)
-				if b and b.a != q.a and b.a != "manual":
+				if b and b.a != q.a and not (b.a in ["manual", "spinl", "spinr"]):
 					_release(q.a)
 					q.a = b.a
 					q.sx = p.x; q.sy = p.y; q.sw = false
@@ -312,7 +314,9 @@ func _draw() -> void:
 			draw_arc(ctr, rr + 3 + pu2 * 2, 0, TAU, 48, Color("#ffd166"), 2.5)
 		# Symbol + Beschriftung
 		var fs := int(b.r * (0.34 if b.a == "manual" else 0.36))
-		if b.icon != "":
+		if b.label == "":
+			_label(f, b.icon, ctr + Vector2(0, -1), int(b.r * 0.7), Color(1, 1, 1, (1.0 if down else 0.85) * minf(1, ak + 0.2)))
+		elif b.icon != "":
 			_label(f, b.icon, ctr + Vector2(0, -fs * 0.25), int(b.r * 0.5), Color(1, 1, 1, (1.0 if down else 0.85) * minf(1, ak + 0.2)))
 			_label(f, b.label, ctr + Vector2(0, b.r * 0.5), fs, Color(1, 1, 1, (0.95 if down else 0.75) * minf(1, ak + 0.2)))
 		else:

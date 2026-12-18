@@ -92,6 +92,14 @@ func _draw() -> void:
 		_shadow(b.x, b.y, 0.0 if bg >= CC.WALL else bg, b.z)
 	var hgt: float = p.z - gz
 	_shadow(p.x, p.y, gz, hgt)
+	# Sprung-Aufladung (Ollie gedrückt halten)
+	if Ctl.held.get("ollie", false) and p.st in ["ground", "manual", "grind", "lip"] and p.charge > 0.04:
+		var bx: float = round(p.x - ox) - 9
+		var by: float = round(p.y - p.z - oy) + 5
+		var full: bool = p.charge >= 0.999
+		draw_rect(Rect2(bx - 1, by - 1, 20, 4), Color(0.07, 0.04, 0.16, 0.75))
+		var col: Color = Color("#ffffff") if full and int(Time.get_ticks_msec() / 70) % 2 == 0 else Color("#ffd166").lerp(Color("#ff6b81"), float(p.charge))
+		draw_rect(Rect2(bx, by, round(18 * float(p.charge)), 2), col)
 	# Höhenlinie bei großen Sprüngen (aus der Draufsicht sonst schwer zu lesen)
 	if p.st == "air" and hgt > 22:
 		var sx := round(p.x - ox)

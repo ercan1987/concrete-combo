@@ -60,6 +60,8 @@ var run := {}
 var p := P.new()
 var combo := {"tricks": [], "base": 0.0}
 var special_on := false
+const CHARGE_RATE := 1.45      ## Sprung aufladen: volle Höhe nach ~0,7 s gedrückt halten
+const AIR_ACC := 170.0         ## Lenken in der Luft (Pfeiltasten / Stick)
 var trick_log: Array = []     ## letzte Tricknamen (Test-Hilfe)
 var rail_hint_ms := -100000   ## Zeitpunkt, zu dem zuletzt eine Rail in Reichweite leuchtete (für Touch-Knopf)
 var spec := 0.0
@@ -845,6 +847,26 @@ func _start_flip(dk: String) -> void:
 	Audio.play("flick")
 
 
+func _air_steer(dt: float) -> void:
+	var k := Ctl.dir_vec()
+	if k == Vector2.ZERO:
+		return
+	var v := Vector2(p.vx, p.vy)
+	if p.vert_ramp:
+		# an der Rampe nur seitlich treiben lassen
+		var u: Vector2 = p.vert_ramp.dirv()
+		var lat := k - u * k.dot(u)
+		v += lat * AIR_ACC * 0.6 * dt
+		p.vx = v.x; p.vy = v.y
+		return
+	var s0 := v.length()
+	v += k * AIR_ACC * dt
+	var cap := maxf(s0, 70.0)
+	if v.length() > cap:
+		v = v.normalized() * cap
+	p.vx = v.x; p.vy = v.y
+
+
 ## Richtung kurz nach dem Knopf gedrückt? Dann den passenden Trick nehmen (bis 0,09 s)
 func _late_dir() -> void:
 	var dk := Ctl.dir_key()
@@ -1314,11 +1336,11 @@ func up_ground(dt: float, manual: bool) -> void:
 					p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * dt)
 					p.pushing = true
 		if Ctl.held.ollie:
-			p.charge = minf(1, p.charge + dt * 2.2)
+			p.charge = minf(1, p.charge + dt * CHARGE_RATE)
 		var tc := (0.4 + 0.6 * p.charge) if Ctl.held.ollie else 0.0
 		p.crouch += (tc - p.crouch) * minf(1, dt * 14)
 	elif Ctl.held.ollie:
-		p.charge = minf(1, p.charge + dt * 2.2)
+		p.charge = minf(1, p.charge + dt * CHARGE_RATE)
 	if p.s > max_s:
 		p.s -= 35 * dt
 	else:
@@ -1430,8 +1452,9 @@ func up_air(dt: float) -> void:
 		if _blk(geo.ground_at(nx, ny)):
 			nx = p.x; ny = p.y
 	p.x = nx; p.y = ny
-	var sw: float = Data.DF().spinWin
-	var sp := (1 if (Ctl.held.right and last_press.right >= p.air_at - sw) else 0) - (1 if (Ctl.held.left and last_press.left >= p.air_at - sw) else 0)
+	# Drehen mit eigenen Tasten (Q/E, LB/RB, LT/RT), Richtungstasten lenken in der Luft
+	var sp := (1 if Ctl.held.get("spinr", false) else 0) - (1 if Ctl.held.get("spinl", false) else 0)
+	_air_steer(dt)
 	if p.auto_spin != 0:
 		var a := signf(p.auto_spin) * minf(absf(p.auto_spin), 9 * dt)
 		p.hd += a; p.spin += a; p.auto_spin -= a
@@ -1514,7 +1537,7 @@ func up_grind(dt: float) -> void:
 	p.y = r.y1 + r.uy * gr.t
 	p.z = r.h
 	if Ctl.held.ollie:
-		p.charge = minf(1, p.charge + dt * 2.2)
+		p.charge = minf(1, p.charge + dt * CHARGE_RATE)
 	p.crouch += (((0.5 + 0.5 * p.charge) if Ctl.held.ollie else 0.3) - p.crouch) * minf(1, dt * 12)
 	if randf() < 0.5:
 		spark(p.x - r.ux * gr.sgn * 6, p.y - r.uy * gr.sgn * 6, p.z, -r.ux * gr.sgn, -r.uy * gr.sgn)
@@ -1530,7 +1553,7 @@ func up_lip(dt: float) -> void:
 	lp.e.pts += 150 * lp.e.f * dt
 	recalc()
 	if Ctl.held.ollie:
-		p.charge = minf(1, p.charge + dt * 2.2)
+		p.charge = minf(1, p.charge + dt * CHARGE_RATE)
 	balance(dt, (1.0 if Ctl.held.up else 0.0) - (1.0 if Ctl.held.down else 0.0), lp.t, PS.manK)
 
 
@@ -1646,11 +1669,6 @@ func game_event(e: Dictionary) -> void:
 	if e.d:
 		prev_press[a] = last_press.get(a, -9.0)
 		last_press[a] = now
-		if a == "ollie" and Data.DF().ollieOnPress and p.st in ["ground", "manual", "grind", "lip"] and not p.skip_release:
-			p.charge = 0.5
-			ollie()
-			p.ollied = true
-			return
 		if a == "flip":
 			if p.st == "air": try_flip()
 			elif p.st in ["ground", "manual", "grind", "lip"]: p.queued = {"k": "flip", "dir": Ctl.dir_key(), "t": now, "ground": true}
@@ -1795,9 +1813,10 @@ func _sim(dt: float) -> bool:
 ## Tutorial-Schritte: [Text, Bedingung]
 const TUT := [
 	["Fahren: Halte eine Richtung (%s) – dein Skater rollt los.", "dist"],
-	["Ollie: Drück %s zum Springen. Gedrückt halten = höher.", "air"],
+	["Ollie: Halte %s gedrückt und lass los – je länger du hältst, desto höher springst du.", "air"],
 	["Flip: Spring und drück in der Luft %s. Mit Richtung gibt es andere Flips.", "flip"],
 	["Grab: Spring und halte in der Luft %s – je länger, desto mehr Punkte.", "grab"],
+	["Drehen: Halte in der Luft %s oder %s für einen Spin (mindestens 180°). Mit den Richtungstasten lenkst du in der Luft.", "spin"],
 	["Grind: Spring auf eine Kante oder Rail und drück %s, kurz bevor du landest. Leuchtet die Rail, passt es.", "grind"],
 	["Manual: Drück schnell %s und dann %s – so verbindest du Tricks.", "manual"],
 	["Rampe: Fahr eine Beckenwand hoch. Tricks kannst du schon beim Hochfahren drücken.", "vert"],
@@ -1821,12 +1840,19 @@ func tut_text() -> String:
 			if Ctl.last_dev == "touch":
 				return Loc.T("Fahren: Zieh den Joystick links in eine Richtung – dein Skater rollt los.")
 			return tpl % (Ctl.hint("left") + "/" + Ctl.hint("right") + "/" + Ctl.hint("up") + "/" + Ctl.hint("down"))
-		"air": return tpl % Ctl.hint("ollie")
+		"air":
+			if Ctl.last_dev == "touch":
+				return Loc.T("Ollie: Halte OLLIE gedrückt und lass los – je länger du hältst, desto höher springst du.")
+			return tpl % Ctl.hint("ollie")
 		"flip":
 			if Ctl.last_dev == "touch" and _touch_swipe():
 				return Loc.T("Flip: Spring und tipp in der Luft auf FLIP. Wisch auf dem Knopf in eine Richtung für andere Flips.")
 			return tpl % Ctl.hint("flip")
 		"grab": return tpl % Ctl.hint("grab")
+		"spin":
+			if Ctl.last_dev == "touch":
+				return Loc.T("Drehen: Halte in der Luft ⟲ oder ⟳ für einen Spin (mindestens 180°). Mit dem Joystick lenkst du in der Luft.")
+			return tpl % [Ctl.hint("spinl"), Ctl.hint("spinr")]
 		"grind": return tpl % Ctl.hint("grind")
 		"manual":
 			if Ctl.last_dev == "touch":
@@ -1846,6 +1872,7 @@ func _tut_tick(dt: float) -> void:
 		"air": ok = p.st == "air" and tut.flag.get("ollie", false)
 		"flip": ok = tut.flag.get("flip", false)
 		"grab": ok = tut.flag.get("grab", false)
+		"spin": ok = tut.flag.get("spin", false)
 		"grind": ok = p.st == "grind"
 		"manual": ok = p.st == "manual"
 		"vert": ok = p.st in ["air", "lip"] and (p.vert_ramp != null or p.st == "lip") and p.z > 30

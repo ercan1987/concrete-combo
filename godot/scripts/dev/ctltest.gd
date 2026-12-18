@@ -46,13 +46,13 @@ func _run() -> void:
 	_reset(160)
 	Ctl.press("ollie"); await _f(3); Ctl.release("ollie")
 	await _f(2)
-	Ctl.press("right")
+	Ctl.press("spinr")
 	var t := 0
 	while g.p.st == "air" and t < 200:
 		await _f(1); t += 1
 		if absf(g.p.spin) >= PI * 0.95:
-			Ctl.release("right")
-	Ctl.release("right")
+			Ctl.release("spinr")
+	Ctl.release("spinr")
 	var landed_fakie: bool = g.is_fakie()
 	print("CT spin=%.0f° st=%s fakie_after_land=%s" % [rad_to_deg(g.p.spin), g.p.st, landed_fakie])
 	await _f(40)

@@ -61,6 +61,10 @@ func _ready() -> void:
 		var ct := Node.new()
 		ct.set_script(load("res://scripts/dev/ctltest.gd"))
 		add_child(ct)
+	if "--jumptest" in OS.get_cmdline_user_args():
+		var jt := Node.new()
+		jt.set_script(load("res://scripts/dev/jumptest.gd"))
+		add_child(jt)
 	if "--loctest" in OS.get_cmdline_user_args():
 		var lt := Node.new()
 		lt.set_script(load("res://scripts/dev/loctest.gd"))
