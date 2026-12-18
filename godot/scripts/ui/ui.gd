@@ -1,0 +1,788 @@
+extends Control
+## Menüs & HUD. Gezeichnet in einem virtuellen 480×270-Raster (wird scharf auf die Bildschirmgröße skaliert).
+
+var main
+var game
+
+var sel := 0; var lsel := 0; var csel := 0; var tab := 0; var ssel := 0; var scroll := 0
+var pmode := "career"; var psel := 0; var rsel := 0; var msg := ""; var msg_t := 0.0
+var tcat := 0; var tslot := 0; var tfocus := 0; var tlist := 0; var jsel := 0; var rt := 0
+var rects: Array = []
+
+var s := 1.0       ## Pixel pro virtueller Einheit
+var VW := 480.0
+var VH := 270.0
+var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
+var t := 0.0
+var is_touch := false
+
+const MENU := ["Karriere", "Free Skate", "Skater wählen", "Trickset", "Shop", "Jukebox", "Schwierigkeit", "Sound"]
+const SHOPTABS := ["Skills", "Tricks", "Outfits", "Boards"]
+const PAUSE := ["Weiter", "Neustart", "Level-Auswahl", "Hauptmenü"]
+const RESULT := ["Nochmal", "Level-Auswahl", "Shop", "Trickset", "Hauptmenü"]
+const GRID := ["ul", "u", "ur", "l", "", "r", "dl", "d", "dr"]
+const INK := Color("#0e0b22")
+
+
+func _ready() -> void:
+	main = get_tree().get_first_node_in_group("main")
+	game = main.get_node("Game")
+	is_touch = DisplayServer.is_touchscreen_available()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	jsel = Audio.idx
+
+
+func _process(d: float) -> void:
+	t += d
+	if msg_t > 0:
+		msg_t -= d
+	queue_redraw()
+
+
+# ---------- Zeichen-Helfer (virtuelle Koordinaten) ----------
+
+func R(x: float, y: float, w: float, h: float, col: Color) -> void:
+	draw_rect(Rect2((x + ox) * s, y * s, w * s, h * s), col)
+
+
+func ut(str: String, x: float, y: float, size: float, col: Color, align := "left", wt := 700, no_stroke := false) -> void:
+	var f: Font = Art.font_bold if wt >= 700 else Art.font_semi
+	var px := int(round(size * s))
+	if px < 4:
+		return
+	var w := f.get_string_size(str, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var X := (x + ox) * s
+	if align == "center": X -= w / 2
+	elif align == "right": X -= w
+	var pos := Vector2(round(X), round(y * s + f.get_ascent(px) * 0.92))
+	if not no_stroke:
+		var ow := int(round(maxf(1.4, size * 0.28) * s))
+		draw_string_outline(f, pos, str, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ow, Color(INK, col.a))
+	draw_string(f, pos, str, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+func tw(str: String, size: float, wt := 700) -> float:
+	var f: Font = Art.font_bold if wt >= 700 else Art.font_semi
+	return f.get_string_size(str, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(size * s))).x / s
+
+
+func panel(x: float, y: float, w: float, h: float, a := 0.88, edge := Color(124 / 255.0, 180 / 255.0, 1, 0.35)) -> void:
+	R(x, y, w, h, Color(16 / 255.0, 14 / 255.0, 36 / 255.0, a))
+	R(x, y, w, 1, edge); R(x, y + h - 1, w, 1, edge); R(x, y, 1, h, edge); R(x + w - 1, y, 1, h, edge)
+
+
+func btn(id, label: String, x: float, y: float, w: float, h: float, on: bool, sub := "", dis := false) -> void:
+	R(x, y, w, h, Color("#ffd166") if on else (Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.6) if dis else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.9)))
+	R(x, y + h - 1, w, 1, INK if on else Color(124 / 255.0, 180 / 255.0, 1, 0.35))
+	ut(label, x + 8, y + round(h / 2) - 6, 11, INK if on else (Color(1, 1, 1, 0.4) if dis else Color.WHITE), "left", 700, on)
+	if sub != "":
+		ut(sub, x + w - 8, y + round(h / 2) - 5, 9, INK if on else Color("#ffd166"), "right", 700, on)
+	rects.append({"id": id, "x": x, "y": y, "w": w, "h": h})
+
+
+func bars(x: float, y: float, base: int, up: int, w: float) -> void:
+	for i in 10:
+		R(x + i * (w / 10), y, w / 10 - 1, 5, Color("#7cc4ff") if i < base else (Color("#ffd166") if i < base + up else Color(1, 1, 1, 0.15)))
+
+
+func img(tex: Texture2D, x: float, y: float, w: float, h: float, region := Rect2(), mod := Color.WHITE) -> void:
+	if region.size == Vector2.ZERO:
+		draw_texture_rect(tex, Rect2((x + ox) * s, y * s, w * s, h * s), false, mod)
+	else:
+		draw_texture_rect_region(tex, Rect2((x + ox) * s, y * s, w * s, h * s), region, mod)
+
+
+func portrait_draw(ci: int, skin: int, x: float, y: float, h: float) -> void:
+	var p := Art.portrait(ci, skin)
+	var sc := h / p.get_height()
+	img(p, x, y, round(p.get_width() * sc), round(h))
+
+
+func frame_draw(ci: int, skin: int, fr: int, x: float, y: float, sc: float, left: bool) -> void:
+	var tex := Art.skater_tex(ci, skin, int(Save.d.board))
+	var f: Dictionary = Art.frames[fr]
+	var dst := Rect2((x + ox) * s, y * s, f.w * sc * s, f.h * sc * s)
+	if left:
+		draw_set_transform(Vector2(dst.position.x * 2 + dst.size.x, 0), 0, Vector2(-1, 1))
+	draw_texture_rect_region(tex, dst, Rect2(f.x, f.y, f.w, f.h))
+	if left:
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+
+func flash(m: String) -> void:
+	msg = m
+	msg_t = 2.0
+
+
+# ---------- Logik ----------
+
+func level_locked(i: int) -> bool:
+	return Save.total_goals() < Data.UNLOCK[i]
+
+
+func shop_rows() -> Array:
+	var ch := Data.ch()
+	var cs := Save.char_save(ch.id)
+	var out := []
+	if tab == 0:
+		for st in Data.STATS:
+			var v := Data.stat_val(ch, st[0])
+			out.append({"label": st[1], "k": st[0], "v": v, "base": int(ch.stats[st[0]]), "up": int(cs.up.get(st[0], 0)), "cost": -1 if v >= 10 else Data.upgrade_cost(v)})
+	elif tab == 1:
+		var arr := []
+		for id in Data.TRICKS:
+			var tr: Dictionary = Data.TRICKS[id]
+			if int(tr.c) > 0:
+				arr.append(tr)
+		var order := func(tt: String) -> int:
+			for i in Data.TCATS.size():
+				if Data.TCATS[i][0] == tt: return i
+			return 9
+		arr.sort_custom(func(a, b): return order.call(a.t) < order.call(b.t) or (order.call(a.t) == order.call(b.t) and a.c < b.c))
+		for tr in arr:
+			out.append({"label": tr.n, "tr": tr, "owned": Save.d.tricks.has(tr.id), "cost": int(tr.c)})
+	elif tab == 2:
+		for i in ch.skins.size():
+			out.append({"label": ch.skins[i].name, "i": i, "owned": _has(cs.skins, i), "eq": int(cs.skin) == i, "cost": int(ch.skins[i].cost)})
+	else:
+		for i in Data.BOARDS.size():
+			var b: Dictionary = Data.BOARDS[i]
+			out.append({"label": b.name, "i": i, "owned": Save.has_int("boards", i), "eq": int(Save.d.board) == i, "cost": int(b.cost), "b": b})
+	return out
+
+
+func _has(arr: Array, v: int) -> bool:
+	for x in arr:
+		if int(x) == v: return true
+	return false
+
+
+func shop_buy() -> void:
+	var ch := Data.ch()
+	var cs := Save.char_save(ch.id)
+	var rows := shop_rows()
+	if ssel >= rows.size():
+		return
+	var row: Dictionary = rows[ssel]
+	var pay := func(c: int) -> bool:
+		if int(Save.d.cash) < c:
+			flash("Nicht genug Geld"); Audio.play("deny"); return false
+		Save.d.cash = int(Save.d.cash) - c
+		Audio.play("buy")
+		return true
+	if tab == 0:
+		if row.cost < 0:
+			flash("Schon auf Maximum"); Audio.play("deny"); return
+		if pay.call(row.cost):
+			cs.up[row.k] = int(cs.up.get(row.k, 0)) + 1
+			flash(row.label + " verbessert!")
+	elif tab == 1:
+		if row.owned:
+			flash("Schon gekauft – im Trickset zuweisen"); return
+		if pay.call(row.cost):
+			Save.d.tricks.append(row.tr.id)
+			flash(row.label + " gekauft! Im Trickset zuweisen")
+	elif tab == 2:
+		if row.owned:
+			cs.skin = row.i; Audio.play("ui"); flash(row.label + " angezogen")
+		elif pay.call(row.cost):
+			cs.skins.append(row.i); cs.skin = row.i; flash(row.label + " gekauft!")
+	else:
+		if row.owned:
+			Save.d.board = row.i; Audio.play("ui"); flash(row.label + " ausgewählt")
+		elif pay.call(row.cost):
+			Save.d.boards.append(row.i); Save.d.board = row.i; flash(row.label + " gekauft!")
+	Save.persist()
+
+
+func t_slots() -> Array:
+	return ["flip", "grab", "grind", "lip"] if Data.TCATS[tcat][0] == "special" else Data.DIRS
+
+
+func t_owned() -> Array:
+	var cat: String = Data.TCATS[tcat][0]
+	var out := []
+	for id in Data.TRICKS:
+		var tr: Dictionary = Data.TRICKS[id]
+		if not Data.owns_trick(id):
+			continue
+		if cat == "special":
+			if tr.t == "special" and tr.get("sub", "") == t_slots()[tslot]:
+				out.append(tr)
+		elif tr.t == cat:
+			out.append(tr)
+	return out
+
+
+func t_assign() -> void:
+	var cat: String = Data.TCATS[tcat][0]
+	var key: String = t_slots()[tslot]
+	var own := t_owned()
+	if tlist >= own.size():
+		return
+	var tr: Dictionary = own[tlist]
+	var sl: Dictionary = Save.char_save(Data.ch().id).slots
+	if cat != "special":
+		for k in Data.DIRS:
+			if sl[cat].get(k, "") == tr.id and k != key:
+				sl[cat][k] = sl[cat].get(key, "")
+	sl[cat][key] = tr.id
+	Save.persist()
+	Audio.play("buy")
+	flash(tr.n + " zugewiesen")
+	tfocus = 0
+
+
+func pause_act(i: int) -> void:
+	if i == 0:
+		game.paused = false
+	elif i == 1:
+		main.start_level(main.level_idx, game.mode)
+	else:
+		game.paused = false
+		game.stop()
+		main.go("levels" if i == 2 else "menu")
+
+
+func result_act(i: int) -> void:
+	match i:
+		0: main.start_level(main.level_idx, game.mode)
+		1: main.go("levels")
+		2: tab = 0; ssel = 0; scroll = 0; main.go("shop")
+		3: tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
+		_: main.go("menu")
+
+
+func menu_act(i: int) -> void:
+	match i:
+		0: pmode = "career"; main.go("levels")
+		1: pmode = "free"; main.go("levels")
+		2: csel = int(Save.d.char); main.go("chars")
+		3: tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
+		4: tab = 0; ssel = 0; scroll = 0; main.go("shop")
+		5: jsel = Audio.idx; main.go("music")
+		6: Save.d.diff = (int(Save.d.diff) + 1) % 3; Save.persist(); Audio.play("ui")
+		7: Save.d.sfx = not Save.d.sfx; Save.persist(); Audio.set_volumes()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		Audio.kick()
+		if main.state == "play" and not game.paused:
+			return
+		var v: Vector2 = e.position / s - Vector2(ox, 0)
+		Ctl.events.append({"a": "tap", "d": true, "x": v.x, "y": v.y})
+		accept_event()
+
+
+func tap_hit(e: Dictionary):
+	for i in range(rects.size() - 1, -1, -1):
+		var r: Dictionary = rects[i]
+		if e.x >= r.x and e.x < r.x + r.w and e.y >= r.y and e.y < r.y + r.h:
+			return r.id
+	return null
+
+
+func ui_event(e: Dictionary) -> void:
+	if not e.d:
+		return
+	var nav: String = e.a
+	var ok := nav == "ok" or nav == "ollie"
+	var back := nav == "pause" or nav == "back" or nav == "grab"
+	var tap = tap_hit(e) if nav == "tap" else null
+	var st: String = main.state
+	if st == "title":
+		if ok or nav == "tap":
+			main.go("menu")
+		return
+	if st == "menu":
+		if nav == "up": sel = posmod(sel - 1, MENU.size()); Audio.play("ui")
+		elif nav == "down": sel = (sel + 1) % MENU.size(); Audio.play("ui")
+		elif ok: menu_act(sel)
+		elif tap != null: sel = tap; menu_act(tap)
+		return
+	if st == "levels":
+		if nav == "left": lsel = (lsel + 9) % 10; Audio.play("ui")
+		elif nav == "right": lsel = (lsel + 1) % 10; Audio.play("ui")
+		elif nav == "up" or nav == "down": lsel = (lsel + 5) % 10; Audio.play("ui")
+		elif back or (tap is String and tap == "back"): main.go("menu")
+		elif ok or tap != null:
+			if tap != null and not (tap is String and tap == "go") and tap != lsel:
+				lsel = tap; Audio.play("ui"); return
+			if level_locked(lsel):
+				flash("Gesperrt: %d Ziele nötig" % Data.UNLOCK[lsel]); Audio.play("deny"); return
+			main.start_level(lsel, pmode)
+		return
+	if st == "chars":
+		if nav == "left": csel = (csel + 4) % 5; Audio.play("ui")
+		elif nav == "right": csel = (csel + 1) % 5; Audio.play("ui")
+		elif back or (tap is String and tap == "back"): main.go("menu")
+		elif ok or tap != null:
+			if tap != null and not (tap is String and tap == "go") and tap != csel:
+				csel = tap; Audio.play("ui"); return
+			Save.d.char = csel; Save.persist(); Audio.play("buy"); flash(Data.CHARS[csel].name + " gewählt"); main.go("menu")
+		return
+	if st == "shop":
+		var n := shop_rows().size()
+		if nav == "left": tab = (tab + 3) % 4; ssel = 0; scroll = 0; Audio.play("ui")
+		elif nav == "right": tab = (tab + 1) % 4; ssel = 0; scroll = 0; Audio.play("ui")
+		elif nav == "up": ssel = posmod(ssel - 1, n); Audio.play("ui")
+		elif nav == "down": ssel = (ssel + 1) % n; Audio.play("ui")
+		elif back or (tap is String and tap == "back"): main.go("menu")
+		elif tap is String and tap == "up": ssel = maxi(0, ssel - 7)
+		elif tap is String and tap == "dn": ssel = mini(n - 1, ssel + 7)
+		elif tap is String and tap.begins_with("tab"): tab = int(tap.substr(3)); ssel = 0; scroll = 0; Audio.play("ui")
+		elif tap is String and tap == "char": csel = int(Save.d.char); main.go("chars")
+		elif ok or tap != null:
+			if tap != null and tap != ssel:
+				ssel = tap; Audio.play("ui")
+			else:
+				shop_buy()
+		if ssel < scroll: scroll = ssel
+		if ssel > scroll + 7: scroll = ssel - 7
+		return
+	if st == "tricks":
+		var own := t_owned()
+		var sp: bool = Data.TCATS[tcat][0] == "special"
+		if (tap is String and tap == "back") or (back and tfocus == 0): main.go("menu"); return
+		if back: tfocus = 0; return
+		if tap is String and tap.begins_with("cat"): tcat = int(tap.substr(3)); tslot = 0; tfocus = 0; Audio.play("ui"); return
+		if tap is String and tap.begins_with("s"): tslot = int(tap.substr(1)); tfocus = 1; tlist = 0; Audio.play("ui"); return
+		if tap is String and tap.begins_with("t"):
+			var i := int(tap.substr(1))
+			if tfocus == 1 and tlist == i: t_assign()
+			else: tfocus = 1; tlist = i; Audio.play("ui")
+			return
+		if tfocus == 0:
+			if sp:
+				if nav == "up" or nav == "left": tslot = (tslot + 3) % 4; Audio.play("ui")
+				elif nav == "down" or nav == "right": tslot = (tslot + 1) % 4; Audio.play("ui")
+			elif nav in ["up", "down", "left", "right"]:
+				var pos := GRID.find(Data.DIRS[tslot])
+				var r := pos / 3
+				var c := pos % 3
+				if nav == "up": r = (r + 2) % 3
+				elif nav == "down": r = (r + 1) % 3
+				elif nav == "left": c = (c + 2) % 3
+				else: c = (c + 1) % 3
+				tslot = Data.DIRS.find(GRID[r * 3 + c]); Audio.play("ui")
+			if nav == "flip": tcat = (tcat + 1) % 5; tslot = 0; Audio.play("ui")
+			if ok: tfocus = 1; tlist = 0; Audio.play("ui")
+		elif not own.is_empty():
+			if nav == "up": tlist = posmod(tlist - 1, own.size()); Audio.play("ui")
+			elif nav == "down": tlist = (tlist + 1) % own.size(); Audio.play("ui")
+			elif ok: t_assign()
+		return
+	if st == "music":
+		if nav == "up": jsel = (jsel + 9) % 10; Audio.play("ui")
+		elif nav == "down": jsel = (jsel + 1) % 10; Audio.play("ui")
+		elif back or (tap is String and tap == "back"): main.go("menu")
+		elif (tap is String and tap == "mus") or nav == "flip": Save.d.music = not Save.d.music; Save.persist(); Audio.set_volumes()
+		elif tap is String and tap == "next": Audio.next(); jsel = Audio.idx; Save.persist()
+		elif ok or tap != null:
+			if tap != null and tap != jsel:
+				jsel = tap; Audio.play("ui"); return
+			Save.d.music = true
+			Audio.select(jsel)
+			Save.persist()
+		return
+	if st == "result":
+		if Time.get_ticks_msec() - rt < 700: return
+		if nav == "up": rsel = (rsel + 4) % 5; Audio.play("ui")
+		elif nav == "down": rsel = (rsel + 1) % 5; Audio.play("ui")
+		elif ok: result_act(rsel)
+		elif tap != null and tap is int: result_act(tap)
+		return
+	if st == "play" and game.paused:
+		if nav == "up": psel = (psel + 3) % 4; Audio.play("ui")
+		elif nav == "down": psel = (psel + 1) % 4; Audio.play("ui")
+		elif nav == "pause": game.paused = false
+		elif ok: pause_act(psel)
+		elif tap != null and tap is int: pause_act(tap)
+
+
+# ---------- Zeichnen ----------
+
+func goals_panel(x: float, y: float, w: float, lid: String, goals: Array, show_cash: bool) -> void:
+	var done: Dictionary = Save.d.goals.get(lid, {})
+	ut("Ziele  %d/%d" % [done.size(), goals.size()], x, y, 9, Color("#7cc4ff"))
+	y += 14
+	for g in goals:
+		if g == null: continue
+		var dn := done.has(g.id)
+		R(x, y + 2, 6, 6, Color("#3ddc97") if dn else Color(1, 1, 1, 0.22))
+		if dn:
+			R(x + 1, y + 4, 2, 2, INK); R(x + 3, y + 5, 2, 2, INK)
+		ut(g.text, x + 10, y, 7, Color("#bdf5d8") if dn else Color.WHITE, "left", 600)
+		if show_cash:
+			ut(CC.money(g.cash), x + w, y, 7, Color(1, 209 / 255.0, 102 / 255.0, 0.5) if dn else Color("#ffd166"), "right", 600)
+		y += 11
+
+
+func now_playing_badge(x: float, y: float, align := "left") -> void:
+	var tr := Audio.now_playing()
+	var age := Time.get_ticks_msec() / 1000.0 - Audio.changed_at
+	var playing: bool = main.state == "play" and not game.paused
+	if playing and age > 5:
+		return
+	var a := minf(1, (5 - age) * 2) if playing else 1.0
+	ut("♪ " + tr.title + " – " + tr.artist, x, y, 8, Color(1, 209 / 255.0, 102 / 255.0, a), align, 600)
+
+
+func _draw() -> void:
+	var sz := size
+	s = sz.y / 270.0
+	VW = sz.x / s
+	VH = 270.0
+	rects = []
+	ox = 0.0
+	var st: String = main.state
+	if st == "play":
+		hud()
+		if game.paused:
+			R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, 0.74))
+			ox = (VW - 480) / 2
+			ut("PAUSE", 24, 24, 24, Color("#ffd166"))
+			for i in PAUSE.size():
+				btn(i, PAUSE[i], 24, 64 + i * 24, 150, 20, psel == i)
+			panel(196, 24, 268, 150, 0.88)
+			goals_panel(206, 32, 248, main.level.level_id, main.level.goals, true)
+			now_playing_badge(24, 170)
+	elif st == "loading":
+		R(0, 0, VW, VH, Color("#0b0a1a"))
+		ut("Lade " + Data.level_info[main.load_req.i].name + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
+	else:
+		var dim := {"title": 0.5, "menu": 0.55, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
+		ox = (VW - 480) / 2
+		match st:
+			"title": draw_title()
+			"menu": draw_menu()
+			"levels": draw_levels()
+			"chars": draw_chars()
+			"shop": draw_shop()
+			"tricks": draw_tricks()
+			"music": draw_music()
+			"result": draw_result()
+	if msg_t > 0:
+		ox = 0
+		var a := minf(1, msg_t * 2)
+		var w := tw(msg, 10) + 20
+		panel(VW / 2 - w / 2, VH - 34, w, 18, 0.96 * a, Color(1, 209 / 255.0, 102 / 255.0, 0.7 * a))
+		ut(msg, VW / 2, VH - 30, 10, Color(1, 209 / 255.0, 102 / 255.0, a), "center")
+
+
+func hud() -> void:
+	var run: Dictionary = game.run
+	var lv: SkateLevel = main.level
+	var right_pad := 44.0 if is_touch else 10.0
+	ut(CC.fmt(run.score), 10, 6, 17, Color.WHITE)
+	ut(CC.money(Save.d.cash) + ("   Free Skate" if game.mode == "free" else ""), 11, 25, 7, Color("#ffd166"), "left", 600)
+	R(10, 35, 82, 6, INK)
+	R(11, 36, 80 * game.spec, 4, (Color("#ffd166") if int(t * 8) % 2 else Color("#ff6b81")) if game.special_on else Color("#ffd166"))
+	ut("SPECIAL – Taste 2×" if game.special_on else "Special", 96, 34, 7, Color("#ffd166") if game.special_on else Color(1, 1, 1, 0.7), "left", 600)
+	if game.mode == "career":
+		var tl := int(ceil(game.time_left))
+		ut("%d:%02d" % [tl / 60, tl % 60], VW - right_pad, 6, 17, Color("#ff6b81") if game.time_left < 10 else Color.WHITE, "right")
+		if game.time_left <= 0:
+			ut("letzte Combo!", VW - right_pad, 25, 7, Color("#ff6b81"), "right", 600)
+	var x := VW / 2 - 70
+	for ch in "SKATE":
+		var got: bool = run.letters.has(ch)
+		R(x, 8, 11, 11, Color("#7cc4ff") if got else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.7))
+		ut(ch, x + 5.5, 9.5, 9, INK if got else Color(1, 1, 1, 0.35), "center", 700, true)
+		x += 13
+	img(Art.item_icon(lv.collect_icon), x + 3, 7, 12, 12)
+	ut("%d/5" % run.items, x + 17, 8, 9, Color("#ffd166"))
+	img(Art.item_icon("tape"), x + 40, 7, 12, 12, Rect2(), Color(1, 1, 1, 1.0 if run.tape else 0.3))
+	if game.mode == "career":
+		ut("Ziele %d/%d" % [Save.goals_done(lv.level_id), lv.goals.size()], x + 56, 8, 9, Color("#bdf5d8"))
+	now_playing_badge(10, 46)
+	var cy0 := 196.0 if is_touch else 222.0
+	var combo: Dictionary = game.combo
+	if not combo.tricks.is_empty():
+		var names: Array = combo.tricks.map(func(q): return q.name)
+		var sstr := " + ".join(names)
+		while names.size() > 1 and tw(sstr, 8, 600) > VW - 60:
+			names.pop_front()
+			sstr = "… + " + " + ".join(names)
+		ut(sstr, VW / 2, cy0, 8, Color.WHITE, "center", 600)
+		ut(CC.fmt(combo.base) + " × " + str(combo.tricks.size()), VW / 2, cy0 + 12, 15, Color("#ffd166") if game.special_on else Color("#7cc4ff"), "center")
+	elif game.last_combo != null and game.last_combo.t > 0:
+		var lc: Dictionary = game.last_combo
+		var a := minf(1, lc.t * 2)
+		ut(lc.text, VW / 2, cy0 + 2, 17, Color(Color("#ff6b81") if lc.bad else Color("#ffd166"), a), "center")
+		var sub: String = lc.get("sub", "")
+		if not lc.bad:
+			var names2: Array = lc.tricks.map(func(q): return q.name)
+			sub = " + ".join(names2)
+			while names2.size() > 1 and tw(sub, 7, 600) > VW - 80:
+				names2.pop_front()
+				sub = "… + " + " + ".join(names2)
+		if sub != "":
+			ut(sub, VW / 2, cy0 + 24, 7, Color(1, 1, 1, 0.9 * a), "center", 600)
+	var ty := 58.0
+	for q in game.toasts:
+		var a2 := minf(1, q.t * 2)
+		var w := tw(q.text, 9) + 16
+		panel(VW / 2 - w / 2, ty, w, 15, 0.92 * a2, Color(1, 209 / 255.0, 102 / 255.0, 0.6 * a2))
+		ut(q.text, VW / 2, ty + 3, 9, Color(q.col, a2), "center")
+		ty += 18
+	if game.now < 5:
+		var a3 := minf(1, (5 - game.now) / 1.2)
+		panel(VW / 2 - 120, 26, 240, 34, 0.88 * a3)
+		ut(lv.display_name, VW / 2, 29, 12, Color(Color("#7cc4ff"), a3), "center")
+		ut(("2 Minuten · Ziele mit P" if game.mode == "career" else "Free Skate · keine Zeit") + " · " + Data.DF().name, VW / 2, 45, 7, Color(1, 1, 1, a3), "center", 600)
+
+
+func draw_title() -> void:
+	ut("CONCRETE", 240, 24 + sin(t * 2) * 2, 40, Color("#ffd166"), "center")
+	ut("COMBO", 240, 66 + sin(t * 2 + 0.5) * 2, 40, Color("#7cc4ff"), "center")
+	var frs := [9, 12, 13, 15, 7]
+	for i in 5:
+		frame_draw(i, int(Save.char_save(Data.CHARS[i].id).skin), frs[i], 240 - 196 + i * 80, 128, 2, i > 2)
+	if int(t * 2) % 2 == 0:
+		ut("Tippen zum Starten" if is_touch else "Enter oder Leertaste", 240, 240, 12, Color.WHITE, "center")
+
+
+func draw_menu() -> void:
+	ut("CONCRETE COMBO", 16, 12, 22, Color("#ffd166"))
+	for i in MENU.size():
+		var sub := ""
+		if i == 6: sub = Data.DF().name
+		elif i == 7: sub = "An" if Save.d.sfx else "Aus"
+		elif i == 5: sub = "An" if Save.d.music else "Aus"
+		btn(i, MENU[i], 16, 42 + i * 23, 170, 20, sel == i, sub)
+	var ci := int(Save.d.char)
+	var ch: Dictionary = Data.CHARS[ci]
+	var cs := Save.char_save(ch.id)
+	panel(200, 42, 264, 206, 0.88)
+	portrait_draw(ci, int(cs.skin), 210, 50, 150)
+	ut(ch.name, 280, 52, 13, Color.WHITE)
+	ut(ch.tag, 280, 69, 8, Color("#7cc4ff"), "left", 600)
+	for i in Data.STATS.size():
+		var k: String = Data.STATS[i][0]
+		ut(Data.STATS[i][1], 280, 86 + i * 12, 7, Color.WHITE, "left", 600)
+		bars(370, 88 + i * 12, int(ch.stats[k]), mini(10, int(ch.stats[k]) + int(cs.up.get(k, 0))) - int(ch.stats[k]), 84)
+	ut("Geld: " + CC.money(Save.d.cash), 280, 176, 11, Color("#ffd166"))
+	ut("Ziele gesamt: %d/100" % Save.total_goals(), 280, 192, 8, Color("#bdf5d8"), "left", 600)
+	ut("Board: " + Data.BOARDS[int(Save.d.board)].name, 280, 204, 8, Color.WHITE, "left", 600)
+	now_playing_badge(210, 226)
+	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen", 16, 230, 8, Color(1, 1, 1, 0.65), "left", 600)
+
+
+func draw_levels() -> void:
+	ut("Karriere · Level wählen" if pmode == "career" else "Free Skate · Level wählen", 16, 10, 14, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	for i in Data.level_info.size():
+		var lv: Dictionary = Data.level_info[i]
+		var cx := 16 + (i % 5) * 90
+		var cy := 30 + (i / 5) * 52
+		var lk := level_locked(i)
+		var on := lsel == i
+		R(cx, cy, 84, 48, Color("#ffd166") if on else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.92))
+		if lk:
+			R(cx + 3, cy + 3, 78, 19, Color("#24203c"))
+			ut("GESPERRT", cx + 42, cy + 4, 7, Color.WHITE, "center", 600)
+			ut("%d Ziele" % Data.UNLOCK[i], cx + 42, cy + 12, 7, Color("#ffd166"), "center", 600)
+		else:
+			var th: Dictionary = Data.THEMES.get(lv.get("theme", "hangar"), Data.THEMES.hangar)
+			var n := 0.62 if th.night else 1.0
+			img(Art.mat_tex(th.floor), cx + 3, cy + 3, 78, 19, Rect2(0, 0, 78, 19), Color(th.tint[0] * n, th.tint[1] * n, th.tint[2] * n))
+		ut(lv.name, cx + 4, cy + 24, 8, INK if on else Color.WHITE, "left", 700, on)
+		ut("%d/%d" % [Save.goals_done(lv.id), lv.goals.size()], cx + 4, cy + 36, 7, INK if on else Color("#bdf5d8"), "left", 600, on)
+		rects.append({"id": i, "x": cx, "y": cy, "w": 84, "h": 48})
+	panel(16, 136, 448, 128, 0.92)
+	var lvs: Dictionary = Data.level_info[lsel]
+	goals_panel(24, 142, 200, lvs.id, lvs.goals, true)
+	ut(lvs.name, 250, 144, 13, Color("#7cc4ff"))
+	ut("Rekord: " + CC.fmt(Save.d.best.get(lvs.id, 0)), 250, 162, 8, Color.WHITE, "left", 600)
+	ut("Schwierigkeit: " + Data.DF().name, 250, 174, 8, Color("#bdf5d8"), "left", 600)
+	if level_locked(lsel):
+		ut("Noch %d Ziele bis zur Freischaltung" % (Data.UNLOCK[lsel] - Save.total_goals()), 250, 234, 8, Color("#ff6b81"), "left", 600)
+	else:
+		btn("go", "Start (2:00)" if pmode == "career" else "Start", 250, 234, 206, 22, true)
+
+
+func draw_chars() -> void:
+	ut("Skater wählen", 16, 10, 14, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	for i in Data.CHARS.size():
+		var ch: Dictionary = Data.CHARS[i]
+		var cx := 16 + i * 90
+		var on := csel == i
+		R(cx, 34, 84, 100, Color("#ffd166") if on else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.92))
+		portrait_draw(i, int(Save.char_save(ch.id).skin), cx + 20, 38, 78)
+		ut(ch.name.split(" ")[0], cx + 42, 118, 9, INK if on else Color.WHITE, "center", 700, on)
+		rects.append({"id": i, "x": cx, "y": 34, "w": 84, "h": 100})
+	var ch2: Dictionary = Data.CHARS[csel]
+	var cs := Save.char_save(ch2.id)
+	panel(16, 140, 448, 122, 0.92)
+	ut(ch2.name, 26, 146, 14, Color.WHITE)
+	ut(ch2.tag, 26, 164, 9, Color("#7cc4ff"), "left", 600)
+	ut(ch2.bio, 26, 178, 8, Color.WHITE, "left", 600)
+	for i in Data.STATS.size():
+		var k: String = Data.STATS[i][0]
+		var col := 0 if i < 4 else 1
+		var yy := 196 + (i % 4) * 14
+		var xx := 26 + col * 220
+		ut(Data.STATS[i][1], xx, yy, 8, Color.WHITE, "left", 600)
+		bars(xx + 92, yy + 2, int(ch2.stats[k]), mini(10, int(ch2.stats[k]) + int(cs.up.get(k, 0))) - int(ch2.stats[k]), 90)
+	btn("go", "Ausgewählt" if int(Save.d.char) == csel else "Diesen Skater nehmen", 262, 236, 196, 20, true)
+
+
+func draw_shop() -> void:
+	ut("Shop", 16, 10, 14, Color("#ffd166"))
+	ut(CC.money(Save.d.cash), 80, 12, 13, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	for i in SHOPTABS.size():
+		btn("tab%d" % i, SHOPTABS[i], 16 + i * 62, 32, 58, 18, tab == i)
+	var ci := int(Save.d.char)
+	var ch: Dictionary = Data.CHARS[ci]
+	var cs := Save.char_save(ch.id)
+	var rows := shop_rows()
+	panel(16, 54, 300, 208, 0.92)
+	var cash := int(Save.d.cash)
+	for k in range(scroll, mini(rows.size(), scroll + 8)):
+		var r: Dictionary = rows[k]
+		var y := 58 + (k - scroll) * 25
+		var on := ssel == k
+		R(20, y, 292, 22, Color(1, 209 / 255.0, 102 / 255.0, 0.22) if on else Color(1, 1, 1, 0.04))
+		rects.append({"id": k, "x": 20, "y": y, "w": 292, "h": 22})
+		if tab == 0:
+			ut(r.label, 26, y + 2, 9, Color.WHITE)
+			bars(26, y + 14, r.base, r.up, 120)
+			ut("MAX" if r.cost < 0 else CC.money(r.cost), 306, y + 6, 9, Color("#3ddc97") if r.cost < 0 else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81")), "right")
+		elif tab == 1:
+			ut(r.label, 26, y + 2, 9, Color.WHITE)
+			var catn := ""
+			for c in Data.TCATS:
+				if c[0] == r.tr.t: catn = c[1]
+			ut(catn + ((" (" + r.tr.sub + " 2×)") if r.tr.has("sub") else "") + " · %d Pkt" % r.tr.p, 26, y + 13, 6, Color("#7cc4ff"), "left", 600)
+			ut("Besitzt du" if r.owned else CC.money(r.cost), 306, y + 6, 9, Color("#3ddc97") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81")), "right")
+		else:
+			ut(r.label, 26, y + 6, 9, Color.WHITE)
+			ut("Aktiv" if r.eq else ("Besitzt du" if r.owned else CC.money(r.cost)), 306, y + 6, 9, Color("#3ddc97") if r.eq else (Color("#7cc4ff") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81"))), "right")
+			if tab == 3:
+				var b: Dictionary = r.b
+				R(150, y + 9, 70, 4, CC.rgb(CC.hsv2rgb(b.h, b.s, minf(1, 0.75 * b.vm))))
+				R(150, y + 8, 70, 1, Color("#2a2236"))
+				R(158, y + 14, 3, 2, Color("#e8dcd0")); R(209, y + 14, 3, 2, Color("#e8dcd0"))
+	if rows.size() > 8:
+		btn("dn", "▼", 290, 32, 26, 18, false)
+		btn("up", "▲", 262, 32, 26, 18, false)
+	panel(324, 54, 140, 208, 0.92)
+	var skin_prev: int = rows[ssel].i if (tab == 2 and ssel < rows.size()) else int(cs.skin)
+	portrait_draw(ci, skin_prev, 354, 60, 130)
+	ut(ch.name, 394, 194, 9, Color.WHITE, "center")
+	btn("char", "Skater wechseln", 330, 236, 128, 20, false)
+	ut(["Upgrades für diesen Skater", "Danach im Trickset zuweisen", "Outfits für diesen Skater", "Boards für alle Skater"][tab], 394, 208, 6, Color(1, 1, 1, 0.75), "center", 600)
+	ut("Tippen: wählen · nochmal: kaufen" if is_touch else "←→ Tab · ↑↓ wählen · Enter kaufen", 394, 220, 6, Color(1, 1, 1, 0.6), "center", 600)
+
+
+func draw_tricks() -> void:
+	var ci := int(Save.d.char)
+	ut("Trickset · " + Data.CHARS[ci].name, 16, 10, 14, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	for i in Data.TCATS.size():
+		btn("cat%d" % i, Data.TCATS[i][1], 16 + i * 90, 32, 86, 18, tcat == i)
+	var cat: String = Data.TCATS[tcat][0]
+	var sl: Dictionary = Save.char_save(Data.CHARS[ci].id).slots[cat]
+	var slots := t_slots()
+	panel(16, 56, 250, 206, 0.92)
+	if cat == "special":
+		var lab := {"flip": "Flip-Taste 2×", "grab": "Grab-Taste 2×", "grind": "Grind-Taste 2×", "lip": "Lip: Grind 2×"}
+		for i in slots.size():
+			var k: String = slots[i]
+			var y := 66 + i * 44
+			var on := tslot == i
+			var inv := on and tfocus == 0
+			R(24, y, 234, 38, (Color("#ffd166") if tfocus == 0 else Color(1, 209 / 255.0, 102 / 255.0, 0.4)) if on else Color(1, 1, 1, 0.05))
+			rects.append({"id": "s%d" % i, "x": 24, "y": y, "w": 234, "h": 38})
+			ut(lab[k], 30, y + 4, 8, INK if inv else Color("#7cc4ff"), "left", 600, inv)
+			var tr = Data.TRICKS.get(sl.get(k, ""), null)
+			ut(tr.n if tr else "—", 30, y + 18, 11, INK if inv else Color.WHITE, "left", 700, inv)
+		ut("Special nur bei vollem Special-Balken", 30, 244, 7, Color(1, 1, 1, 0.65), "left", 600)
+	else:
+		var key := {"flip": "J", "grab": "K", "grind": "L", "lip": "L"}
+		for pos in 9:
+			var k: String = GRID[pos]
+			var i := Data.DIRS.find(k)
+			var r := pos / 3
+			var c := pos % 3
+			var x := 24 + c * 79
+			var y := 64 + r * 64
+			var on := tslot == i
+			var inv := on and tfocus == 0
+			R(x, y, 75, 60, (Color("#ffd166") if tfocus == 0 else Color(1, 209 / 255.0, 102 / 255.0, 0.4)) if on else Color(1, 1, 1, 0.05))
+			rects.append({"id": "s%d" % i, "x": x, "y": y, "w": 75, "h": 60})
+			ut(Data.DIRLABEL[k] + " + " + key[cat], x + 4, y + 4, 8, INK if inv else Color("#7cc4ff"), "left", 700, inv)
+			var tr = Data.TRICKS.get(sl.get(k, ""), null)
+			var nm: String = tr.n if tr else "—"
+			var l1 := ""
+			var l2 := ""
+			for w in nm.split(" "):
+				if l2 == "" and tw((l1 + " " if l1 != "" else "") + w, 8) < 68:
+					l1 = (l1 + " " if l1 != "" else "") + w
+				else:
+					l2 = (l2 + " " if l2 != "" else "") + w
+			ut(l1, x + 4, y + 20, 8, INK if inv else Color.WHITE, "left", 700, inv)
+			if l2 != "":
+				ut(l2, x + 4, y + 31, 8, INK if inv else Color.WHITE, "left", 700, inv)
+			if tr:
+				ut("%d Pkt" % tr.p, x + 4, y + 46, 6, INK if inv else Color("#ffd166"), "left", 600, inv)
+	panel(274, 56, 190, 206, 0.92)
+	ut("Trick wählen · Enter = zuweisen" if tfocus else "Freigeschaltete Tricks", 282, 62, 7, Color("#7cc4ff"), "left", 600)
+	var own := t_owned()
+	var off := maxi(0, mini(tlist - 8, own.size() - 10))
+	for k in range(off, mini(own.size(), off + 10)):
+		var tr: Dictionary = own[k]
+		var y := 76 + (k - off) * 16
+		var on := tfocus == 1 and tlist == k
+		R(280, y, 178, 14, Color("#ffd166") if on else Color(1, 1, 1, 0.04))
+		rects.append({"id": "t%d" % k, "x": 280, "y": y, "w": 178, "h": 14})
+		ut(tr.n, 284, y + 2, 8, INK if on else Color.WHITE, "left", 600, on)
+		ut(str(tr.p), 454, y + 2, 8, INK if on else Color("#ffd166"), "right", 600, on)
+	if own.is_empty():
+		ut("Keine Tricks – im Shop kaufen", 282, 80, 8, Color("#ff6b81"), "left", 600)
+	ut("Slot tippen, dann Trick 2× tippen" if is_touch else "Pfeile Slot · Enter Liste · J Kategorie · K zurück", 282, 244, 6, Color(1, 1, 1, 0.6), "left", 600)
+
+
+func draw_music() -> void:
+	ut("Jukebox", 16, 10, 14, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	btn("mus", "Musik: " + ("An" if Save.d.music else "Aus"), 186, 8, 100, 18, false)
+	btn("next", "Nächster ▶", 290, 8, 86, 18, false)
+	panel(16, 32, 448, 232, 0.92)
+	for i in Data.TRACKS.size():
+		var tr: Dictionary = Data.TRACKS[i]
+		var y := 38 + i * 21
+		var on := jsel == i
+		var pl := Audio.idx == i and Audio.music.playing
+		R(22, y, 436, 19, Color(1, 209 / 255.0, 102 / 255.0, 0.25) if on else Color(1, 1, 1, 0.04))
+		rects.append({"id": i, "x": 22, "y": y, "w": 436, "h": 19})
+		ut(("▶ " if pl else "") + "%d. %s" % [i + 1, tr.title], 28, y + 5, 9, Color("#ffd166") if pl else Color.WHITE)
+		ut(tr.artist, 232, y + 5, 8, Color("#7cc4ff"), "left", 600)
+		ut(tr.genre, 452, y + 6, 7, Color(1, 1, 1, 0.7), "right", 600)
+	ut("Eigene Instrumentals · ca. 3 Min pro Track, 3 Sek Pause · eigene Songs: assets/music", 22, 250, 7, Color(1, 1, 1, 0.6), "left", 600)
+
+
+func draw_result() -> void:
+	var run: Dictionary = game.run
+	var lv: SkateLevel = main.level
+	ut("SESSION VORBEI", 24, 18, 22, Color("#ffd166"))
+	ut(CC.fmt(run.score) + " Punkte", 24, 48, 16, Color.WHITE)
+	ut("Neuer Level-Rekord!" if run.new_best else "Rekord: " + CC.fmt(Save.d.best.get(lv.level_id, 0)), 24, 70, 9, Color("#7cc4ff") if run.new_best else Color(1, 1, 1, 0.8), "left", 600)
+	ut("Beste Combo: " + CC.fmt(run.best_combo), 24, 84, 9, Color("#ffd166"), "left", 600)
+	ut("Verdient: " + CC.money(run.cash) + "  ·  Konto: " + CC.money(Save.d.cash), 24, 98, 9, Color("#ffd166"), "left", 600)
+	for i in RESULT.size():
+		btn(i, RESULT[i], 24, 116 + i * 23, 150, 20, rsel == i)
+	panel(196, 18, 268, 150, 0.88)
+	goals_panel(206, 26, 248, lv.level_id, lv.goals, true)
+	if not run.goals_new.is_empty():
+		panel(196, 174, 268, 76, 0.88, Color(61 / 255.0, 220 / 255.0, 151 / 255.0, 0.6))
+		ut("Neu erfüllt:", 206, 180, 9, Color("#3ddc97"))
+		for i in mini(4, run.goals_new.size()):
+			var g: SkateGoal = run.goals_new[i]
+			ut("✓ " + g.text + "  +" + CC.money(g.cash), 206, 194 + i * 12, 7, Color.WHITE, "left", 600)

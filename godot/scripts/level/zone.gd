@@ -1,0 +1,59 @@
+@tool
+class_name SkateZone
+extends SkatePiece
+## Bodenfläche mit anderem Material (Gras, Eis, Wasser, Lava, Abgrund, Förderband …).
+## Wasser, Lava und Abgrund sind gefährlich (Sturz + Respawn).
+
+@export var size := Vector2i(200, 100):
+	set(v): size = v.max(Vector2i(2, 2)); _changed()
+@export_enum("concrete", "smooth", "asphalt", "tiles", "planks", "wood", "grass", "pavers", "gravel", "snow", "ice", "metal", "water", "lava", "void", "court", "carpet", "convE") var surface := "grass":
+	set(v): surface = v; _changed()
+
+
+func _rebuild() -> void:
+	z_as_relative = false
+	z_index = Z_ZONE
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	set_process(not Engine.is_editor_hint() and (surface == "water" or surface == "lava"))
+	if surface == "lava":
+		var gl := _layer("Glow", Z_SHADE)
+		if not gl.draw.is_connected(_draw_glow):
+			gl.draw.connect(_draw_glow)
+		gl.queue_redraw()
+
+
+func _process(_d: float) -> void:
+	queue_redraw()
+
+
+func _draw_glow() -> void:
+	var gl := get_node("Glow") as Node2D
+	gl.material = _add_mat()
+	for i in 5:
+		var g := 10.0 * (i + 1)
+		var c := Color(0.9, 0.32, 0.07, 0.16)
+		gl.draw_rect(Rect2(-g, -g, size.x + 2 * g, size.y + 2 * g), c)
+
+
+static var _addm: CanvasItemMaterial
+static func _add_mat() -> CanvasItemMaterial:
+	if _addm == null:
+		_addm = CanvasItemMaterial.new()
+		_addm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _addm
+
+
+func _draw() -> void:
+	var t := th()
+	var tint := Color(1, 1, 1) if surface == "lava" else Color(t.tint[0] * (0.62 if t.night else 1.0), t.tint[1] * (0.62 if t.night else 1.0), t.tint[2] * (0.62 if t.night else 1.0))
+	draw_texture_rect_region(Art.mat_tex(surface), Rect2(0, 0, size.x, size.y), Rect2(position.x, position.y, size.x, size.y), tint)
+	if Engine.is_editor_hint() or not (surface == "water" or surface == "lava"):
+		return
+	var tt := Time.get_ticks_msec() / 1000.0
+	var col := Color(220 / 255.0, 245 / 255.0, 1, 0.5) if surface == "water" else Color(1, 240 / 255.0, 180 / 255.0, 0.6)
+	var n := int(size.x * size.y / 600.0)
+	for i in n:
+		var xx := fposmod(CC.hash2(i, int(position.x)) * size.x + tt * (14.0 if surface == "water" else 6.0) * (1 + CC.hash2(int(position.y), i)), size.x)
+		var yy := CC.hash2(i, int(position.y)) * size.y
+		if sin(tt * 3 + i) > 0.4:
+			draw_rect(Rect2(round(xx), round(yy), 2, 1), col)

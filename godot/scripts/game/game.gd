@@ -1,0 +1,1034 @@
+extends Node
+## Spiellogik eines Laufs: Skater-Physik (Boden, Luft, Grind, Lip, Manual, Bail), Tricks, Combos, Ziele, Kamera.
+## Läuft mit 120 Schritten pro Sekunde (_physics_process).
+
+signal run_ended
+
+class P:
+	var x := 0.0; var y := 0.0; var z := 0.0
+	var vx := 0.0; var vy := 0.0; var vz := 0.0
+	var m := 0.0; var s := 0.0; var hd := 0.0
+	var st := "ground"
+	var crouch := 0.0; var charge := 0.0; var pushing := false
+	var flip = null; var grab = null; var spin := 0.0; var auto_spin := 0.0
+	var air_at := 0.0; var z0 := 0.0; var peak := 0.0
+	var vert_ramp: LevelGeo.Ramp = null
+	var takeoff_x := 0.0; var takeoff_y := 0.0
+	var gr = null; var lip = null; var man = null; var man_buf = null
+	var bal := 0.0; var bal_v := 0.0; var wind := 0.0
+	var land_win := 0.0; var bail_t := 0.0; var board = null
+	var skip_release := false; var ollied := false
+	var safe_x := 0.0; var safe_y := 0.0; var resp_x := 0.0; var resp_y := 0.0; var resp_t := 0.0
+	var hazard := false; var land_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
+
+var geo: LevelGeo
+var level: SkateLevel
+var mode := "career"
+var paused := false
+var active := false
+var now := 0.0
+var time_left := 120.0
+var run := {}
+var p := P.new()
+var combo := {"tricks": [], "base": 0.0}
+var special_on := false
+var spec := 0.0
+var pickups: Array = []
+var parts: Array = []
+var popups: Array = []
+var toasts: Array = []
+var last_combo = null
+var shake := 0.0
+var PS := {}
+var ci := 0
+var last_press := {}
+var prev_press := {}
+var cam := Vector2.ZERO
+var face_l := false
+
+var view: Node2D       ## Spieler-Darstellung (im y-sortierten Objects-Node)
+var fx: Node2D         ## Partikel & Popups
+
+
+func _ready() -> void:
+	add_to_group("game")
+	process_physics_priority = 0
+
+
+func vis() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+# ---------- Lauf starten ----------
+
+func setup(lv: SkateLevel, m: String) -> void:
+	level = lv
+	geo = lv.compile()
+	mode = m
+	paused = false
+	now = 0.0
+	time_left = 120.0
+	ci = int(Save.d.char)
+	PS = Data.derive(Data.CHARS[ci])
+	run = {"score": 0, "letters": {}, "items": 0, "tape": false, "gaps": {}, "grinds": {}, "lips": {}, "best_combo": 0, "max_spin": 0,
+		"max_air": 0.0, "max_manual": 0.0, "grind_time": {}, "cash": 0, "goals_new": [], "new_best": false}
+	p = P.new()
+	p.x = geo.start.x; p.y = geo.start.y; p.m = geo.start.z; p.hd = geo.start.z
+	p.safe_x = p.x; p.safe_y = p.y; p.resp_x = p.x; p.resp_y = p.y
+	combo = {"tricks": [], "base": 0.0}
+	special_on = false
+	spec = 0.0
+	pickups = geo.pickups
+	for it in pickups:
+		it.got = false
+		var gq := geo.ground_at(it.global_position.x - lv.global_position.x, it.global_position.y - lv.global_position.y)
+		it.ground_z = 0.0 if gq.h >= CC.WALL else gq.h
+		it.queue_redraw()
+	parts = []; popups = []; toasts = []; last_combo = null; shake = 0.0
+	var v := vis()
+	cam = Vector2(p.x - v.x / 2, p.y - v.y / 2)
+	for a in Ctl.ACTS:
+		last_press[a] = -9.0
+		prev_press[a] = -9.0
+	p.skip_release = Ctl.held.ollie
+	_make_views()
+	active = true
+
+
+func _make_views() -> void:
+	var objs := level.get_node("Objects")
+	view = Node2D.new()
+	view.name = "Player"
+	view.set_script(load("res://scripts/game/player_view.gd"))
+	view.set("game", self)
+	objs.add_child(view)
+	fx = Node2D.new()
+	fx.name = "Effects"
+	fx.set_script(load("res://scripts/game/effects.gd"))
+	fx.set("game", self)
+	fx.z_index = 30
+	level.add_child(fx)
+
+
+func stop() -> void:
+	active = false
+	Audio.set_grind(false)
+	Audio.set_roll(0)
+
+
+# ---------- Combo ----------
+
+func add_trick(nm: String, pts: float) -> Dictionary:
+	var reps := 0
+	for t in combo.tricks:
+		if t.name == nm:
+			reps += 1
+	var f := maxf(0.25, 1.0 - 0.25 * reps)
+	var e := {"name": nm, "pts": pts * f, "f": f}
+	combo.tricks.append(e)
+	recalc()
+	Audio.play("trick")
+	return e
+
+
+func recalc() -> void:
+	var s := 0.0
+	for t in combo.tricks:
+		s += t.pts
+	combo.base = s
+
+
+func bank_combo() -> void:
+	if combo.tricks.is_empty():
+		return
+	var mult: int = combo.tricks.size()
+	var total: int = int(round(combo.base)) * mult
+	run.score += total
+	run.best_combo = maxi(run.best_combo, total)
+	last_combo = {"text": "+" + CC.fmt(total), "tricks": combo.tricks, "t": 2.4, "bad": false, "sub": ""}
+	var was := special_on
+	spec = minf(1.0, spec + total / 4500.0)
+	if spec >= 1.0 and not was:
+		special_on = true
+		popup("SPECIAL!", Color("#ffd166"))
+		Audio.play("special")
+	combo = {"tricks": [], "base": 0.0}
+	Audio.bank(mult)
+	check_goals()
+
+
+func popup(text: String, col: Color) -> void:
+	popups.append({"text": text, "x": p.x, "y": p.y, "z": p.z + 36, "t": 1.4, "col": col})
+
+
+func toast(text: String, col := Color("#ffd166")) -> void:
+	toasts.append({"text": text, "t": 3.2, "col": col})
+
+
+func goal_done(g: SkateGoal) -> bool:
+	match g.type:
+		"score": return run.score >= g.value
+		"skate": return run.letters.size() >= 5
+		"items": return run.items >= 5
+		"tape": return run.tape
+		"combo": return run.best_combo >= g.value
+		"gap": return run.gaps.has(g.tag)
+		"grind": return run.grinds.has(g.tag)
+		"grindtime": return run.grind_time.get(g.tag, 0.0) >= g.value
+		"manual": return run.max_manual >= g.value
+		"spin": return run.max_spin >= g.value
+		"air": return run.max_air >= g.value
+		"lip": return run.lips.has(g.tag)
+	return false
+
+
+func check_goals() -> void:
+	if not active or mode != "career":
+		return
+	var lid := level.level_id
+	if not Save.d.goals.has(lid):
+		Save.d.goals[lid] = {}
+	for g in level.goals:
+		if g and not Save.d.goals[lid].has(g.id) and goal_done(g):
+			Save.d.goals[lid][g.id] = true
+			Save.d.cash += g.cash
+			run.cash += g.cash
+			run.goals_new.append(g)
+			toast("ZIEL: " + g.text + "   +" + CC.money(g.cash))
+			Audio.play("goal")
+			Audio.play("cash")
+			Save.persist()
+
+
+func check_gaps() -> void:
+	for gp in geo.gaps:
+		if CC.in_arr(gp.a, p.takeoff_x, p.takeoff_y) and CC.in_arr(gp.b, p.x, p.y):
+			add_trick(gp.name, gp.pts)
+			if not run.gaps.has(gp.name):
+				run.gaps[gp.name] = true
+				popup("GAP: " + gp.name.to_upper(), Color("#ffd166"))
+			else:
+				popup(gp.name.to_upper() + "!", Color("#ffd166"))
+	check_goals()
+
+
+# ---------- Tricks ----------
+
+func is_fakie() -> bool:
+	return absf(CC.norm(p.hd - p.m)) > PI / 2
+
+
+func want_grind() -> bool:
+	return Ctl.held.grind or now - last_press.grind < Data.DF().gbuf
+
+
+func special_grind_tap() -> bool:
+	return special_on and now - prev_press.grind < 0.6 and now - last_press.grind < 0.35
+
+
+const FLIP_DUR := {"tre": 0.46, "hard": 0.46, "shove": 0.32, "flip2": 0.5, "flip3": 0.62, "shove3": 0.55, "bodyflip": 0.5, "body": 0.45, "north": 0.45}
+
+
+func try_flip() -> void:
+	if p.st != "air":
+		return
+	if special_on and p.flip != null and not p.flip.get("special", false) and p.flip.t < 0.3 and now - prev_press.flip < 0.32:
+		var sp = Data.slot_trick("special", "flip")
+		if sp:
+			combo.tricks.erase(p.flip.e)
+			var a: String = sp.a if sp.a != "" else "under"
+			p.flip = {"kind": a, "t": 0.0, "dur": 0.8 if a == "mctwist" else 0.62, "special": true, "e": add_trick(sp.n, sp.p)}
+			if a == "mctwist":
+				p.auto_spin = PI * 3 * (1.0 if p.hd > 0 else -1.0)
+			popup("SPECIAL!", Color("#ff6b81"))
+			Audio.play("special")
+		return
+	if p.flip != null or p.grab != null:
+		return
+	var tr = Data.slot_trick("flip", Ctl.dir_key())
+	if tr == null:
+		return
+	var kind: String = tr.a if tr.a != "" else "flip"
+	p.flip = {"kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p)}
+	Audio.play("flick")
+
+
+func try_grab() -> void:
+	if p.st != "air":
+		return
+	if special_on and p.grab != null and not p.grab.get("special", false) and p.grab.t < 0.3 and now - prev_press.grab < 0.32:
+		var sp = Data.slot_trick("special", "grab")
+		if sp:
+			combo.tricks.erase(p.grab.e)
+			p.grab = {"name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p)}
+			popup("SPECIAL!", Color("#ff6b81"))
+			Audio.play("special")
+		return
+	if p.flip != null or p.grab != null:
+		return
+	var tr = Data.slot_trick("grab", Ctl.dir_key())
+	if tr == null:
+		return
+	p.grab = {"name": tr.n, "t": 0.0, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p)}
+
+
+# ---------- Physik ----------
+
+func cur_vel() -> Vector2:
+	if p.st == "ground" or p.st == "manual":
+		return Vector2(cos(p.m) * p.s, sin(p.m) * p.s)
+	if p.st == "grind":
+		var r: LevelGeo.Grind = p.gr.r
+		return Vector2(r.ux * p.gr.sgn * p.gr.spd, r.uy * p.gr.sgn * p.gr.spd)
+	return Vector2(p.vx, p.vy)
+
+
+func takeoff(vz: float, vx: float, vy: float) -> void:
+	if p.st == "ground" and p.land_win > 0:
+		bank_combo()
+	if p.st == "grind":
+		Audio.set_grind(false)
+	p.fakie_air = is_fakie() if (p.st == "ground" or p.st == "manual") else false
+	p.st = "air"; p.vz = vz; p.vx = vx; p.vy = vy; p.takeoff_x = p.x; p.takeoff_y = p.y; p.z0 = p.z; p.peak = 0
+	p.spin = 0; p.auto_spin = 0; p.flip = null; p.grab = null; p.vert_ramp = null; p.land_win = 0; p.man = null; p.gr = null; p.lip = null; p.charge = 0; p.air_at = now
+
+
+func place_on_ramp(r: LevelGeo.Ramp, t: float) -> void:
+	if r.dir == "W": p.x = r.x + r.w * (1 - t)
+	elif r.dir == "E": p.x = r.x + r.w * t
+	else: p.y = r.y + r.h * (1 - t)
+	p.z = r.height_at(t)
+
+
+func vert_launch(r: LevelGeo.Ramp, bonus: float) -> void:
+	var u := r.dirv()
+	var vx := cos(p.m) * p.s
+	var vy := sin(p.m) * p.s
+	var dot := vx * u.x + vy * u.y
+	var into := maxf(0, dot)
+	var tx := vx - dot * u.x
+	var ty := vy - dot * u.y
+	place_on_ramp(r, 0.985)
+	if want_grind() and Vector2(tx, ty).length() < 70 and bonus == 0:
+		start_lip(r)
+		return
+	var z := p.z
+	takeoff(into * PS.vertMul + bonus, tx, ty)
+	p.vert_ramp = r
+	p.z0 = r.H
+	p.z = z
+
+
+func ollie() -> void:
+	if p.st == "lip":
+		drop_in()
+		return
+	var vx := 0.0
+	var vy := 0.0
+	var extra := 0.0
+	if p.st == "grind":
+		var r: LevelGeo.Grind = p.gr.r
+		var k := Ctl.dir_vec()
+		vx = r.ux * p.gr.sgn * p.gr.spd + k.x * 55
+		vy = r.uy * p.gr.sgn * p.gr.spd + k.y * 55
+	else:
+		vx = cos(p.m) * p.s
+		vy = sin(p.m) * p.s
+		var gn := geo.ground_at(p.x, p.y)
+		if gn.ramp:
+			var sa := geo.slope_along(gn.ramp, p.x, p.y, p.m)
+			if gn.ramp.vert and sa > 0 and gn.ramp.t_at(p.x, p.y) > 0.6:
+				vert_launch(gn.ramp, 30 + 18 * p.charge)
+				Audio.play("pop")
+				return
+			extra = minf(40, maxf(0, sa) * p.s * 0.8)
+	takeoff(PS.ollie + PS.ollieC * p.charge + extra, vx, vy)
+	Audio.play("pop")
+	dust(p.x, p.y, p.z, 6)
+	if now - last_press.flip < 0.15:
+		try_flip()
+	elif Ctl.held.grab:
+		try_grab()
+
+
+func start_lip(r: LevelGeo.Ramp) -> void:
+	if p.st == "ground" and p.land_win > 0:
+		bank_combo()
+	if p.st == "air":
+		award_air()
+	var u := r.dirv()
+	place_on_ramp(r, 0.985)
+	var sp = Data.slot_trick("special", "lip") if special_grind_tap() else null
+	var tr = sp if sp else Data.slot_trick("lip", Ctl.dir_key())
+	if tr == null:
+		tr = Data.TRICKS.rocktofakie
+	if sp:
+		popup("SPECIAL!", Color("#ff6b81"))
+		Audio.play("special")
+	p.st = "lip"; p.vx = 0; p.vy = 0; p.vz = 0; p.flip = null; p.grab = null; p.vert_ramp = null
+	p.lip = {"r": r, "t": 0.0, "fakie": tr.get("fk", 0) == 1, "e": add_trick(tr.n, tr.p), "ang": atan2(u.y, u.x)}
+	p.hd = atan2(u.y, u.x)
+	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
+	run.lips[r.tag if r.tag != "" else "*"] = true
+	check_goals()
+	Audio.play("land", 0.4)
+
+
+func drop_in() -> void:
+	var r: LevelGeo.Ramp = p.lip.r
+	var u := r.dirv()
+	place_on_ramp(r, 0.93)
+	p.st = "ground"; p.m = atan2(-u.y, -u.x); p.s = 95
+	p.hd = p.m + PI if p.lip.fakie else p.m
+	p.lip = null
+	Audio.play("land", 0.5)
+	dust(p.x, p.y, p.z, 4)
+	if p.man_buf != null and now - p.man_buf.t < 0.4:
+		start_manual(p.man_buf.nose)
+		return
+	if not combo.tricks.is_empty():
+		p.land_win = 0.15
+
+
+func start_grind(r: LevelGeo.Grind) -> void:
+	award_air()
+	var sp = Data.slot_trick("special", "grind") if special_grind_tap() else null
+	var tr = sp if sp else Data.slot_trick("grind", Ctl.dir_key())
+	if tr == null:
+		tr = Data.TRICKS.fiftyfifty
+	if sp:
+		popup("SPECIAL!", Color("#ff6b81"))
+		Audio.play("special")
+	var perp: bool = tr.get("perp", 0) == 1
+	var vd := p.vx * r.ux + p.vy * r.uy
+	var sgn := signf(vd)
+	if absf(vd) < 20:
+		sgn = signf(cos(p.hd) * r.ux + sin(p.hd) * r.uy)
+		if sgn == 0: sgn = 1
+	var tt := clampf((p.x - r.x1) * r.ux + (p.y - r.y1) * r.uy, 0, r.len)
+	p.st = "grind"; p.flip = null; p.grab = null; p.vert_ramp = null
+	p.gr = {"r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p),
+		"bang": atan2(r.uy * sgn, r.ux * sgn) + (PI / 2 if perp else 0.0)}
+	p.hd = atan2(r.uy * sgn, r.ux * sgn)
+	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.h; p.vz = 0
+	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
+	run.grinds[r.tag] = true
+	check_gaps()
+	Audio.play("land", 0.4)
+	Audio.set_grind(true)
+
+
+func start_manual(nose: bool) -> void:
+	p.st = "manual"
+	p.man = {"nose": nose, "t": 0.0, "e": add_trick("Nose Manual" if nose else "Manual", 120 if nose else 100)}
+	p.man_buf = null
+	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0; p.land_win = 0
+
+
+func manual_req(nose: bool) -> void:
+	if p.st == "ground":
+		start_manual(nose)
+	elif p.st == "air":
+		p.man_buf = {"t": now, "nose": nose}
+
+
+func balance(dt: float, input: float, t: float, K: float) -> bool:
+	var d := (1 + t * 0.3) * K
+	if randf() < dt * 1.5:
+		p.wind = (randf() - 0.5) * 2.4 * d
+	p.bal_v += (p.bal * 2.6 * d + p.wind) * dt + input * 6 * dt
+	p.bal_v *= 1 - 0.8 * dt
+	p.bal += p.bal_v * dt
+	if absf(p.bal) >= 1:
+		bail()
+		return false
+	return true
+
+
+func award_air() -> void:
+	var deg := int(round(absf(p.spin) / PI)) * 180
+	if deg >= 180:
+		add_trick(("FS " if p.spin > 0 else "BS ") + str(deg), deg / 180.0 * 150 * (1.5 if deg >= 540 else 1.0))
+		if deg >= 360:
+			popup(str(deg) + "!", Color("#7cf3ff"))
+		p.last_spin = deg
+	else:
+		p.last_spin = 0
+	p.spin = 0
+
+
+func bail() -> void:
+	Audio.set_grind(false)
+	Audio.play("bail")
+	var lost: int = int(round(combo.base)) * combo.tricks.size()
+	last_combo = {"text": "BAIL!", "sub": (CC.fmt(lost) + " Punkte verloren") if lost else "", "t": 2.0, "bad": true, "tricks": []}
+	combo = {"tricks": [], "base": 0.0}
+	special_on = false
+	spec = 0
+	var v := cur_vel()
+	p.vx = v.x * 0.6; p.vy = v.y * 0.6
+	if p.st != "air":
+		p.vz = 0
+	p.board = {"x": p.x, "y": p.y, "z": p.z, "vx": v.x * 1.1, "vy": v.y * 1.1, "vz": 90.0, "rot": p.hd, "vr": 12.0}
+	p.st = "bail"; p.bail_t = 1.4; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
+	shake = 0.3
+
+
+func recover() -> void:
+	if p.hazard:
+		p.x = p.resp_x; p.y = p.resp_y; p.hazard = false
+	p.x = clampf(p.x, 20, geo.W - 20)
+	p.y = clampf(p.y, 20, geo.H - 20)
+	var gn := geo.ground_at(p.x, p.y)
+	if gn.h >= CC.WALL:
+		p.x = p.resp_x; p.y = p.resp_y
+		gn = geo.ground_at(p.x, p.y)
+	p.z = 0.0 if gn.h >= CC.WALL else gn.h
+	p.st = "ground"; p.s = 0; p.board = null; p.crouch = 0; p.charge = 0; p.hd = p.m; p.safe_x = p.x; p.safe_y = p.y
+
+
+func hazard_hit(mat: String) -> void:
+	if mat == "water":
+		Audio.play("splash")
+	burst(p.x, p.y, p.z, Color("#ff8c2a") if mat == "lava" else (Color("#9fd6ff") if mat == "water" else Color("#555577")))
+	p.hazard = true
+	bail()
+	last_combo.text = "PLATSCH!" if mat == "water" else ("AUTSCH!" if mat == "lava" else "ABSTURZ!")
+
+
+func land(gn: LevelGeo.Ground) -> void:
+	var vx := p.vx
+	var vy := p.vy
+	var pump := false
+	if gn.ramp:
+		var r := gn.ramp
+		var t := clampf(r.t_at(p.x, p.y), 0, 1)
+		var sl := r.slope(t)
+		var u := r.dirv()
+		var conv: float = absf(p.vz) * clampf(sl / 1.6, 0, 1) / PS.vertMul
+		if p.vert_ramp == r:
+			conv = minf(PS.pumpCap, conv * 1.06)
+			pump = true
+		vx -= u.x * conv
+		vy -= u.y * conv
+	var sp := Vector2(vx, vy).length()
+	var m := 0.0
+	if sp > 8:
+		m = atan2(vy, vx)
+	elif gn.ramp:
+		var u2 := gn.ramp.dirv()
+		m = atan2(-u2.y, -u2.x)
+	else:
+		m = p.hd
+	if int(Save.d.diff) == 0 and p.flip == null:
+		var a := CC.norm(p.hd - m)
+		var b := CC.norm(p.hd - m - PI)
+		if absf(a) < 1.2 and absf(a) > 0.1: p.hd = m
+		elif absf(b) < 1.2 and absf(b) > 0.1: p.hd = m + PI
+	var d := absf(CC.norm(p.hd - m))
+	var tol: float = PS.landTol
+	p.z = gn.h
+	if (sp > 8 and d > tol and d < PI - tol) or (Data.DF().flipBail and p.flip != null and p.flip.t < p.flip.dur * 0.8):
+		p.m = m; p.s = sp
+		bail()
+		return
+	var mat := geo.mat_at(p.x, p.y)
+	if CC.HAZ.has(mat):
+		p.m = m; p.s = sp
+		hazard_hit(mat)
+		return
+	award_air()
+	check_gaps()
+	if p.last_spin:
+		run.max_spin = maxi(run.max_spin, p.last_spin)
+	run.max_air = maxf(run.max_air, p.peak)
+	p.m = m; p.s = sp; p.vz = 0; p.st = "ground"; p.vert_ramp = null; p.flip = null; p.grab = null; p.land_t = 0.12
+	p.hd = m + PI if d > PI / 2 else m
+	Audio.play("land", 0.7 if pump else 1.0)
+	dust(p.x, p.y, p.z, 7)
+	if p.man_buf != null and now - p.man_buf.t < Data.DF().manWin + 0.1:
+		start_manual(p.man_buf.nose)
+		return
+	p.man_buf = null
+	if not combo.tricks.is_empty():
+		p.land_win = 0.15
+	check_goals()
+
+
+func up_ground(dt: float, manual: bool) -> void:
+	var gnow := geo.ground_at(p.x, p.y)
+	var mat := geo.mat_at(p.x, p.y)
+	var fr: float = CC.FRIC.get(mat, 1.0)
+	var ice := mat == "ice"
+	var max_s: float = PS.maxPush * (1.1 if special_on else 1.0)
+	var D := Data.DF()
+	p.pushing = false
+	if not manual:
+		var dv := Ctl.dir_vec()
+		if dv != Vector2.ZERO:
+			var want := atan2(dv.y, dv.x)
+			if p.s < 18:
+				var f := is_fakie()
+				p.m = want
+				p.hd = want + PI if f else want
+			var diff := CC.norm(want - p.m)
+			if absf(diff) > 2.3:
+				p.s = maxf(0, p.s - (60.0 if ice else 280.0) * dt)
+				p.m += signf(diff) * 1.6 * dt
+				if p.s > 60 and randf() < 0.3:
+					dust(p.x, p.y, p.z, 1)
+			else:
+				var tr := (1.6 if ice else float(D.turn)) * dt
+				p.m += clampf(diff, -tr, tr)
+				if absf(diff) < 0.9 and p.s < max_s:
+					p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * dt)
+					p.pushing = true
+		if Ctl.held.ollie:
+			p.charge = minf(1, p.charge + dt * 2.2)
+		var tc := (0.4 + 0.6 * p.charge) if Ctl.held.ollie else 0.0
+		p.crouch += (tc - p.crouch) * minf(1, dt * 14)
+	elif Ctl.held.ollie:
+		p.charge = minf(1, p.charge + dt * 2.2)
+	if p.s > max_s:
+		p.s -= 35 * dt
+	else:
+		p.s = maxf(0, p.s - (0.0 if p.pushing else (8.0 if manual else 14.0) * fr) * dt)
+	if mat == "convE":
+		var vx := cos(p.m) * p.s + 70 * dt * 8
+		var vy := sin(p.m) * p.s
+		p.s = Vector2(vx, vy).length()
+		if p.s > 1:
+			p.m = atan2(vy, vx)
+	if gnow.ramp:
+		var r := gnow.ramp
+		var t := clampf(r.t_at(p.x, p.y), 0, 1)
+		var sl := r.slope(t)
+		var u := r.dirv()
+		var ax := -CC.GR * sl * u.x
+		var ay := -CC.GR * sl * u.y
+		var cm := cos(p.m)
+		var sm := sin(p.m)
+		if p.s < 4 and sl > 0.05:
+			p.m = atan2(ay, ax)
+			p.s = 4
+		else:
+			p.s += (ax * cm + ay * sm) * dt
+			if p.s > 15:
+				p.m += (-ax * sm + ay * cm) / p.s * dt
+		if p.s < 0:
+			p.s = -p.s
+			p.m += PI
+	var tgt := p.m + PI if is_fakie() else p.m
+	p.hd += CC.norm(tgt - p.hd) * minf(1, dt * 14)
+	var cm2 := cos(p.m)
+	var sm2 := sin(p.m)
+	var nx := p.x + cm2 * p.s * dt
+	var ny := p.y + sm2 * p.s * dt
+	if gnow.ramp and gnow.ramp.vert:
+		var r2 := gnow.ramp
+		if r2.in_lat(nx, ny) and r2.t_at(nx, ny) >= 1:
+			vert_launch(r2, 0)
+			return
+	var gn := geo.ground_at(nx, ny)
+	if gn.h > p.z + 5:
+		var vx2 := cm2 * p.s
+		var vy2 := sm2 * p.s
+		if geo.ground_at(nx, p.y).h > p.z + 5:
+			vx2 = -vx2 * 0.25; nx = p.x
+		if geo.ground_at(p.x, ny).h > p.z + 5:
+			vy2 = -vy2 * 0.25; ny = p.y
+		if p.s > 110:
+			Audio.play("bump")
+		p.s = Vector2(vx2, vy2).length()
+		if p.s > 1:
+			p.m = atan2(vy2, vx2)
+		gn = geo.ground_at(nx, ny)
+		if gn.h > p.z + 5:
+			nx = p.x; ny = p.y; gn = gnow
+	var along := geo.slope_along(gnow.ramp, p.x, p.y, p.m) if gnow.ramp else 0.0
+	p.x = nx; p.y = ny
+	if gn.h < p.z - 3:
+		takeoff(p.s * along * 2.2 if along > 0 else 0.0, cos(p.m) * p.s, sin(p.m) * p.s)
+		return
+	p.z = gn.h
+	var m2 := geo.mat_at(p.x, p.y)
+	if CC.HAZ.has(m2):
+		hazard_hit(m2)
+
+
+func _blk(g: LevelGeo.Ground) -> bool:
+	return g.h >= CC.WALL or (g.box != null and g.h > p.z + 5)
+
+
+func up_air(dt: float) -> void:
+	var pz := p.z
+	p.vz -= CC.G * dt
+	p.z += p.vz * dt
+	p.peak = maxf(p.peak, p.z - p.z0)
+	var nx := p.x + p.vx * dt
+	var ny := p.y + p.vy * dt
+	if p.vert_ramp:
+		var r := p.vert_ramp
+		if r.in_lat(nx, ny):
+			if r.t_at(nx, ny) > 0.985:
+				if r.dir == "W": nx = r.x + r.w * 0.015
+				elif r.dir == "E": nx = r.x + r.w * 0.985
+				else: ny = r.y + r.h * 0.015
+		else:
+			p.vert_ramp = null
+	if _blk(geo.ground_at(nx, ny)):
+		if _blk(geo.ground_at(nx, p.y)):
+			nx = p.x; p.vx = 0
+		if _blk(geo.ground_at(p.x, ny)):
+			ny = p.y; p.vy = 0
+		if _blk(geo.ground_at(nx, ny)):
+			nx = p.x; ny = p.y
+	p.x = nx; p.y = ny
+	var sw: float = Data.DF().spinWin
+	var sp := (1 if (Ctl.held.right and last_press.right >= p.air_at - sw) else 0) - (1 if (Ctl.held.left and last_press.left >= p.air_at - sw) else 0)
+	if p.auto_spin != 0:
+		var a := signf(p.auto_spin) * minf(absf(p.auto_spin), 9 * dt)
+		p.hd += a; p.spin += a; p.auto_spin -= a
+		if absf(p.auto_spin) < 1e-3:
+			p.auto_spin = 0
+	elif sp != 0:
+		var a2: float = sp * PS.spin * dt
+		p.hd += a2; p.spin += a2
+	else:
+		var T = null
+		if p.vert_ramp:
+			var u := p.vert_ramp.dirv()
+			T = atan2(-u.y, -u.x)
+		elif Vector2(p.vx, p.vy).length() > 15:
+			T = atan2(p.vy, p.vx)
+		if T != null:
+			var d := CC.norm(p.hd - T)
+			var d2 := CC.norm(p.hd - T - PI)
+			var dd := d if absf(d) < absf(d2) else d2
+			if absf(dd) < 0.7:
+				p.hd -= dd * minf(1, dt * 4)
+	p.crouch += ((1.0 if p.grab != null else 0.55) - p.crouch) * minf(1, dt * 10)
+	if p.flip != null:
+		p.flip.t += dt
+		if p.flip.t >= p.flip.dur:
+			p.flip = null
+	if p.grab != null:
+		if Ctl.held.grab:
+			p.grab.t += dt
+			p.grab.e.pts += p.grab.rate * p.grab.e.f * dt
+			recalc()
+		else:
+			p.grab = null
+	if p.vz < 0 and want_grind():
+		if p.vert_ramp and pz >= p.vert_ramp.H and p.z <= p.vert_ramp.H + 2 and Vector2(p.vx, p.vy).length() < 60:
+			start_lip(p.vert_ramp)
+			return
+		var best: LevelGeo.Grind = null
+		var bd: float = Data.DF().snap
+		for r in geo.grinds:
+			if not (p.z <= r.h + 12 and pz >= r.h - 1):
+				continue
+			var tt := (p.x - r.x1) * r.ux + (p.y - r.y1) * r.uy
+			if tt < -2 or tt > r.len + 2:
+				continue
+			var dd2 := absf((p.x - r.x1) * r.uy - (p.y - r.y1) * r.ux)
+			if dd2 < bd:
+				bd = dd2
+				best = r
+		if best:
+			start_grind(best)
+			return
+	var g2 := geo.ground_at(p.x, p.y)
+	if g2.h < CC.WALL and p.z <= g2.h and (p.vz <= 0 or p.z < g2.h - 1):
+		land(g2)
+
+
+func up_grind(dt: float) -> void:
+	var gr: Dictionary = p.gr
+	var r: LevelGeo.Grind = gr.r
+	gr.t += gr.sgn * gr.spd * dt
+	gr.spd = maxf(80, gr.spd - 8 * dt)
+	gr.T += dt
+	gr.e.pts += gr.rate * gr.e.f * dt
+	recalc()
+	run.grind_time[r.tag] = maxf(run.grind_time.get(r.tag, 0.0), gr.T)
+	if gr.T > 1 and randf() < dt * 2:
+		check_goals()
+	p.x = r.x1 + r.ux * gr.t
+	p.y = r.y1 + r.uy * gr.t
+	p.z = r.h
+	if Ctl.held.ollie:
+		p.charge = minf(1, p.charge + dt * 2.2)
+	p.crouch += (((0.5 + 0.5 * p.charge) if Ctl.held.ollie else 0.3) - p.crouch) * minf(1, dt * 12)
+	if randf() < 0.5:
+		spark(p.x - r.ux * gr.sgn * 6, p.y - r.uy * gr.sgn * 6, p.z, -r.ux * gr.sgn, -r.uy * gr.sgn)
+	if not balance(dt, (1.0 if Ctl.held.right else 0.0) - (1.0 if Ctl.held.left else 0.0), gr.T, PS.railK):
+		return
+	if gr.t < 0 or gr.t > r.len:
+		takeoff(40, r.ux * gr.sgn * gr.spd, r.uy * gr.sgn * gr.spd)
+
+
+func up_lip(dt: float) -> void:
+	var lp: Dictionary = p.lip
+	lp.t += dt
+	lp.e.pts += 150 * lp.e.f * dt
+	recalc()
+	if Ctl.held.ollie:
+		p.charge = minf(1, p.charge + dt * 2.2)
+	balance(dt, (1.0 if Ctl.held.up else 0.0) - (1.0 if Ctl.held.down else 0.0), lp.t, PS.manK)
+
+
+func up_manual(dt: float) -> void:
+	var mn: Dictionary = p.man
+	mn.t += dt
+	mn.e.pts += (130 if mn.nose else 110) * mn.e.f * dt
+	recalc()
+	run.max_manual = maxf(run.max_manual, mn.t)
+	if mn.t > 1 and randf() < dt * 2:
+		check_goals()
+	if not balance(dt, (1.0 if Ctl.held.up else 0.0) - (1.0 if Ctl.held.down else 0.0), mn.t, PS.manK):
+		return
+	up_ground(dt, true)
+
+
+func up_bail(dt: float) -> void:
+	p.bail_t -= dt
+	var f := pow(0.2, dt)
+	p.vx *= f; p.vy *= f
+	var nx := p.x + p.vx * dt
+	var ny := p.y + p.vy * dt
+	var gn := geo.ground_at(nx, ny)
+	if gn.h > p.z + 5:
+		nx = p.x; ny = p.y; p.vx = 0; p.vy = 0
+	p.x = nx; p.y = ny
+	var g2 := geo.ground_at(p.x, p.y)
+	var gh := 0.0 if g2.h >= CC.WALL else g2.h
+	if p.z > gh:
+		p.vz -= CC.G * dt
+		p.z += p.vz * dt
+		if p.z <= gh:
+			p.z = gh; p.vz = 0
+			dust(p.x, p.y, p.z, 6)
+			Audio.play("land", 0.6)
+	else:
+		p.z = gh; p.vz = 0
+	var b = p.board
+	if b != null:
+		b.vz -= CC.G * dt
+		var bx: float = b.x + b.vx * dt
+		var by: float = b.y + b.vy * dt
+		if geo.ground_at(bx, by).h > b.z + 5:
+			b.vx *= -0.4; b.vy *= -0.4; bx = b.x; by = b.y
+		b.x = bx; b.y = by; b.z += b.vz * dt
+		var bg := geo.ground_at(b.x, b.y).h
+		var bgh := 0.0 if bg >= CC.WALL else bg
+		if b.z <= bgh:
+			b.z = bgh
+			b.vz = -b.vz * 0.35 if absf(b.vz) > 80 else 0.0
+			var ff := pow(0.3, dt)
+			b.vx *= ff; b.vy *= ff
+		b.rot += b.vr * dt
+		b.vr *= pow(0.3, dt)
+	if p.bail_t <= 0:
+		recover()
+
+
+# ---------- Partikel & Items ----------
+
+func add_part(q: Dictionary) -> void:
+	parts.append(q)
+
+
+func dust(x: float, y: float, z: float, n: int) -> void:
+	for i in n:
+		parts.append({"x": x + randf_range(-6, 6), "y": y + randf_range(-3, 3), "z": z, "vx": randf_range(-40, 40), "vy": randf_range(-20, 20), "vz": randf_range(10, 50), "life": randf_range(0.3, 0.6), "max": 0.6, "col": Color("#e6e0f4"), "g": 120.0, "s": 2})
+
+
+func spark(x: float, y: float, z: float, dx: float, dy: float) -> void:
+	parts.append({"x": x, "y": y, "z": z, "vx": dx * randf_range(40, 120) + randf_range(-30, 30), "vy": dy * randf_range(40, 120) + randf_range(-30, 30), "vz": randf_range(30, 110), "life": randf_range(0.15, 0.35), "max": 0.35, "col": Color("#ffd166") if randf() < 0.5 else Color("#ff9f43"), "g": 500.0, "s": 1})
+
+
+func burst(x: float, y: float, z: float, col: Color) -> void:
+	for i in 16:
+		var a := i / 16.0 * TAU
+		parts.append({"x": x, "y": y, "z": z, "vx": cos(a) * 70, "vy": sin(a) * 40, "vz": randf_range(20, 90), "life": 0.55, "max": 0.55, "col": col, "g": 120.0, "s": 2})
+
+
+func collect_items() -> void:
+	var lp := level.global_position
+	for it in pickups:
+		if it.got:
+			continue
+		var ix: float = it.global_position.x - lp.x
+		var iy: float = it.global_position.y - lp.y
+		var dx := p.x - ix
+		var dy := p.y - iy
+		if dx * dx + dy * dy < 130 and absf(p.z - it.z) < 14:
+			it.got = true
+			it.queue_redraw()
+			Audio.play("collect")
+			burst(ix, iy, it.z, Color("#ffd166"))
+			if it.kind == "collectible":
+				run.items += 1
+				popup(level.collect_name.to_upper() + " " + str(run.items) + "/5", Color("#ffd166"))
+			elif it.kind == "tape":
+				run.tape = true
+				popup("GEHEIMES TAPE!", Color("#ff6b81"))
+			else:
+				run.letters[it.letter] = true
+				popup(it.letter + "!", Color("#7cf3ff"))
+			check_goals()
+
+
+# ---------- Eingabe ----------
+
+func game_event(e: Dictionary) -> void:
+	var a: String = e.a
+	if e.d:
+		prev_press[a] = last_press.get(a, -9.0)
+		last_press[a] = now
+		if a == "ollie" and Data.DF().ollieOnPress and p.st in ["ground", "manual", "grind", "lip"] and not p.skip_release:
+			p.charge = 0.5
+			ollie()
+			p.ollied = true
+			return
+		if a == "flip": try_flip()
+		elif a == "grab": try_grab()
+		elif a == "down" and now - last_press.get("up", -9.0) < 0.3 and p.st in ["ground", "air"]: manual_req(false)
+		elif a == "up" and now - last_press.get("down", -9.0) < 0.3 and p.st in ["ground", "air"]: manual_req(true)
+	elif a == "ollie":
+		if p.skip_release:
+			p.skip_release = false
+			return
+		if p.ollied:
+			p.ollied = false
+			return
+		if p.st in ["ground", "manual", "grind", "lip"]:
+			ollie()
+
+
+# ---------- Schritt ----------
+
+func _physics_process(dt: float) -> void:
+	if not active or paused:
+		return
+	step(dt)
+
+
+func step(dt: float) -> void:
+	now += dt
+	if mode == "career" and time_left > 0:
+		time_left -= dt
+		if time_left <= 0:
+			time_left = 0
+			popup("ZEIT!", Color("#ff6b81"))
+	if special_on:
+		spec -= dt / 30
+		if spec <= 0:
+			spec = 0
+			special_on = false
+	if p.land_t > 0:
+		p.land_t -= dt
+	match p.st:
+		"ground": up_ground(dt, false)
+		"air": up_air(dt)
+		"grind": up_grind(dt)
+		"manual": up_manual(dt)
+		"lip": up_lip(dt)
+		"bail": up_bail(dt)
+	# Eingrenzung: nie außerhalb der Welt oder in Objekten
+	if p.st != "bail":
+		var gq := geo.ground_at(p.x, p.y)
+		if gq.h >= CC.WALL or (gq.box != null and p.z < gq.h - 6):
+			p.x = p.safe_x; p.y = p.safe_y; p.vx = 0; p.vy = 0
+			if p.st == "ground" or p.st == "manual":
+				p.s *= 0.3
+		else:
+			p.safe_x = p.x; p.safe_y = p.y
+			if p.st == "ground" and gq.h < 1 and not CC.HAZ.has(geo.mat_at(p.x, p.y)):
+				p.resp_t -= dt
+				if p.resp_t <= 0:
+					p.resp_t = 0.4
+					var ok := true
+					for o in [[24, 0], [-24, 0], [0, 24], [0, -24]]:
+						if CC.HAZ.has(geo.mat_at(p.x + o[0], p.y + o[1])):
+							ok = false
+					if ok:
+						p.resp_x = p.x; p.resp_y = p.y
+	if p.st == "ground" and p.land_win > 0:
+		p.land_win -= dt
+		if p.land_win <= 0:
+			p.land_win = 0
+			bank_combo()
+	if p.st != "bail":
+		collect_items()
+	if mode == "career" and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
+		bank_combo()
+		end_run()
+		return
+	var v := cur_vel()
+	var vs := vis()
+	var tx := p.x + v.x * 0.3 - vs.x / 2
+	var ty := p.y - p.z * 0.6 + v.y * 0.25 - vs.y / 2 + 14
+	cam.x += (tx - cam.x) * minf(1, dt * 5)
+	cam.y += (ty - cam.y) * minf(1, dt * 5)
+	clamp_cam()
+	for q in parts:
+		q.vz -= q.g * dt
+		q.x += q.vx * dt
+		q.y += q.vy * dt
+		q.z = maxf(0, q.z + q.vz * dt)
+		q.life -= dt
+	parts = parts.filter(func(q): return q.life > 0)
+	if parts.size() > 500:
+		parts = parts.slice(parts.size() - 500)
+	for q in popups:
+		q.z += 26 * dt
+		q.t -= dt
+	popups = popups.filter(func(q): return q.t > 0)
+	for q in toasts:
+		q.t -= dt
+	toasts = toasts.filter(func(q): return q.t > 0)
+	if last_combo != null:
+		last_combo.t -= dt
+	if shake > 0:
+		shake -= dt
+	var spd := v.length()
+	if p.trail.size() > 6:
+		p.trail.pop_front()
+	if spd > 190 or special_on:
+		p.trail.append(Vector3(p.x, p.y, p.z))
+	elif not p.trail.is_empty():
+		p.trail.pop_front()
+	Audio.set_roll(minf(1, p.s / 260) if (p.st == "ground" or p.st == "manual") else 0.0)
+	var amb: String = geo.th.amb
+	if amb != "none" and randf() < dt * (40.0 if amb == "snow" else (14.0 if amb == "sparks" else 6.0)):
+		ambient(amb)
+
+
+func clamp_cam() -> void:
+	var vs := vis()
+	cam.x = clampf(cam.x, 0, maxf(0, geo.W - vs.x))
+	cam.y = clampf(cam.y, -CC.TOP + 8, maxf(-CC.TOP + 8, geo.H - vs.y))
+
+
+func ambient(a: String) -> void:
+	var vs := vis()
+	var x := cam.x + randf_range(0, vs.x)
+	var y := cam.y + randf_range(-20, vs.y)
+	match a:
+		"snow": parts.append({"x": x, "y": y, "z": randf_range(60, 120), "vx": randf_range(-12, 4), "vy": randf_range(4, 14), "vz": -20.0, "life": 4.0, "max": 4.0, "col": Color.WHITE, "g": 0.0, "s": 1})
+		"dust": parts.append({"x": x, "y": y, "z": randf_range(10, 80), "vx": randf_range(-6, 6), "vy": randf_range(-4, 4), "vz": randf_range(-3, 3), "life": 3.0, "max": 3.0, "col": Color(1, 240 / 255.0, 200 / 255.0, 0.6), "g": 0.0, "s": 1})
+		"leaves": parts.append({"x": x, "y": y, "z": randf_range(40, 90), "vx": randf_range(10, 24), "vy": randf_range(-4, 8), "vz": -10.0, "life": 4.0, "max": 4.0, "col": Color("#e0a040") if randf() < 0.5 else Color("#7cc46a"), "g": 0.0, "s": 2})
+		"sparks": parts.append({"x": x, "y": y, "z": randf_range(20, 60), "vx": randf_range(-20, 20), "vy": randf_range(-10, 10), "vz": randf_range(20, 60), "life": 1.2, "max": 1.2, "col": Color("#ffd166") if randf() < 0.5 else Color("#ff8c2a"), "g": 60.0, "s": 1})
+
+
+func end_run() -> void:
+	stop()
+	var lid := level.level_id
+	if run.score > int(Save.d.best.get(lid, 0)):
+		Save.d.best[lid] = run.score
+		run.new_best = true
+	Save.persist()
+	Audio.play("goal")
+	run_ended.emit()

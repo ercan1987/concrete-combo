@@ -1,0 +1,5 @@
+# Godot-Cache (wird beim Öffnen neu erzeugt)
+godot/.godot/
+# lokaler Export-Ordner
+build/
+*.tmp

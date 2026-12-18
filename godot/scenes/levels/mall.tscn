@@ -1,0 +1,483 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/level/ramp.gd" id="ramp"]
+[ext_resource type="Script" path="res://scripts/level/box.gd" id="box"]
+[ext_resource type="Script" path="res://scripts/level/rail.gd" id="rail"]
+[ext_resource type="Script" path="res://scripts/level/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/level/decor.gd" id="decor"]
+[ext_resource type="Script" path="res://scripts/level/light.gd" id="light"]
+[ext_resource type="Script" path="res://scripts/level/paint.gd" id="paint"]
+[ext_resource type="Script" path="res://scripts/level/decal.gd" id="decal"]
+[ext_resource type="Script" path="res://scripts/level/pickup.gd" id="pickup"]
+[ext_resource type="Script" path="res://scripts/level/gap.gd" id="gap"]
+[ext_resource type="Script" path="res://scripts/level/goal.gd" id="goal"]
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("goal")
+id = "high"
+type = "score"
+value = 12500
+tag = ""
+text = "High Score: 12.500"
+cash = 350
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("goal")
+id = "pro"
+type = "score"
+value = 38500
+tag = ""
+text = "Pro Score: 38.500"
+cash = 650
+
+[sub_resource type="Resource" id="goal_3"]
+script = ExtResource("goal")
+id = "sick"
+type = "score"
+value = 92500
+tag = ""
+text = "Sick Score: 92.500"
+cash = 1300
+
+[sub_resource type="Resource" id="goal_4"]
+script = ExtResource("goal")
+id = "skate"
+type = "skate"
+value = 0
+tag = ""
+text = "Sammle S-K-A-T-E"
+cash = 650
+
+[sub_resource type="Resource" id="goal_5"]
+script = ExtResource("goal")
+id = "items"
+type = "items"
+value = 0
+tag = ""
+text = "Finde 5 Einkaufstüten"
+cash = 650
+
+[sub_resource type="Resource" id="goal_6"]
+script = ExtResource("goal")
+id = "tape"
+type = "tape"
+value = 0
+tag = ""
+text = "Finde das geheime Tape"
+cash = 1000
+
+[sub_resource type="Resource" id="goal_7"]
+script = ExtResource("goal")
+id = "combo"
+type = "combo"
+value = 7500
+tag = ""
+text = "Lande eine 7.500er Combo"
+cash = 650
+
+[sub_resource type="Resource" id="goal_8"]
+script = ExtResource("goal")
+id = "x0"
+type = "grind"
+value = 0
+tag = "brunnen"
+text = "Grinde den Brunnenrand"
+cash = 500
+
+[sub_resource type="Resource" id="goal_9"]
+script = ExtResource("goal")
+id = "x1"
+type = "gap"
+value = 0
+tag = "Brunnen-Gap"
+text = "Gap: Brunnen-Gap"
+cash = 600
+
+[sub_resource type="Resource" id="goal_10"]
+script = ExtResource("goal")
+id = "x2"
+type = "manual"
+value = 5
+tag = ""
+text = "Manual 5 Sekunden lang"
+cash = 650
+
+[node name="Mall" type="Node2D"]
+script = ExtResource("level")
+level_id = "mall"
+display_name = "Galleria"
+theme = "mall"
+size = Vector2i(1600, 1100)
+collect_name = "Einkaufstüten"
+collect_icon = "bag"
+goals = Array[ExtResource("goal")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3"), SubResource("goal_4"), SubResource("goal_5"), SubResource("goal_6"), SubResource("goal_7"), SubResource("goal_8"), SubResource("goal_9"), SubResource("goal_10")])
+
+[node name="Start" type="Marker2D" parent="."]
+position = Vector2(800, 800)
+rotation = -1.571
+
+[node name="Ground" type="Node2D" parent="."]
+
+[node name="Ramps" type="Node2D" parent="."]
+
+[node name="Objects" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Lights" type="Node2D" parent="."]
+
+[node name="Pickups" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Gaps" type="Node2D" parent="."]
+
+[node name="Platform_mezz" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(200, 16)
+size = Vector2i(1200, 114)
+height = 32
+kind = "platform"
+tag = "mezz"
+
+[node name="Treppe" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(460, 130)
+size = Vector2i(140, 56)
+dir = "N"
+height = 32
+kind = "stairs"
+
+[node name="Bank" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1100, 130)
+size = Vector2i(120, 60)
+dir = "N"
+height = 32
+kind = "bank"
+mat = "metal"
+
+[node name="Rail_gelaender" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(220, 124)
+end = Vector2i(220, 0)
+height = 44
+kind = "rail"
+tag = "gelaender"
+
+[node name="Rail_gelaender2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(620, 124)
+end = Vector2i(460, 0)
+height = 44
+kind = "rail"
+tag = "gelaender"
+
+[node name="Rail_gelaender3" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1240, 124)
+end = Vector2i(140, 0)
+height = 44
+kind = "rail"
+tag = "gelaender"
+
+[node name="Fountain_brunnen" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(720, 440)
+size = Vector2i(160, 110)
+height = 18
+kind = "fountain"
+tag = "brunnen"
+
+[node name="Planter" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(560, 470)
+size = Vector2i(60, 50)
+height = 14
+kind = "planter"
+
+[node name="Planter2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(980, 470)
+size = Vector2i(60, 50)
+height = 14
+kind = "planter"
+
+[node name="Bench" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(700, 620)
+size = Vector2i(70, 14)
+height = 10
+kind = "bench"
+
+[node name="Bench2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(830, 620)
+size = Vector2i(70, 14)
+height = 10
+kind = "bench"
+
+[node name="Bench3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(700, 380)
+size = Vector2i(70, 14)
+height = 10
+kind = "bench"
+
+[node name="Bench4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(830, 380)
+size = Vector2i(70, 14)
+height = 10
+kind = "bench"
+
+[node name="Quarterpipe" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(16, 200)
+size = Vector2i(40, 600)
+dir = "W"
+height = 36
+kind = "quarter"
+
+[node name="Quarterpipe2" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1544, 200)
+size = Vector2i(40, 600)
+dir = "E"
+height = 36
+kind = "quarter"
+
+[node name="Podium" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(300, 560)
+size = Vector2i(50, 40)
+height = 12
+kind = "podium"
+
+[node name="Podium2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1250, 560)
+size = Vector2i(50, 40)
+height = 12
+kind = "podium"
+
+[node name="Funbox" type="Node2D" parent="Objects"]
+position = Vector2(700, 860)
+y_sort_enabled = true
+
+[node name="Funbox" type="Node2D" parent="Objects/Funbox"]
+script = ExtResource("box")
+position = Vector2(0, 0)
+size = Vector2i(200, 60)
+height = 16
+kind = "funbox"
+label = "SALE"
+
+[node name="Kicker" type="Node2D" parent="Objects/Funbox"]
+script = ExtResource("ramp")
+position = Vector2(-40, 8)
+size = Vector2i(40, 44)
+dir = "E"
+height = 16
+kind = "kicker"
+
+[node name="Kicker2" type="Node2D" parent="Objects/Funbox"]
+script = ExtResource("ramp")
+position = Vector2(200, 8)
+size = Vector2i(40, 44)
+dir = "W"
+height = 16
+kind = "kicker"
+
+[node name="Kicker" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(320, 860)
+size = Vector2i(40, 50)
+dir = "E"
+height = 14
+kind = "kicker"
+
+[node name="Rail_mallrail" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(400, 960)
+end = Vector2i(240, 0)
+height = 12
+kind = "rail"
+tag = "mallrail"
+
+[node name="Rail" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(960, 960)
+end = Vector2i(240, 0)
+height = 12
+kind = "rail"
+
+[node name="Zone_carpet" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(600, 340)
+size = Vector2i(400, 320)
+surface = "carpet"
+
+[node name="Mannequin" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(360, 620)
+kind = "mannequin"
+
+[node name="Mannequin2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1240, 620)
+kind = "mannequin"
+variant = 1
+
+[node name="Plant" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(560, 700)
+kind = "plant"
+
+[node name="Plant2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1040, 700)
+kind = "plant"
+
+[node name="Plant3" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(400, 300)
+kind = "plant"
+
+[node name="Plant4" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1200, 300)
+kind = "plant"
+
+[node name="Bin" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(650, 700)
+kind = "bin"
+
+[node name="Licht" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(300, 300)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht2" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(800, 300)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht3" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1300, 300)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht4" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(300, 700)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht5" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(800, 700)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht6" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1300, 700)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht7" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(500, 1000)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Licht8" type="Node2D" parent="Lights"]
+script = ExtResource("light")
+position = Vector2(1100, 1000)
+radius = 170
+color = Color(0.902, 0.941, 1, 1)
+
+[node name="Buchstabe_S" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(330, 124)
+letter = "S"
+z = 54
+
+[node name="Buchstabe_K" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(800, 495)
+letter = "K"
+z = 28
+
+[node name="Buchstabe_A" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(17, 500)
+letter = "A"
+z = 74
+
+[node name="Buchstabe_T" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1250, 40)
+letter = "T"
+z = 42
+
+[node name="Buchstabe_E" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(520, 960)
+letter = "E"
+z = 22
+
+[node name="Sammelobjekt1" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(325, 580)
+kind = "collectible"
+z = 22
+
+[node name="Sammelobjekt2" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1583, 500)
+kind = "collectible"
+z = 74
+
+[node name="Sammelobjekt3" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(800, 890)
+kind = "collectible"
+z = 26
+
+[node name="Sammelobjekt4" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(700, 70)
+kind = "collectible"
+z = 42
+
+[node name="Sammelobjekt5" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1080, 960)
+kind = "collectible"
+z = 22
+
+[node name="Tape" type="Node2D" parent="Pickups"]
+script = ExtResource("pickup")
+position = Vector2(1360, 124)
+kind = "tape"
+z = 70
+
+[node name="Gap_Brunnen_Gap" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Brunnen-Gap"
+points = 450
+takeoff = Rect2i(660, 440, 60, 110)
+landing = Rect2i(881, 440, 100, 110)
+both_ways = true
+
+[node name="Gap_Mezzanine_Drop" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Mezzanine-Drop"
+points = 300
+takeoff = Rect2i(200, 16, 1200, 114)
+landing = Rect2i(200, 200, 1200, 200)

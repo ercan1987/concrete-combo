@@ -1,30 +1,73 @@
 # Concrete Combo
 
-An original top-down pixel-art skateboarding game for the browser (HTML5 canvas, no build step).
+Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-Version (HTML5/WebAssembly) spielbar.
 
-**Play:** https://ercan1987.github.io/concrete-combo/ — or open `index.html` locally.
+**Spielen:** https://ercan1987.github.io/concrete-combo/
+**Alte HTML5-Version (ohne Engine):** https://ercan1987.github.io/concrete-combo/classic/
 
-## Features
-- 5 playable skaters with different stats (Air, Ollie, Speed, Spin, Landing, Rail and Manual balance)
-- 10 large levels (Hangar 07, Schulhof Nordstadt, Pier 4, Galleria, Betonwerk, Neon Plaza, Flutkanal, Über den Dächern, Winterpark, Gießerei)
-- 10 goals per level that pay cash; levels unlock with completed goals
-- Shop: skill upgrades per skater, outfits, boards
-- Art style based on the author's own sprite sheet (5 skaters as colour variants)
-- 90+ tricks (flips, grabs, grinds, lip tricks, specials) – buy them in the shop and place them in your own trickset per skater
-- 3 difficulty levels (Einsteiger / Normal / Profi) – Einsteiger: ollie on press, more forgiving landings and grinds
-- Jukebox: 10 original synthesized tracks (punk, indie, boom bap, trap, hard rock, lo-fi …), ~3 min each, 3 s pause, then the next track
-- Keyboard and analog touch controls
+## Inhalt
+- 5 Skater mit eigenen Stärken (Artstil aus dem eigenen Sprite-Sheet), Outfits und Boards
+- 10 Level mit je 10 Zielen, Geld und Freischaltungen
+- Über 90 Tricks (Flips, Grabs, Grinds, Lip Tricks, Specials) – im Shop kaufen und im Trickset auf Tasten legen
+- 3 Schwierigkeitsstufen (Einsteiger / Normal / Profi)
+- Jukebox mit 10 Tracks (je ca. 3 Min, 3 Sek Pause dazwischen)
+- Steuerung: Tastatur, Gamepad und Touch (Analog-Joystick + Buttons)
 
-## Controls (keyboard)
-| Key | Action |
-|---|---|
-| Arrows / WASD | ride & steer (hold a direction = push) |
-| Space (hold & release) | Ollie |
-| J / K / L (+ direction) | Flip / Grab (hold) / Grind & Lip |
-| ← → in the air | Spins |
-| ↑↓ or ↓↑ quickly | Manual / Nose Manual |
-| Special meter full | J J · K K · L L = special tricks |
-| P / M / R | Pause & goals / Sound / Restart |
+## Steuerung
+| Taste | Gamepad | Aktion |
+|---|---|---|
+| Pfeile / WASD | Stick / Steuerkreuz | fahren & lenken |
+| Leertaste | A | Ollie |
+| J / K / L (+ Richtung) | X / Y / B | Flip / Grab (halten) / Grind & Lip |
+| ← → in der Luft | | Drehen |
+| ↑↓ oder ↓↑ schnell | | Manual / Nose Manual |
+| Special-Balken voll | | J J · K K · L L = Special-Tricks |
+| P / Esc | Start | Pause & Ziele |
+| M / R | | Ton aus / Neustart |
 
-## Files
-`index.html` loads the scripts in `js/`: core, art (sprite atlas), audio, input, data (skaters, boards), world (rendering, physics geometry), levels, sprites, game, ui, main.
+## Im Godot-Editor bearbeiten
+1. **Godot 4.7** von https://godotengine.org/download herunterladen (Standard-Version, nicht .NET).
+2. Dieses Repository herunterladen (grüner Button „Code" → „Download ZIP" oder per GitHub Desktop klonen).
+3. In Godot „Importieren" → den Ordner `godot/` wählen → `project.godot` öffnen.
+4. **F5** startet das ganze Spiel. Eine Level-Szene öffnen und **F6** drücken startet direkt dieses Level.
+
+### Level bauen
+Die Level liegen in `godot/scenes/levels/`. Jedes Teil ist ein eigener Node und wird im Editor sofort gezeichnet:
+
+| Node | Was es ist | Wichtige Eigenschaften |
+|---|---|---|
+| `SkateRamp` | Quarterpipe, Bank, Kicker, Treppe | `size`, `dir` (N/W/E), `height`, `kind` |
+| `SkateBox` | Kante, Kiste, Plattform, Auto, Container … | `size`, `height`, `kind`, `tag`, `ledge` |
+| `SkateRail` | Rail, Rohr, Baumstamm | `end`, `height`, `kind`, `tag` |
+| `SkateZone` | Bodenfläche (Gras, Eis, Wasser, Lava …) | `size`, `surface` |
+| `SkateDecor` | Bäume, Laternen, Fässer, Neonschilder … | `kind`, `variant`, `text` |
+| `SkateLight` | Lichtkegel | `radius`, `color` |
+| `SkatePaint` / `SkateDecal` | Markierungen, Graffiti, Gitter … | |
+| `SkatePickup` | S-K-A-T-E-Buchstaben, Sammelobjekte, Tape | `kind`, `letter`, `z` (Höhe) |
+| `SkateGap` | Gap mit Absprung- und Landefläche | `takeoff`, `landing`, `points`, `both_ways` |
+
+- Neues Teil: Rechtsklick auf `Objects` (bzw. `Ramps`, `Ground`) → „Child Node hinzufügen" → z. B. `SkateBox` suchen.
+- Teile verschieben: in der Szene auswählen und ziehen, oder `position` im Inspektor ändern.
+- Startpunkt: Node `Start` (Position + Drehung).
+- Ziele: im Level-Node unter „Ziele" (`SkateGoal`-Einträge: Typ, Wert, Tag, Text, Belohnung).
+- Wasser, Lava und Abgrund (`void`) sind gefährlich – dort stürzt man und startet neu.
+- Neues Level: eine vorhandene Level-Szene duplizieren, umbauen und in `godot/scripts/autoload/data.gd` bei `LEVELS` eintragen.
+
+### Weitere Stellen
+- **Tricks, Preise, Skater, Boards, Schwierigkeit:** `godot/scripts/autoload/data.gd`
+- **Musik:** `.ogg`-Dateien in `godot/assets/music/` legen und in `data.gd` bei `TRACKS` eintragen
+- **Skater-Grafik:** `godot/assets/art/skater_atlas.png` (+ `skater_frames.json` für die Frame-Positionen)
+- **Bodentexturen:** `godot/assets/art/materials/*.png` (kachelbar, frei übermalbar)
+- **Physik & Tricklogik:** `godot/scripts/game/game.gd`, Menüs & HUD: `godot/scripts/ui/ui.gd`
+
+## Veröffentlichen
+Wird etwas im Ordner `godot/` geändert und auf GitHub hochgeladen, baut **GitHub Actions** die Web-Version automatisch neu
+(`.github/workflows/web-build.yml`) und legt sie im Hauptordner ab. GitHub Pages zeigt sie dann unter der Spiel-Adresse an.
+
+Manuell geht es auch: in Godot „Projekt → Exportieren → Web" mit Ziel `build/index.html`, danach die `index.*`-Dateien in den Hauptordner kopieren.
+
+## Ordner
+- `godot/` – Godot-Projekt (Quellcode, Szenen, Grafiken, Musik)
+- `index.*` – exportierte Web-Version (wird automatisch erzeugt)
+- `classic/` – ursprüngliche HTML5-Version ohne Engine
+- `tools/` – Hilfsskripte (Level- und Audio-Konvertierung aus der HTML5-Version, Bodentexturen erzeugen)

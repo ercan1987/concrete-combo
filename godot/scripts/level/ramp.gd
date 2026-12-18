@@ -1,0 +1,124 @@
+@tool
+class_name SkateRamp
+extends SkatePiece
+## Rampe: Quarterpipe (vert, mit Coping), Bank, Kicker oder Treppe.
+## Position = linke obere Ecke, size = Grundfläche, dir = Richtung, in die die Rampe ansteigt.
+
+@export var size := Vector2i(44, 200):
+	set(v): size = v.max(Vector2i(4, 4)); _changed()
+## N = steigt nach oben (Norden) an, W = steigt nach links an, E = steigt nach rechts an
+@export_enum("N", "W", "E") var dir := "W":
+	set(v): dir = v; _changed()
+@export_range(2, 120) var height := 40:
+	set(v): height = v; _changed()
+## quarter = Vert-Rampe (Lip Tricks, Coping), bank = Schräge, kicker = gerade Sprungschanze, stairs = Treppe
+@export_enum("quarter", "bank", "kicker", "stairs") var kind := "quarter":
+	set(v): kind = v; _changed()
+## Material (theme = Rampenmaterial des Level-Themes)
+@export_enum("theme", "wood", "concrete", "metal", "steel", "stairs") var mat := "theme":
+	set(v): mat = v; _changed()
+@export var tag := ""
+
+var _tex: ImageTexture
+var _off := Vector2.ZERO
+
+const RAMPMAT := {"wood": {"b": [184, 128, 82], "l": [232, 184, 130], "d": [132, 88, 56], "s": [110, 72, 46]},
+	"concrete": {"b": [172, 174, 184], "l": [214, 216, 224], "d": [124, 126, 138], "s": [134, 136, 148]},
+	"metal": {"b": [132, 140, 158], "l": [194, 202, 218], "d": [88, 94, 112], "s": [72, 78, 96]},
+	"steel": {"b": [146, 156, 180], "l": [200, 210, 230], "d": [104, 112, 136], "s": [86, 92, 114]},
+	"stairs": {"b": [156, 152, 160], "l": [196, 192, 200], "d": [112, 108, 118], "s": [100, 96, 106]}}
+
+
+func is_vert() -> bool: return kind == "quarter"
+func curve() -> String: return "qp" if kind == "quarter" or kind == "bank" else "lin"
+func material(t: Dictionary) -> String:
+	if mat != "theme" and mat != "": return mat
+	if kind == "kicker": return "steel"
+	if kind == "stairs": return "stairs"
+	return t.ramp
+
+
+func _rebuild() -> void:
+	z_as_relative = false
+	z_index = Z_RAMP
+	var img := paint(th())
+	_tex = ImageTexture.create_from_image(img)
+
+
+func _draw() -> void:
+	if _tex:
+		draw_texture(_tex, _off)
+
+
+func rh(t: float) -> float:
+	return height * t * t if curve() == "qp" else height * t
+
+
+func rslope(t: float) -> float:
+	var depth := size.y if dir == "N" else size.x
+	return (2.0 * height * t if curve() == "qp" else float(height)) / depth
+
+
+func paint(t: Dictionary) -> Image:
+	var M: Dictionary = RAMPMAT.get(material(t), RAMPMAT.wood)
+	var base := Art.tcol(t, M.b)
+	var lite := Art.tcol(t, M.l)
+	var dark := Art.tcol(t, M.d)
+	var side := Art.tcol(t, M.s)
+	var wood := material(t) == "wood"
+	var stairs := material(t) == "stairs"
+	var w := size.x
+	var h := size.y
+	var top := height + 3
+	var img := Pix.make(w, h + top)
+	_off = Vector2(0, -top)
+	var F := func(col: Color, X: int, Y: int, W: int, H: int): Pix.F(img, col, X, Y + top, W, H)
+	if dir == "N":
+		for wy in range(h - 1, -1, -1):
+			var ta := float(h - wy) / h
+			var tb := float(h - wy - 1) / h
+			var ytop := wy - rh(ta)
+			var ybot := wy + 1 - rh(tb)
+			var kk := clampf(rslope((ta + tb) / 2) / 2, 0, 1)
+			var col := CC.mixc(base, lite, kk * 0.8)
+			var step := h - wy
+			if stairs:
+				if (step / 6) % 2: col = CC.mixc(base, dark, 0.35)
+			elif wood and step % 6 == 0:
+				col = CC.mixc(base, dark, 0.6)
+			F.call(CC.rgb(col), 0, int(floor(ytop)), w, int(ceil(ybot - ytop)) + 1)
+			if not stairs:
+				for sx in range(20, w, 48):
+					F.call(CC.rgb(CC.mixc(base, dark, 0.45)), sx, int(floor(ytop)), 1, int(ceil(ybot - ytop)) + 1)
+		if is_vert():
+			F.call(Color("#4a5068"), 0, -height - 2, w, 4); F.call(Color("#c9d0de"), 0, -height - 2, w, 2); F.call(Color("#f4f7fc"), 0, -height - 2, w, 1)
+		else:
+			F.call(CC.rgb(lite), 0, -height - 1, w, 1)
+		F.call(CC.rgb(CC.mixc(side, [0, 0, 0], 0.2)), 0, h - 1, w, 1)
+		return img
+	var W2 := dir == "W"
+	for wx in w:
+		var tt := (w - wx - 0.5) / w if W2 else (wx + 0.5) / w
+		var hh := int(round(rh(tt)))
+		var kk := clampf(rslope(tt) / 2, 0, 1)
+		var col := CC.mixc(base, dark, kk * 0.5) if W2 else CC.mixc(base, lite, kk * 0.7)
+		var step := (w - wx) if W2 else wx
+		if stairs:
+			if (step / 6) % 2: col = CC.mixc(col, dark, 0.35)
+		elif wood and step % 6 == 0:
+			col = CC.mixc(base, dark, 0.7)
+		F.call(CC.rgb(col), wx, -hh, 1, h)
+		if not wood and not stairs and CC.hash2(wx + int(position.x), int(position.y)) > 0.9:
+			F.call(CC.rgb(CC.mixc(col, dark, 0.3)), wx, -hh + int(CC.hash2(int(position.y), wx + int(position.x)) * h), 1, 2)
+		F.call(CC.rgb(side), wx, h - hh, 1, hh)
+		for yy in range(4, hh, 6):
+			F.call(CC.rgb(CC.mixc(side, lite, 0.22)), wx, h - hh + yy, 1, 1)
+		if hh > 0:
+			F.call(CC.rgb(CC.mixc(side, lite, 0.5)), wx, h - hh, 1, 1)
+		F.call(Color(0, 0, 0, 0.18), wx, -hh, 1, 1)
+	if is_vert():
+		var cx := 0 if W2 else w - 2
+		F.call(Color("#4a5068"), cx - (0 if W2 else 1), -height - 1, 3, h + 1)
+		F.call(Color("#c9d0de"), cx, -height - 1, 2, h + 1)
+		F.call(Color("#f4f7fc"), cx, -height - 1, 1, h + 1)
+	return img

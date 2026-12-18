@@ -1,0 +1,153 @@
+extends Node
+## Hauptszene: Zustände (Titel, Menüs, Laden, Spielen, Ergebnis), Level laden, Kamera, Eingabe verteilen.
+
+@onready var world: Node2D = $World
+@onready var cam: Camera2D = $Cam
+@onready var game = $Game
+@onready var ui = $UILayer/UI
+@onready var touch = $TouchLayer/Touch
+
+var state := "title"
+var level: SkateLevel
+var level_idx := 0
+var load_req = null
+var direct_level := ""   ## gesetzt, wenn ein Level direkt mit F6 gestartet wurde
+var _t := 0.0
+
+
+func _enter_tree() -> void:
+	add_to_group("main")
+
+
+func _ready() -> void:
+	game.run_ended.connect(_on_run_ended)
+	if direct_level != "":
+		var i := Data.LEVELS.find(direct_level)
+		level_idx = maxi(0, i)
+		_load_level_scene(direct_level)
+		game.setup(level, "free")
+		state = "play"
+		return
+	_load_level_scene(Data.LEVELS[0])
+	_web_hooks()
+	if "--smoke" in OS.get_cmdline_user_args():
+		var sm := Node.new()
+		sm.set_script(load("res://scripts/dev/smoke.gd"))
+		add_child(sm)
+	cam.position = Vector2(level.size.x / 2.0 - 320, level.size.y / 2.0 - 180)
+
+
+func _load_level_scene(path: String) -> void:
+	game.stop()
+	if level:
+		level.queue_free()
+		world.remove_child(level)
+	var ps: PackedScene = load(path)
+	level = ps.instantiate()
+	world.add_child(level)
+
+
+func start_level(i: int, m: String) -> void:
+	level_idx = i
+	load_req = {"i": i, "m": m, "t": 0}
+	state = "loading"
+	game.paused = false
+	Ctl.release_all()
+	touch.release_all()
+
+
+func go(s: String) -> void:
+	state = s
+	Audio.play("ui")
+
+
+func pause_game() -> void:
+	if state == "play" and not game.paused:
+		game.paused = true
+		ui.psel = 0
+		Audio.set_grind(false)
+		Audio.set_roll(0)
+		Ctl.release_all()
+		touch.release_all()
+
+
+func _on_run_ended() -> void:
+	state = "result"
+	ui.rsel = 0
+	ui.rt = Time.get_ticks_msec()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		pause_game()
+
+
+func _process(d: float) -> void:
+	_t += d
+	# Eingabe-Ereignisse verteilen
+	while not Ctl.events.is_empty():
+		var e: Dictionary = Ctl.events.pop_front()
+		if e.a == "mute" and e.d:
+			var on: bool = not (Save.d.music or Save.d.sfx)
+			Save.d.music = on
+			Save.d.sfx = on
+			Save.persist()
+			Audio.set_volumes()
+			continue
+		if state == "play" and not game.paused:
+			if e.a == "pause" and e.d:
+				pause_game()
+			elif e.a == "restart" and e.d:
+				start_level(level_idx, game.mode)
+			elif e.a in Ctl.ACTS:
+				game.game_event(e)
+		else:
+			ui.ui_event(e)
+	if state == "loading":
+		load_req.t += 1
+		if load_req.t == 2:
+			_load_level_scene(Data.LEVELS[load_req.i])
+			game.setup(level, load_req.m)
+			state = "play"
+			ui.rt = 0
+	# Kamera
+	var vs := get_viewport().get_visible_rect().size
+	if state == "play" or state == "result":
+		var c: Vector2 = game.cam
+		if game.shake > 0:
+			c += Vector2(randf_range(-3, 3), randf_range(-3, 3)) * game.shake * 3
+		c.x = clampf(c.x, 0, maxf(0, level.size.x - vs.x))
+		c.y = clampf(c.y, -CC.TOP, level.size.y - vs.y)
+		cam.position = c.round()
+	elif level:
+		Audio.set_roll(0)
+		var W := level.size.x
+		var H := level.size.y
+		cam.position = Vector2(clampf(W / 2.0 - vs.x / 2 + sin(_t * 0.11) * (W / 2.0 - vs.x / 2), 0, maxf(0, W - vs.x)),
+			clampf(H / 2.0 - vs.y / 2 + sin(_t * 0.17) * (H / 2.0 - vs.y / 2), -CC.TOP + 8, maxf(-CC.TOP + 8, H - vs.y))).round()
+
+
+# ---------- Test-Hooks im Browser (window.cc.start(i), window.cc.info()) ----------
+var _js_cbs := []
+
+
+func _web_hooks() -> void:
+	if not OS.has_feature("web"):
+		return
+	var win = JavaScriptBridge.get_interface("window")
+	var cc = JavaScriptBridge.create_object("Object")
+	var c1 = JavaScriptBridge.create_callback(func(args): start_level(int(args[0]), "free" if args.size() < 2 else str(args[1])))
+	var c2 = JavaScriptBridge.create_callback(func(_args): JavaScriptBridge.get_interface("window").ccInfoStr = JSON.stringify(_info()))
+	var c3 = JavaScriptBridge.create_callback(func(args): state = str(args[0]))
+	_js_cbs = [c1, c2, c3]
+	cc.start = c1
+	cc.info = c2
+	cc.go = c3
+	win.cc = cc
+
+
+func _info() -> Dictionary:
+	var d := {"state": state, "level": level.level_id if level else ""}
+	if game.active:
+		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused})
+	return d

@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><body>
+<script src="../classic/js/core.js"></script>
+<script src="../classic/js/data.js"></script>
+<script src="../classic/js/audio.js"></script>
+<script>
+// Offline-Rendering der Jukebox-Tracks und Sounds (gleiche Synth-Engine wie die HTML5-Version)
+const SR=44100;
+function setupCtx(sec,dry){
+  const c=new OfflineAudioContext(1,Math.ceil(SR*sec),SR);AU.ctx=c;
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3.5;comp.connect(c.destination);
+  AU.master=c.createGain();AU.master.gain.value=0.9;AU.master.connect(dry?c.destination:comp);
+  AU.sfx=c.createGain();AU.sfx.gain.value=0.55;AU.sfx.connect(AU.master);
+  AU.mus=c.createGain();AU.mus.gain.value=0.5;AU.mus.connect(AU.master);
+  const len=c.sampleRate*2;AU.nbuf=c.createBuffer(1,len,c.sampleRate);const d=AU.nbuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const curve=k=>{const n=2048,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;a[i]=(1+k)*x/(1+k*Math.abs(x));}return a;};
+  const chain=(drive,cut,vol)=>{const inp=c.createGain();const sh=c.createWaveShaper();sh.curve=curve(drive);sh.oversample='2x';const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=cut;lp.Q.value=0.8;const pk=c.createBiquadFilter();pk.type='peaking';pk.frequency.value=1400;pk.gain.value=4;const out=c.createGain();out.gain.value=vol;inp.connect(sh);sh.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(out);out.connect(AU.mus);return inp;};
+  AU.gtrO=chain(18,3800,0.16);AU.gtrM=chain(16,1300,0.2);AU.gtrF=chain(40,2600,0.13);
+  return c;
+}
+function toB64(buf){const d=buf.getChannelData(0),o=new Int16Array(d.length);for(let i=0;i<d.length;i++){const v=Math.max(-1,Math.min(1,d[i]));o[i]=v*32767;}
+  const u=new Uint8Array(o.buffer);let s='';const CH=0x8000;for(let i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));return btoa(s);}
+// In 4-Takt-Stücken rendern (sonst wird der Audio-Graph riesig) und überlappend zusammensetzen.
+// Der Kompressor wird danach per ffmpeg angewendet.
+async function renderTrack(i){
+  SAVE.music=true;const s=buildSong(TRACKS[i]),spb=60/s.tr.bpm/4,len=s.bars*16*spb+3.5;
+  const out=new Float32Array(Math.ceil(SR*len));const TAIL=3.2,CH=4;
+  for(let b0=0;b0<s.bars;b0+=CH){
+    const T0=0.05+b0*16*spb,n=Math.min(CH,s.bars-b0),c=setupCtx(n*16*spb+TAIL,true);
+    for(let bar=b0;bar<b0+n;bar++)for(let st=0;st<16;st++){const sw=(st%2)?s.swing*spb:0;musStep(s,bar,st,(bar-b0)*16*spb+st*spb+sw,spb);}
+    const r=(await c.startRendering()).getChannelData(0),o=Math.round(T0*SR);
+    for(let k=0;k<r.length&&o+k<out.length;k++)out[o+k]+=r[k];
+  }
+  const nb=new AudioBuffer({length:out.length,sampleRate:SR,numberOfChannels:1});nb.getChannelData(0).set(out);return toB64f(nb);
+}
+function toB64f(buf){const d=buf.getChannelData(0),u=new Uint8Array(d.buffer.slice(0));let s='';const CH=0x8000;for(let i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));return btoa(s);}
+async function renderSfx(name,arg,sec){
+  const c=setupCtx(sec||1.6);sfx[name](arg);const b=await c.startRendering();return toB64(b);
+}
+async function renderLoop(kind){
+  const c=setupCtx(4);const s=c.createBufferSource();s.buffer=AU.nbuf;s.loop=true;const f=c.createBiquadFilter();
+  if(kind==='roll'){f.type='lowpass';f.frequency.value=480;f.Q.value=0.7;}else{f.type='bandpass';f.frequency.value=2600;f.Q.value=3;}
+  const g=c.createGain();g.gain.value=kind==='roll'?0.4:0.18;s.connect(f);f.connect(g);g.connect(AU.sfx);s.start(0);
+  const b=await c.startRendering();const d=b.getChannelData(0);const nb=new AudioBuffer({length:SR*2,sampleRate:SR,numberOfChannels:1});nb.getChannelData(0).set(d.subarray(SR*2,SR*4));return toB64(nb);
+}
+</script>

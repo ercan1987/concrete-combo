@@ -1,0 +1,50 @@
+# Baut die Web-Version automatisch, sobald etwas im Godot-Projekt (Ordner godot/) geändert wird,
+# und legt sie im Hauptordner ab – GitHub Pages zeigt sie dann unter der Spiel-Adresse an.
+name: Web-Build
+
+on:
+  push:
+    branches: [main]
+    paths: ["godot/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-build
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot und Web-Exportvorlagen laden
+        run: |
+          cd /tmp
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -qj Godot_v${GODOT_VERSION}-stable_export_templates.tpz 'templates/web_*' 'templates/version.txt' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+
+      - name: Exportieren
+        run: |
+          GODOT=/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          $GODOT --headless --path godot --import || true
+          mkdir -p build
+          $GODOT --headless --path godot --export-release "Web" ../build/index.html
+          cp build/index.* .
+
+      - name: Ergebnis committen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.*
+          git diff --cached --quiet || (git commit -m "Web-Build aktualisiert" && git push)
