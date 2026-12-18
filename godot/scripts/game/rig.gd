@@ -274,6 +274,20 @@ func update(dt: float, st: Dictionary) -> void:
 					bf_free = Vector3(-13 * k, 1, DECK_Z + 4)
 				if spec4.get("onefoot", false):
 					bf_free = Vector3(-6 * k, 9, DECK_Z + 2)
+		"walk":
+			var wp: float = st.get("walk_ph", t * 1.6)
+			var wa := sin(wp * TAU)
+			torso_yaw = deg_to_rad(-90)
+			crouch = 0.12
+			board_c = Vector3(0, 0, DECK_Z - 2.5)
+			arms = "relaxed"
+			ff_free = Vector3(wa * 5 * k, -2.2, 0.4 + maxf(0, cos(wp * TAU)) * 2.5)
+			bf_free = Vector3(-wa * 5 * k, 2.2, 0.4 + maxf(0, -cos(wp * TAU)) * 2.5)
+			hand_t["f"] = Vector3(-wa * 4 * k, -5.8 * k, 15 * k)
+			hand_t["b"] = Vector3(wa * 4 * k, 5.8 * k, 15 * k)
+			if st.get("stun", false):
+				hand_t["f"] = Vector3(1, -7 * k, 34 * k)
+				hand_t["b"] = Vector3(1, 7 * k, 34 * k)
 		"bail":
 			var bt: float = st.get("bail_t", 0.0)
 			var a := 0.0

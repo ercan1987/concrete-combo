@@ -20,6 +20,8 @@ class Ramp:
 		return (px >= x and px < x + w) if dir == "N" else (py >= y and py < y + h)
 
 class Box:
+	var gate := ""
+	var node: Node2D
 	var x: float; var y: float; var w: float; var h: float; var H: float
 	var kind: String; var tag: String
 
@@ -50,6 +52,9 @@ var _grid := {}
 var _wall := Ground.new()
 
 
+var switches: Array = []
+
+
 func _lp(n: Node2D) -> Vector2:
 	return (n.global_position - level.global_position).round()
 
@@ -67,8 +72,10 @@ func add_box(n: SkateBox) -> void:
 	var p := _lp(n)
 	b.x = p.x; b.y = p.y; b.w = n.size.x; b.h = n.size.y; b.H = n.height; b.kind = n.kind
 	b.tag = n.tag if n.tag != "" else n.kind
+	b.gate = n.gate_id
+	b.node = n
 	boxes.append(b)
-	if n.ledge and n.kind != "building" and b.H < 80:
+	if b.gate == "" and n.ledge and n.kind != "building" and b.H < 80:
 		var ob := "b%d" % (boxes.size() - 1)
 		_grind(b.x, b.y, b.x + b.w, b.y, b.H, b.tag, "ledge", ob)
 		_grind(b.x, b.y + b.h, b.x + b.w, b.y + b.h, b.H, b.tag, "ledge", ob)

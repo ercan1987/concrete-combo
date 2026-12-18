@@ -26,6 +26,32 @@ func _draw() -> void:
 		for g in game.geo.grinds:
 			if game.tags.has(g.obj):
 				draw_line(Vector2(g.x1, g.y1 - g.h).round(), Vector2(g.x2, g.y2 - g.h).round(), Color(1, 0.3, 0.85, 0.85), 3.0)
+	# Gold-Kante
+	if game.ev.get("kind", "") == "gold":
+		var g = game.ev.g
+		var a := Vector2(g.x1, g.y1 - g.h).round()
+		var b := Vector2(g.x2, g.y2 - g.h).round()
+		var pul := 0.6 + 0.4 * sin(t * 8)
+		draw_line(a, b, Color(1, 0.75, 0.2, 0.35 * pul), 7.0)
+		draw_line(a, b, Color(1, 0.85, 0.3, 0.95), 3.0)
+		draw_line(a, b, Color(1, 1, 0.8, pul), 1.0)
+		for i in 4:
+			var k := fmod(t * 0.7 + i * 0.25, 1.0)
+			var q := a.lerp(b, k)
+			draw_rect(Rect2(q.x - 1, q.y - 4 - 6 * k, 2, 2), Color(1, 1, 0.7, 1.0 - k))
+		var mid := (a + b) / 2
+		draw_line(mid, mid - Vector2(0, 30), Color(1, 0.85, 0.3, 0.4), 2.0)
+	# Geldscheine
+	for c in game.drops:
+		var y0: float = round(c.y - c.z + sin(t * 4 + c.x) * 2)
+		var x0: float = round(c.x)
+		draw_rect(Rect2(x0 - 4, round(c.y - c.z + 10) , 8, 2), Color(0.07, 0.04, 0.16, 0.35))
+		var wob := absf(sin(t * 3 + c.y))
+		var wd: float = maxf(2, round(9 * wob))
+		draw_rect(Rect2(x0 - wd / 2 - 1, y0 - 4, wd + 2, 8), Color("#1d1430"))
+		draw_rect(Rect2(x0 - wd / 2, y0 - 3, wd, 6), Color("#3ddc97"))
+		if wd > 4:
+			draw_rect(Rect2(x0 - 1, y0 - 1, 2, 2), Color("#bdf5d8"))
 	# Rennen: nächster Checkpoint
 	if game.rule == "race" and game.cp_idx < game.race_cp.size():
 		for i in range(game.cp_idx, mini(game.cp_idx + 2, game.race_cp.size())):

@@ -46,6 +46,10 @@ const BOARDS := [
 	{"name": "Lava", "cost": 700, "h": 18, "s": 0.95, "vm": 1.3},
 	{"name": "Galaxie", "cost": 900, "h": 270, "s": 0.7, "vm": 1.1},
 	{"name": "Goldrausch", "cost": 1600, "h": 48, "s": 0.9, "vm": 1.4},
+	{"name": "Kugellager Pro", "cost": -1, "h": 188, "s": 0.8, "vm": 1.25},
+	{"name": "Asphalt Wear", "cost": -1, "h": 350, "s": 0.85, "vm": 0.9},
+	{"name": "Grip Tape Riot", "cost": -1, "h": 44, "s": 1.0, "vm": 1.3},
+	{"name": "Neon Soda", "cost": -1, "h": 140, "s": 0.95, "vm": 1.3},
 ]
 
 ## Benötigte Ziele zum Freischalten der Level 1–10

@@ -29,10 +29,12 @@ func _init() -> void:
 	font_bold = FontVariation.new()
 	font_bold.base_font = FONT_FILE
 	font_bold.variation_opentype = {"wght": 700}
+	font_bold.opentype_features = {"liga": 0, "clig": 0}
 	font_bold.fallbacks = [FONT_SYMBOLS]
 	font_semi = FontVariation.new()
 	font_semi.base_font = FONT_FILE
 	font_semi.variation_opentype = {"wght": 600}
+	font_semi.opentype_features = {"liga": 0, "clig": 0}
 	font_semi.fallbacks = [FONT_SYMBOLS]
 
 

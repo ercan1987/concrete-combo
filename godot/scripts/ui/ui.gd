@@ -18,7 +18,10 @@ var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
 var t := 0.0
 var is_touch := false
 
-const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Skater wählen", "Trickset", "Shop", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
+var ptab := 0
+var pscroll := 0
 const OPTS := ["Schwierigkeit", "Soundeffekte", "Musik", "Ghost anzeigen", "Name für Bestenliste"]
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
@@ -191,7 +194,10 @@ func shop_rows() -> Array:
 	else:
 		for i in Data.BOARDS.size():
 			var b: Dictionary = Data.BOARDS[i]
-			out.append({"label": b.name, "i": i, "owned": Save.has_int("boards", i), "eq": int(Save.d.board) == i, "cost": int(b.cost), "b": b})
+			if int(b.cost) < 0 and not Save.has_int("boards", i):
+				out.append({"label": b.name, "i": i, "owned": false, "eq": false, "cost": -1, "b": b, "sponsor": true})
+			else:
+				out.append({"label": b.name, "i": i, "owned": Save.has_int("boards", i), "eq": int(Save.d.board) == i, "cost": maxi(0, int(b.cost)), "b": b})
 	return out
 
 
@@ -232,6 +238,8 @@ func shop_buy() -> void:
 		elif pay.call(row.cost):
 			cs.skins.append(row.i); cs.skin = row.i; flash(row.label + " gekauft!")
 	else:
+		if row.get("sponsor", false):
+			flash("Nur über Sponsoren-Aufträge (Profil)"); Audio.play("deny"); return
 		if row.owned:
 			Save.d.board = row.i; Audio.play("ui"); flash(row.label + " ausgewählt")
 		elif pay.call(row.cost):
@@ -306,8 +314,9 @@ func menu_act(i: int) -> void:
 		4: csel = int(Save.d.char); main.go("chars")
 		5: tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
 		6: tab = 0; ssel = 0; scroll = 0; main.go("shop")
-		7: jsel = Audio.idx; main.go("music")
-		8: osel = 0; main.go("options")
+		7: ptab = 0; pscroll = 0; main.go("profile")
+		8: jsel = Audio.idx; main.go("music")
+		9: osel = 0; main.go("options")
 
 
 func opt_act(i: int) -> void:
@@ -361,6 +370,16 @@ func ui_event(e: Dictionary) -> void:
 		elif nav == "down": sel = (sel + 1) % MENU.size(); Audio.play("ui")
 		elif ok: menu_act(sel)
 		elif tap != null: sel = tap; menu_act(tap)
+		return
+	if st == "profile":
+		if nav == "left": ptab = (ptab + 2) % 3; pscroll = 0; Audio.play("ui")
+		elif nav == "right": ptab = (ptab + 1) % 3; pscroll = 0; Audio.play("ui")
+		elif nav == "down": pscroll = mini(pscroll + 1, maxi(0, Prog.ACH.size() / 2 - 8)); Audio.play("ui")
+		elif nav == "up": pscroll = maxi(0, pscroll - 1); Audio.play("ui")
+		elif back or (tap is String and tap == "back"): main.go("menu")
+		elif tap is String and tap.begins_with("pt"): ptab = int(tap.substr(2)); pscroll = 0; Audio.play("ui")
+		elif tap is String and tap == "dn": pscroll = mini(pscroll + 4, maxi(0, Prog.ACH.size() / 2 - 8))
+		elif tap is String and tap == "up": pscroll = maxi(0, pscroll - 4)
 		return
 	if st == "options":
 		if nav == "up": osel = posmod(osel - 1, OPTS.size()); Audio.play("ui")
@@ -534,7 +553,7 @@ func _draw() -> void:
 		R(0, 0, VW, VH, Color("#0b0a1a"))
 		ut("Lade " + Data.level_info[main.load_req.i].name + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"title": 0.5, "menu": 0.55, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
 		ox = (VW - 480) / 2
 		match st:
@@ -547,6 +566,7 @@ func _draw() -> void:
 			"music": draw_music()
 			"result": draw_result()
 			"options": draw_options()
+			"profile": draw_profile()
 			"daily": draw_daily()
 			"modes": draw_modes()
 	if msg_t > 0:
@@ -601,6 +621,14 @@ func hud() -> void:
 	if game.ghost != null and Save.d.get("ghost", true) and game.board != "":
 		ut("Ghost: " + game.ghost_label, x + 56, 19, 6, Color(0.6, 0.9, 1, 0.8), "left", 600)
 	now_playing_badge(10, 46)
+	if not game.ev.is_empty():
+		var ek: String = game.ev.kind
+		var etxt: String = {"gold": "GOLD-KANTE", "double": "PUNKTE ×2", "rain": "GELDREGEN"}[ek]
+		var ecol: Color = {"gold": Color("#ffd166"), "double": Color("#7cf3ff"), "rain": Color("#3ddc97")}[ek]
+		var ew := tw(etxt, 8) + 46
+		R(VW / 2 - ew / 2, 26, ew, 13, Color(0.07, 0.05, 0.16, 0.8))
+		R(VW / 2 - ew / 2, 38, ew * clampf(game.ev.t / game.ev.max, 0, 1), 1, ecol)
+		ut("%s  %ds" % [etxt, int(ceil(game.ev.t))], VW / 2, 27, 8, ecol, "center")
 	var cy0 := 196.0 if is_touch else 222.0
 	var combo: Dictionary = game.combo
 	if combo.tricks.size() > _ncombo:
@@ -672,6 +700,75 @@ func score_txt(v: int, rule: String) -> String:
 	if rule == "race":
 		return Modes.fmt_time(1000000 - v) if v > 0 else "–"
 	return CC.fmt(v)
+
+
+func xp_bar(x: float, y: float, w: float) -> void:
+	var lv := Prog.level()
+	var a := Prog.xp_for(lv)
+	var b := Prog.xp_for(lv + 1)
+	var k := clampf(float(Prog.xp() - a) / maxf(1, b - a), 0, 1) if lv < Prog.MAX_LEVEL else 1.0
+	R(x, y, w, 5, INK)
+	R(x + 1, y + 1, (w - 2) * k, 3, Color("#7cf3ff"))
+
+
+func draw_profile() -> void:
+	ut("Profil & Erfolge", 16, 10, 16, Color("#ffd166"))
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	for i in 3:
+		btn("pt%d" % i, PTABS[i], 16 + i * 96, 32, 92, 18, ptab == i)
+	panel(16, 54, 448, 208, 0.92)
+	if ptab == 0:
+		var lv := Prog.level()
+		ut("Skater-Level %d" % lv, 26, 62, 16, Color("#7cf3ff"))
+		ut("%s / %s XP" % [CC.fmt(Prog.xp()), CC.fmt(Prog.xp_for(lv + 1))], 26, 82, 8, Color.WHITE, "left", 600)
+		xp_bar(26, 94, 200)
+		ut("Nächste Belohnung: " + ("Board" if (lv + 1) % 5 == 0 else ("Trick" if (lv + 1) % 2 == 0 else "Geld")) + " + " + CC.money(150 + (lv + 1) * 25), 26, 104, 7, Color("#ffd166"), "left", 600)
+		var rows := [["Erfolge", "%d / %d" % [Save.d.get("ach", {}).size(), Prog.ACH.size()]], ["Ziele", "%d / 100" % Save.total_goals()],
+			["Verschiedene Tricks", str(int(Prog.stat("trick_kinds")))], ["Beste Combo", CC.fmt(Prog.stat("best_combo"))],
+			["Höchster Spin", "%d°" % int(Prog.stat("max_spin"))], ["Längster Grind", "%.1f s" % Prog.stat("max_grind")],
+			["Perfekte Landungen", str(int(Prog.stat("perfects")))], ["Gaps gefunden", str(int(Prog.stat("gaps")))],
+			["Tages-Challenges", str(int(Prog.stat("dailies")))], ["Stürze", str(int(Prog.stat("bails")))]]
+		for i in rows.size():
+			var cx := 26 + (i % 2) * 220
+			var cy := 122 + (i / 2) * 22
+			ut(rows[i][0], cx, cy, 7, Color("#7cc4ff"), "left", 600)
+			ut(rows[i][1], cx, cy + 9, 9, Color.WHITE)
+		portrait_draw(int(Save.d.char), int(Save.char_save(Data.ch().id).skin), 380, 58, 64)
+	elif ptab == 1:
+		var n := Prog.ACH.size()
+		for k in range(pscroll * 2, mini(n, pscroll * 2 + 16)):
+			var a: Array = Prog.ACH[k]
+			var cx := 22 + (k % 2) * 220
+			var cy := 60 + (k / 2 - pscroll) * 25
+			var got := Prog.has_ach(a[0])
+			R(cx, cy, 214, 22, Color(0.24, 0.86, 0.6, 0.18) if got else Color(1, 1, 1, 0.04))
+			R(cx + 4, cy + 6, 9, 9, Color("#3ddc97") if got else Color(1, 1, 1, 0.18))
+			if got:
+				R(cx + 6, cy + 10, 2, 2, INK); R(cx + 8, cy + 11, 3, 2, INK)
+			ut(a[1], cx + 18, cy + 2, 8, Color.WHITE if got else Color(1, 1, 1, 0.75))
+			ut(a[2], cx + 18, cy + 12, 6, Color("#bdf5d8") if got else Color(1, 1, 1, 0.55), "left", 600)
+			ut("+%d XP" % a[5], cx + 208, cy + 3, 6, Color("#ffd166"), "right", 600)
+		btn("up", "▲", 410, 32, 26, 18, false)
+		btn("dn", "▼", 438, 32, 26, 18, false)
+	else:
+		for i in Prog.SPONSORS.size():
+			var sp: Dictionary = Prog.SPONSORS[i]
+			var cy := 60 + i * 50
+			var qi := int(Save.d.get("spons", {}).get(sp.id, 0))
+			R(22, cy, 436, 46, Color(1, 1, 1, 0.04))
+			R(22, cy, 3, 46, Color(sp.col))
+			ut(sp.name, 32, cy + 4, 10, Color(sp.col))
+			for q in 3:
+				R(300 + q * 14, cy + 6, 10, 10, Color(sp.col) if q < qi else Color(1, 1, 1, 0.15))
+			if qi >= sp.quests.size():
+				ut("Alle Aufträge erfüllt – Sponsor-Board freigeschaltet!", 32, 20 + cy, 8, Color("#3ddc97"), "left", 600)
+			else:
+				var q2: Array = sp.quests[qi]
+				var cur := Prog.stat(q2[1])
+				ut("Auftrag %d/3: %s" % [qi + 1, q2[0]], 32, cy + 19, 8, Color.WHITE, "left", 600)
+				var k2 := clampf(cur / float(q2[2]), 0, 1)
+				R(32, cy + 33, 200, 4, INK); R(32, cy + 33, 200 * k2, 4, Color(sp.col))
+				ut("Belohnung: %s + %d XP%s" % [CC.money(q2[3]), q2[4], " + Board" if qi == 2 else ""], 240, cy + 31, 7, Color("#ffd166"), "left", 600)
 
 
 func draw_options() -> void:
@@ -774,8 +871,9 @@ func draw_menu() -> void:
 	for i in MENU.size():
 		var sub := ""
 		if i == 1: sub = "NEU" if not Save.d.best.has(Modes.daily().id) else "✓"
-		elif i == 8: sub = Data.DF().name
-		btn(i, MENU[i], 16, 40 + i * 21, 170, 19, sel == i, sub)
+		elif i == 9: sub = Data.DF().name
+		elif i == 7: sub = "Lv %d" % Prog.level()
+		btn(i, MENU[i], 16, 38 + i * 20, 170, 18, sel == i, sub)
 	var ci := int(Save.d.char)
 	var ch: Dictionary = Data.CHARS[ci]
 	var cs := Save.char_save(ch.id)
@@ -898,7 +996,7 @@ func draw_shop() -> void:
 			ut("Besitzt du" if r.owned else CC.money(r.cost), 306, y + 6, 9, Color("#3ddc97") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81")), "right")
 		else:
 			ut(r.label, 26, y + 6, 9, Color.WHITE)
-			ut("Aktiv" if r.eq else ("Besitzt du" if r.owned else CC.money(r.cost)), 306, y + 6, 9, Color("#3ddc97") if r.eq else (Color("#7cc4ff") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81"))), "right")
+			ut("Sponsor" if r.get("sponsor", false) else ("Aktiv" if r.eq else ("Besitzt du" if r.owned else CC.money(r.cost))), 306, y + 6, 9, Color("#3ddc97") if r.eq else (Color("#7cc4ff") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81"))), "right")
 			if tab == 3:
 				var b: Dictionary = r.b
 				R(150, y + 9, 70, 4, CC.rgb(CC.hsv2rgb(b.h, b.s, minf(1, 0.75 * b.vm))))
@@ -1017,9 +1115,13 @@ func draw_result() -> void:
 	var best := int(Save.d.best.get(game.board, 0)) if game.board != "" else 0
 	ut("Neuer Rekord!" if run.new_best else ("Rekord: " + score_txt(best, r) if game.board != "" else "Free Skate"), 24, 64, 9, Color("#7cc4ff") if run.new_best else Color(1, 1, 1, 0.8), "left", 600)
 	ut("Beste Combo: " + CC.fmt(run.best_combo), 24, 78, 9, Color("#ffd166"), "left", 600)
-	ut("Verdient: " + CC.money(run.cash) + "  ·  Konto: " + CC.money(Save.d.cash), 24, 92, 9, Color("#ffd166"), "left", 600)
+	ut("Verdient: " + CC.money(run.cash) + "  ·  Konto: " + CC.money(Save.d.cash), 24, 90, 9, Color("#ffd166"), "left", 600)
+	var pr: Dictionary = run.get("prog", {})
+	if not pr.is_empty():
+		ut("+%d XP · Level %d" % [pr.xp, Prog.level()], 24, 103, 8, Color("#7cf3ff"), "left", 600)
+		xp_bar(110, 106, 64)
 	if game.post_state != "":
-		ut(game.post_state, 24, 104, 7, Color("#bdf5d8"), "left", 600)
+		ut(game.post_state, 196, 160 if game.mode != "career" else 252, 7, Color("#bdf5d8"), "left", 600)
 	for i in RESULT.size():
 		btn(i, RESULT[i], 24, 118 + i * 23, 150, 20, rsel == i)
 	if game.mode == "career":

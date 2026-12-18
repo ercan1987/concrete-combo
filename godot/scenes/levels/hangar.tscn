@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/level/pickup.gd" id="pickup"]
 [ext_resource type="Script" path="res://scripts/level/gap.gd" id="gap"]
 [ext_resource type="Script" path="res://scripts/level/goal.gd" id="goal"]
+[ext_resource type="Script" path="res://scripts/level/switch.gd" id="switch"]
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("goal")
@@ -632,3 +633,63 @@ gap_name = "Deck Transfer"
 points = 250
 takeoff = Rect2i(316, 16, 48, 420)
 landing = Rect2i(364, 16, 56, 420)
+
+[node name="GeheimWandOben" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1380, 900)
+size = Vector2i(80, 14)
+height = 56
+kind = "container"
+ledge = false
+color = 2
+
+[node name="GeheimTor" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1460, 900)
+size = Vector2i(56, 14)
+height = 56
+kind = "crate"
+ledge = false
+gate_id = "hangar_tor"
+
+[node name="GeheimWandOben2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1516, 900)
+size = Vector2i(68, 14)
+height = 56
+kind = "container"
+ledge = false
+color = 2
+
+[node name="GeheimWandLinks" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1380, 914)
+size = Vector2i(14, 170)
+height = 56
+kind = "container"
+ledge = false
+color = 2
+
+[node name="GeheimBox" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1450, 1000)
+size = Vector2i(80, 40)
+height = 14
+kind = "funbox"
+tag = "Geheim-Box"
+label = "GEHEIM"
+
+[node name="SchalterSockel" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1180, 940)
+size = Vector2i(36, 24)
+height = 24
+kind = "podium"
+tag = "Sockel"
+
+[node name="Schalter" type="Node2D" parent="Objects"]
+script = ExtResource("switch")
+position = Vector2(1198, 953)
+gate_id = "hangar_tor"
+stash = Vector2i(1490, 950)
+stash_cash = 10

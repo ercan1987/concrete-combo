@@ -39,7 +39,12 @@ var cp_idx := 0
 var race_ms := 0
 var tags := {}
 var post_state := ""
-var _combo_over := false          ## Status des Online-Eintrags
+var _combo_over := false
+var walkers: Array = []      ## Passanten
+var ev := {}                 ## laufendes Level-Event (gold/double/rain)
+var ev_next := 30.0
+var dbl := 0.0
+var drops: Array = []        ## Geldscheine zum Einsammeln          ## Status des Online-Eintrags
 var paused := false
 var active := false
 var now := 0.0
@@ -73,6 +78,15 @@ var fx: Node2D         ## Partikel & Popups
 
 func _ready() -> void:
 	add_to_group("game")
+	Prog.unlocked.connect(_on_unlock)
+
+
+func _on_unlock(kind: String, title: String, detail: String) -> void:
+	if not active:
+		return
+	toast(title + "  " + detail, Color("#b28dff") if kind == "ach" else (Color("#7cf3ff") if kind == "level" else Color("#3ddc97")))
+	confetti(p.x, p.y, p.z, 20)
+	Audio.play("goal")
 	process_physics_priority = 0
 
 
@@ -136,6 +150,16 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 		var gq := geo.ground_at(it.global_position.x - lv.global_position.x, it.global_position.y - lv.global_position.y)
 		it.ground_z = 0.0 if gq.h >= CC.WALL else gq.h
 		it.queue_redraw()
+	for sw in geo.switches:
+		sw.on = false
+		var sq := geo.ground_at(sw.global_position.x - lv.global_position.x, sw.global_position.y - lv.global_position.y)
+		sw.ground_z = 0.0 if sq.h >= CC.WALL else sq.h
+		sw.queue_redraw()
+	for b in geo.boxes:
+		if b.gate != "" and b.node:
+			b.node.visible = true
+	ev = {}; dbl = 0.0; drops = []
+	ev_next = randf_range(22, 32)
 	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; flash = 0.0
 	var v := vis()
 	cam = Vector2(p.x - v.x / 2, p.y - v.y / 2)
@@ -144,6 +168,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 		prev_press[a] = -9.0
 	p.skip_release = Ctl.held.ollie
 	_make_views()
+	_spawn_walkers()
 	active = true
 	if mods.has("special"):
 		special_on = true
@@ -168,6 +193,196 @@ func _make_views() -> void:
 	gv.set_script(load("res://scripts/game/ghost_view.gd"))
 	gv.set("game", self)
 	objs.add_child(gv)
+
+
+func _flat(x: float, y: float) -> bool:
+	var g := geo.ground_at(x, y)
+	return g.h < 1 and g.h < CC.WALL and g.box == null and g.ramp == null and not CC.HAZ.has(geo.mat_at(x, y))
+
+
+func _spawn_walkers() -> void:
+	for w in walkers:
+		if is_instance_valid(w.view):
+			w.view.queue_free()
+	walkers = []
+	if rule == "race":
+		return
+	var objs := level.get_node("Objects")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(level.level_id + board)
+	var want := 5
+	var tries := 0
+	while walkers.size() < want and tries < 400:
+		tries += 1
+		var ax := rng.randf_range(60, geo.W - 60)
+		var ay := rng.randf_range(60, geo.H - 60)
+		if Vector2(ax, ay).distance_to(Vector2(geo.start.x, geo.start.y)) < 140:
+			continue
+		var dirs := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1).normalized(), Vector2(1, -1).normalized()]
+		var dv: Vector2 = dirs[rng.randi() % 4]
+		var ln := rng.randf_range(110, 260)
+		var ok := true
+		var st := 0.0
+		while st <= ln:
+			var q := Vector2(ax, ay) + dv * st
+			if not (_flat(q.x, q.y) and _flat(q.x + 8, q.y) and _flat(q.x - 8, q.y) and _flat(q.x, q.y + 8) and _flat(q.x, q.y - 8)):
+				ok = false
+				break
+			st += 8
+		if not ok:
+			continue
+		var far := true
+		for o in walkers:
+			if Vector2(o.ax, o.ay).distance_to(Vector2(ax, ay)) < 120:
+				far = false
+		if not far:
+			continue
+		var w := {"ax": ax, "ay": ay, "bx": ax + dv.x * ln, "by": ay + dv.y * ln, "len": ln, "t": rng.randf(), "dir": 1.0 if rng.randf() < 0.5 else -1.0,
+			"spd": rng.randf_range(32, 48), "x": ax, "y": ay, "gz": 0.0, "hd": 0.0, "ph": rng.randf(), "stun": 0.0, "cool": 0.0, "wait": 0.0,
+			"ci": rng.randi() % Data.CHARS.size(), "skin": rng.randi() % 3}
+		var v := Node2D.new()
+		v.name = "Walker%d" % walkers.size()
+		v.set_script(load("res://scripts/game/walker_view.gd"))
+		v.set("game", self)
+		v.set("w", w)
+		objs.add_child(v)
+		w.view = v
+		walkers.append(w)
+		_move_walker(w, 0.0)
+
+
+func _move_walker(w: Dictionary, dt: float) -> void:
+	if w.stun > 0:
+		w.stun -= dt
+	elif w.wait > 0:
+		w.wait -= dt
+	else:
+		w.t += w.dir * w.spd * dt / w.len
+		w.ph = fmod(w.ph + dt * w.spd / 22.0, 1.0)
+		if w.t >= 1.0 or w.t <= 0.0:
+			w.t = clampf(w.t, 0, 1)
+			w.dir = -w.dir
+			w.wait = randf_range(0.6, 2.0)
+	w.x = lerpf(w.ax, w.bx, w.t)
+	w.y = lerpf(w.ay, w.by, w.t)
+	var hd := atan2(w.by - w.ay, w.bx - w.ax)
+	w.hd = hd if w.dir > 0 else hd + PI
+	w.cool = maxf(0, w.cool - dt)
+
+
+func _living(dt: float) -> void:
+	for w in walkers:
+		_move_walker(w, dt)
+		if w.cool > 0 or p.st == "bail":
+			continue
+		var d := Vector2(p.x - w.x, p.y - w.y).length()
+		if (p.st == "ground" or p.st == "manual") and d < 11 and p.s > 40:
+			w.cool = 2.5; w.stun = 1.5
+			popup("PASSANT!", Color("#ff6b81"), 10.0)
+			bail()
+		elif p.st == "air" and d < 20 and p.z > 22:
+			w.cool = 2.5; w.stun = 0.8
+			add_trick("Hürdenlauf", 300, "hurdle")
+			Prog.add("hurdles")
+			stars(w.x, w.y, 30, 6, Color("#ffd166"))
+			popup("HÜRDENLAUF!", Color("#ffd166"), 9.0)
+	# Schalter / Geheimtore
+	var lp := level.global_position
+	for sw in geo.switches:
+		if sw.on or p.st == "bail":
+			continue
+		var sx: float = sw.global_position.x - lp.x
+		var sy: float = sw.global_position.y - lp.y
+		if Vector2(p.x - sx, p.y - sy).length() < 14 and p.z < sw.ground_z + 30 and p.z > sw.ground_z - 6:
+			_open_gate(sw, sx, sy)
+	# Level-Events (nur Karriere / Free Skate / Score)
+	if dbl > 0:
+		dbl -= dt
+	for c in drops:
+		c.t -= dt
+		if Vector2(p.x - c.x, p.y - c.y).length() < 14 and absf(p.z - c.z) < 20 and p.st != "bail":
+			c.t = 0
+			Save.d.cash += int(c.v)
+			run.cash += int(c.v)
+			Audio.play("collect")
+			popup("+" + CC.money(c.v), Color("#3ddc97"), 8.0)
+			stars(c.x, c.y, c.z, 4, Color("#3ddc97"))
+	drops = drops.filter(func(c): return c.t > 0)
+	if not (rule in ["career", "free", "score"] and mode != "daily"):
+		return
+	if ev.is_empty():
+		ev_next -= dt
+		if ev_next <= 0:
+			_start_event()
+	else:
+		ev.t -= dt
+		if ev.t <= 0:
+			if ev.kind == "gold":
+				toast("Gold-Kante verschwunden", Color("#bdb7d6"))
+			ev = {}
+			ev_next = randf_range(28, 42)
+
+
+func _start_event(force := "") -> void:
+	var kinds := ["gold", "double", "rain"]
+	var kind: String = force if force != "" else kinds[randi() % 3]
+	if kind == "gold":
+		var cands: Array = []
+		for g in geo.grinds:
+			if g.len > 50 and Vector2((g.x1 + g.x2) / 2 - p.x, (g.y1 + g.y2) / 2 - p.y).length() < 520:
+				cands.append(g)
+		if cands.is_empty():
+			kind = "double"
+		else:
+			ev = {"kind": "gold", "t": 25.0, "g": cands[randi() % cands.size()], "max": 25.0}
+			toast("GOLD-KANTE! Grinde die goldene Kante: +1.500", Color("#ffd166"))
+	if kind == "double":
+		dbl = 15.0
+		ev = {"kind": "double", "t": 15.0, "max": 15.0}
+		toast("DOPPELTE PUNKTE für 15 Sekunden!", Color("#7cf3ff"))
+	elif kind == "rain":
+		ev = {"kind": "rain", "t": 15.0, "max": 15.0}
+		_scatter_cash(p.x, p.y, 10, 60, 190, 15.0, 20)
+		toast("GELDREGEN! Sammel die Scheine ein", Color("#3ddc97"))
+	Audio.play("goal")
+	flash = 0.25; flash_col = Color(1, 0.9, 0.5)
+
+
+func _scatter_cash(cx: float, cy: float, n: int, r0: float, r1: float, life: float, val: int) -> void:
+	var tries := 0
+	var made := 0
+	while made < n and tries < 200:
+		tries += 1
+		var a := randf() * TAU
+		var r := randf_range(r0, r1)
+		var x := cx + cos(a) * r
+		var y := cy + sin(a) * r
+		var g := geo.ground_at(x, y)
+		if g.h >= CC.WALL or CC.HAZ.has(geo.mat_at(x, y)):
+			continue
+		drops.append({"x": x, "y": y, "z": g.h + 10, "t": life, "v": val})
+		made += 1
+
+
+func _open_gate(sw, sx: float, sy: float) -> void:
+	sw.on = true
+	sw.queue_redraw()
+	for b in geo.boxes:
+		if b.gate == sw.gate_id:
+			b.H = 0
+			if b.node:
+				b.node.visible = false
+			dust(b.x + b.w / 2.0, b.y + b.h / 2.0, 0, 14)
+			ring(b.x + b.w / 2.0, b.y + b.h / 2.0, 0, 40, Color("#ffd166"), 0.6)
+	Prog.add("secrets")
+	big_moment(0.1, 0.12, 0.5, Color(1, 0.85, 0.4))
+	confetti(sx, sy, sw.ground_z + 10, 24)
+	popup("GEHEIMTOR OFFEN!", Color("#ffd166"), 13.0)
+	toast("Ein Tor hat sich geöffnet – such den Geheimraum!", Color("#ffd166"))
+	if sw.stash != Vector2i.ZERO:
+		_scatter_cash(sw.stash.x, sw.stash.y, sw.stash_cash, 0, 50, 999.0, 50)
+	Audio.play("goal")
+	Prog.check()
 
 
 func _load_online_ghost() -> void:
@@ -199,6 +414,8 @@ func add_trick(nm: String, pts: float, cat := "") -> Dictionary:
 		pts *= 2.0 if (cat == "flip" or cat == "grab") else 0.5
 	if mods.has("spin") and cat == "spin":
 		pts *= 3.0
+	if dbl > 0:
+		pts *= 2.0
 	var reps := 0
 	for t in combo.tricks:
 		if t.name == nm:
@@ -206,6 +423,14 @@ func add_trick(nm: String, pts: float, cat := "") -> Dictionary:
 	var f := maxf(0.25, 1.0 - 0.25 * reps)
 	var e := {"name": nm, "pts": pts * f, "f": f}
 	combo.tricks.append(e)
+	if cat in ["flip", "grab", "grind", "lip", "manual"]:
+		if cat == "flip":
+			Prog.add("flips")
+		var base := nm.trim_prefix("Fakie ")
+		if Prog.add_unique("trick_names", base):
+			run.new_tricks = int(run.get("new_tricks", 0)) + 1
+			if Prog.stat("trick_kinds") > 3:
+				popup("NEUER TRICK!", Color("#b28dff"), 8.0)
 	recalc()
 	Audio.play("trick")
 	return e
@@ -239,6 +464,8 @@ func bank_combo() -> void:
 		big_moment(0.05, 0.05, 0.4, Color("#ffd166"))
 	combo = {"tricks": [], "base": 0.0}
 	Audio.bank(mult)
+	Prog.maxv("best_combo", run.best_combo)
+	Prog.check()
 	if total >= 2000:
 		ring(p.x, p.y, p.z, 36, Color("#ffd166"))
 		stars(p.x, p.y, p.z, 8 if total < 10000 else 16, Color("#ffd166"))
@@ -326,6 +553,7 @@ func check_gaps() -> void:
 	for gp in geo.gaps:
 		if CC.in_arr(gp.a, p.takeoff_x, p.takeoff_y) and CC.in_arr(gp.b, p.x, p.y):
 			add_trick(gp.name, gp.pts, "gap")
+			Prog.add_unique("gap_names", level.level_id + ":" + gp.name)
 			if not run.gaps.has(gp.name):
 				run.gaps[gp.name] = true
 				popup("GAP: " + gp.name.to_upper(), Color("#ffd166"))
@@ -363,6 +591,7 @@ func try_flip() -> void:
 			if a == "mctwist":
 				p.auto_spin = PI * 3 * (1.0 if p.hd > 0 else -1.0)
 			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+			Prog.add("specials")
 			Audio.play("special")
 			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
 			big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
@@ -386,6 +615,7 @@ func try_grab() -> void:
 			combo.tricks.erase(p.grab.e)
 			p.grab = {"id": sp.id, "name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p, "grab")}
 			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+			Prog.add("specials")
 			Audio.play("special")
 			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
 			big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
@@ -490,6 +720,7 @@ func start_lip(r: LevelGeo.Ramp) -> void:
 		tr = Data.TRICKS.rocktofakie
 	if sp:
 		popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+		Prog.add("specials")
 		Audio.play("special")
 		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 	p.st = "lip"; p.vx = 0; p.vy = 0; p.vz = 0; p.flip = null; p.grab = null; p.vert_ramp = null
@@ -525,6 +756,7 @@ func start_grind(r: LevelGeo.Grind) -> void:
 		tr = Data.TRICKS.fiftyfifty
 	if sp:
 		popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+		Prog.add("specials")
 		Audio.play("special")
 		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 	var perp: bool = tr.get("perp", 0) == 1
@@ -541,6 +773,14 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.h; p.vz = 0
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.grinds[r.tag] = true
+	if ev.get("kind", "") == "gold" and ev.g == r:
+		add_trick("Gold-Kante", 1500, "gold")
+		Prog.add("golds")
+		big_moment(0.12, 0.14, 0.6, Color(1, 0.85, 0.3))
+		confetti(p.x, p.y, p.z, 30)
+		popup("GOLD-KANTE!", Color("#ffd166"), 14.0)
+		ev = {}
+		ev_next = randf_range(28, 42)
 	if rule == "graffiti" and not tags.has(r.obj):
 		tags[r.obj] = true
 		run.score += 500
@@ -609,6 +849,7 @@ func bail() -> void:
 	p.board = {"x": p.x, "y": p.y, "z": p.z, "vx": v.x * 1.1, "vy": v.y * 1.1, "vz": 90.0, "rot": p.hd, "vr": 12.0}
 	stars(p.x, p.y, p.z, 6, Color("#ffd166"))
 	big_moment(0.07, 0.0, 0.0)
+	Prog.add("bails")
 	p.st = "bail"; p.bail_t = 1.4; p.flip = null; p.grab = null; p.gr = null; p.lip = null; p.man = null; p.land_win = 0; p.vert_ramp = null
 	shake = 0.3
 
@@ -682,6 +923,7 @@ func land(gn: LevelGeo.Ground) -> void:
 	var late := now - p.trick_end_t
 	if p.trick_end_t >= p.air_at and late < 0.3 and (d < 0.32 or d > PI - 0.32):
 		add_trick("Perfekte Landung", 150, "bonus")
+		Prog.add("perfects")
 		sp += 45
 		popup("PERFEKT!", Color("#7cf3ff"), 13.0)
 		ring(p.x, p.y, gn.h, 30, Color("#7cf3ff"), 0.5)
@@ -909,6 +1151,8 @@ func up_grind(dt: float) -> void:
 	gr.e.pts += gr.rate * gr.e.f * dt
 	recalc()
 	run.grind_time[r.tag] = maxf(run.grind_time.get(r.tag, 0.0), gr.T)
+	run.grind_total = run.get("grind_total", 0.0) + dt
+	run.max_grind = maxf(run.get("max_grind", 0.0), gr.T)
 	if gr.T > 1 and randf() < dt * 2:
 		check_goals()
 	p.x = r.x1 + r.ux * gr.t
@@ -1030,6 +1274,7 @@ func collect_items() -> void:
 				popup(level.collect_name.to_upper() + " " + str(run.items) + "/5", Color("#ffd166"))
 			elif it.kind == "tape":
 				run.tape = true
+				Prog.add_unique("tapes_found", level.level_id)
 				popup("GEHEIMES TAPE!", Color("#ff6b81"))
 			else:
 				run.letters[it.letter] = true
@@ -1122,6 +1367,7 @@ func step(dt: float) -> void:
 			bank_combo()
 	if p.st != "bail":
 		collect_items()
+	_living(dt)
 	var timed := rule in ["career", "score", "graffiti", "combo"]
 	if timed and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
 		bank_combo()
@@ -1225,10 +1471,17 @@ func end_run() -> void:
 		"combo": final_score = run.best_combo
 		"race": final_score = maxi(0, 1000000 - race_ms) if cp_idx >= race_cp.size() else 0
 		_: final_score = run.score
+	Prog.maxv("max_spin", run.max_spin)
+	Prog.maxv("max_air", run.max_air)
+	Prog.maxv("max_manual", run.max_manual)
+	Prog.maxv("max_grind", run.get("max_grind", 0.0))
+	Prog.add("grind_total", run.get("grind_total", 0.0))
 	if board != "" and final_score > int(Save.d.best.get(board, 0)):
 		Save.d.best[board] = final_score
 		run.new_best = true
 		Ghost.save_local(board, rec.encode())
+	run.prog = Prog.finish_run(self)
+	Prog.pop_notes()
 	Save.persist()
 	Audio.play("goal")
 	run_ended.emit()

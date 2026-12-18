@@ -79,6 +79,11 @@ func _on_run_ended() -> void:
 	state = "result"
 	ui.rsel = 0
 	ui.rt = Time.get_ticks_msec()
+	var ups: Array = game.run.get("prog", {}).get("ups", [])
+	if not ups.is_empty():
+		var u: Dictionary = ups[-1]
+		ui.flash("LEVEL %d!  +%s%s" % [u.level, CC.money(u.cash), ("  · " + u.item) if u.item != "" else ""])
+		ui.msg_t = 4.0
 
 
 func _notification(what: int) -> void:
@@ -147,12 +152,27 @@ func _web_hooks() -> void:
 	var c2 = JavaScriptBridge.create_callback(func(_args): JavaScriptBridge.get_interface("window").ccInfoStr = JSON.stringify(_info()))
 	var c3 = JavaScriptBridge.create_callback(func(args): state = str(args[0]))
 	var c4 = JavaScriptBridge.create_callback(func(args): get_tree().change_scene_to_file(str(args[0])))
-	_js_cbs = [c1, c2, c3, c4]
+	var c5 = JavaScriptBridge.create_callback(func(args): _dbg(str(args[0])))
+	_js_cbs = [c1, c2, c3, c4, c5]
+	cc.dbg = c5
 	cc.scene = c4
 	cc.start = c1
 	cc.info = c2
 	cc.go = c3
 	win.cc = cc
+
+
+## Test-Hilfen (nur Browser-Konsole): tp:x,y · ev:gold|double|rain · walker
+func _dbg(cmd: String) -> void:
+	if cmd.begins_with("tp:"):
+		var a := cmd.substr(3).split(",")
+		game.p.x = float(a[0]); game.p.y = float(a[1]); game.p.safe_x = game.p.x; game.p.safe_y = game.p.y
+	elif cmd.begins_with("ev:"):
+		game.ev = {}
+		game._start_event(cmd.substr(3))
+	elif cmd == "walker" and not game.walkers.is_empty():
+		var w: Dictionary = game.walkers[0]
+		game.p.x = w.x + 50; game.p.y = w.y + 30
 
 
 func _info() -> Dictionary:

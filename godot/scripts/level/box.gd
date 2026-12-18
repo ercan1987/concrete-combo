@@ -16,6 +16,8 @@ const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,c
 @export var tag := ""
 ## Kanten grindbar?
 @export var ledge := true
+## Geheimtor: wird von einem Schalter (SkateSwitch) mit derselben ID geöffnet
+@export var gate_id := ""
 ## Farbvariante (Container, Autos)
 @export_range(0, 4) var color := 0:
 	set(v): color = v; _changed()
