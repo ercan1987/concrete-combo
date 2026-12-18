@@ -21,7 +21,7 @@ func _init() -> void:
 
 func defaults() -> Dictionary:
 	return {"v": 2, "cash": 0, "char": 0, "board": 0, "boards": [0], "chars": {}, "goals": {}, "best": {},
-		"music": true, "sfx": true, "diff": 0, "tricks": [], "track": 0}
+		"music": true, "sfx": true, "diff": 0, "tricks": [], "track": 0, "name": "", "ghost": true}
 
 
 func persist() -> void:

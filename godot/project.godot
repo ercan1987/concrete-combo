@@ -20,6 +20,7 @@ Data="*res://scripts/autoload/data.gd"
 Art="*res://scripts/autoload/art.gd"
 Audio="*res://scripts/autoload/audio.gd"
 Ctl="*res://scripts/autoload/ctl.gd"
+Net="*res://scripts/autoload/net.gd"
 
 [display]
 

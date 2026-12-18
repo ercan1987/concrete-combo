@@ -25,7 +25,7 @@ class Box:
 
 class Grind:
 	var x1: float; var y1: float; var x2: float; var y2: float; var h: float
-	var tag: String; var kind: String; var len: float; var ux: float; var uy: float
+	var tag: String; var kind: String; var len: float; var ux: float; var uy: float; var obj := ""
 
 class Ground:
 	var h := 0.0
@@ -69,16 +69,17 @@ func add_box(n: SkateBox) -> void:
 	b.tag = n.tag if n.tag != "" else n.kind
 	boxes.append(b)
 	if n.ledge and n.kind != "building" and b.H < 80:
-		_grind(b.x, b.y, b.x + b.w, b.y, b.H, b.tag, "ledge")
-		_grind(b.x, b.y + b.h, b.x + b.w, b.y + b.h, b.H, b.tag, "ledge")
-		_grind(b.x, b.y, b.x, b.y + b.h, b.H, b.tag, "ledge")
-		_grind(b.x + b.w, b.y, b.x + b.w, b.y + b.h, b.H, b.tag, "ledge")
+		var ob := "b%d" % (boxes.size() - 1)
+		_grind(b.x, b.y, b.x + b.w, b.y, b.H, b.tag, "ledge", ob)
+		_grind(b.x, b.y + b.h, b.x + b.w, b.y + b.h, b.H, b.tag, "ledge", ob)
+		_grind(b.x, b.y, b.x, b.y + b.h, b.H, b.tag, "ledge", ob)
+		_grind(b.x + b.w, b.y, b.x + b.w, b.y + b.h, b.H, b.tag, "ledge", ob)
 
 
 func add_rail(n: SkateRail) -> void:
 	var p := _lp(n)
 	var q := p + Vector2(n.end)
-	_grind(minf(p.x, q.x), minf(p.y, q.y), maxf(p.x, q.x), maxf(p.y, q.y), n.height, n.tag if n.tag != "" else "rail", "rail")
+	_grind(minf(p.x, q.x), minf(p.y, q.y), maxf(p.x, q.x), maxf(p.y, q.y), n.height, n.tag if n.tag != "" else "rail", "rail", "r%d" % grinds.size())
 
 
 func add_zone(n: SkateZone) -> void:
@@ -95,7 +96,7 @@ func add_decor(n: SkateDecor) -> void:
 		boxes.append(b)
 
 
-func _grind(x1: float, y1: float, x2: float, y2: float, h: float, tag: String, kind: String) -> void:
+func _grind(x1: float, y1: float, x2: float, y2: float, h: float, tag: String, kind: String, obj := "") -> void:
 	var dx := x2 - x1
 	var dy := y2 - y1
 	var l := sqrt(dx * dx + dy * dy)
@@ -103,6 +104,7 @@ func _grind(x1: float, y1: float, x2: float, y2: float, h: float, tag: String, k
 		return
 	var g := Grind.new()
 	g.x1 = x1; g.y1 = y1; g.x2 = x2; g.y2 = y2; g.h = h; g.tag = tag; g.kind = kind; g.len = l; g.ux = dx / l; g.uy = dy / l
+	g.obj = obj if obj != "" else "g%d" % grinds.size()
 	grinds.append(g)
 
 

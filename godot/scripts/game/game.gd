@@ -25,6 +25,21 @@ class P:
 var geo: LevelGeo
 var level: SkateLevel
 var mode := "career"
+var rule := "career"          ## career, score, free, combo, graffiti, race
+var board := ""               ## ID für Rekorde/Bestenliste
+var daily := {}
+var mods := {}
+var final_score := 0
+var rec := Ghost.new()
+var rec_t := 0.0
+var ghost: Ghost = null
+var ghost_label := ""
+var race_cp: Array = []
+var cp_idx := 0
+var race_ms := 0
+var tags := {}
+var post_state := ""
+var _combo_over := false          ## Status des Online-Eintrags
 var paused := false
 var active := false
 var now := 0.0
@@ -67,15 +82,46 @@ func vis() -> Vector2:
 
 # ---------- Lauf starten ----------
 
-func setup(lv: SkateLevel, m: String) -> void:
+func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	level = lv
 	geo = lv.compile()
 	mode = m
+	daily = opts.get("daily", {})
+	rule = m
+	if m == "daily":
+		rule = daily.mode
+	mods = {}
+	for k in daily.get("mods", []):
+		mods[k] = true
+	board = Modes.board_id(m, lv.level_id, daily.get("id", ""))
 	paused = false
 	now = 0.0
-	time_left = 120.0
+	time_left = 90.0 if rule == "combo" else 120.0
 	ci = int(Save.d.char)
 	PS = Data.derive(Data.CHARS[ci])
+	if mods.has("turbo"):
+		PS.maxPush *= 1.3
+	if mods.has("pop"):
+		PS.ollie *= 1.35
+		PS.ollieC *= 1.35
+	rec = Ghost.new()
+	rec_t = 0.0
+	tags = {}
+	race_cp = Modes.race_points(geo) if rule == "race" else []
+	cp_idx = 0
+	race_ms = 0
+	final_score = 0
+	post_state = ""
+	_combo_over = false
+	ghost = null
+	ghost_label = ""
+	if board != "":
+		var gtxt := Ghost.load_local(board)
+		if gtxt != "":
+			ghost = Ghost.decode(gtxt)
+			ghost_label = "Dein Rekord"
+		if mode == "daily":
+			_load_online_ghost()
 	run = {"score": 0, "letters": {}, "items": 0, "tape": false, "gaps": {}, "grinds": {}, "lips": {}, "best_combo": 0, "max_spin": 0,
 		"max_air": 0.0, "max_manual": 0.0, "grind_time": {}, "cash": 0, "goals_new": [], "new_best": false}
 	p = P.new()
@@ -99,6 +145,9 @@ func setup(lv: SkateLevel, m: String) -> void:
 	p.skip_release = Ctl.held.ollie
 	_make_views()
 	active = true
+	if mods.has("special"):
+		special_on = true
+		spec = 1.0
 
 
 func _make_views() -> void:
@@ -114,6 +163,25 @@ func _make_views() -> void:
 	fx.set("game", self)
 	fx.z_index = 30
 	level.add_child(fx)
+	var gv := Node2D.new()
+	gv.name = "Ghost"
+	gv.set_script(load("res://scripts/game/ghost_view.gd"))
+	gv.set("game", self)
+	objs.add_child(gv)
+
+
+func _load_online_ghost() -> void:
+	var b := board
+	var txt: String = await Net.top_ghost(b)
+	if txt != "" and active and board == b:
+		var g := Ghost.decode(txt)
+		if g.samples.size() > 10:
+			ghost = g
+			ghost_label = "Tagesbester"
+
+
+func grav() -> float:
+	return CC.G * (0.6 if mods.has("moon") else 1.0)
 
 
 func stop() -> void:
@@ -124,7 +192,13 @@ func stop() -> void:
 
 # ---------- Combo ----------
 
-func add_trick(nm: String, pts: float) -> Dictionary:
+func add_trick(nm: String, pts: float, cat := "") -> Dictionary:
+	if mods.has("grind"):
+		pts *= 2.0 if cat == "grind" else 0.5
+	if mods.has("flip"):
+		pts *= 2.0 if (cat == "flip" or cat == "grab") else 0.5
+	if mods.has("spin") and cat == "spin":
+		pts *= 3.0
 	var reps := 0
 	for t in combo.tricks:
 		if t.name == nm:
@@ -151,6 +225,8 @@ func bank_combo() -> void:
 	var total: int = int(round(combo.base)) * mult
 	run.score += total
 	run.best_combo = maxi(run.best_combo, total)
+	if rule == "combo" and total > 0:
+		_combo_over = true
 	last_combo = {"text": "+" + CC.fmt(total), "tricks": combo.tricks, "t": 2.4, "bad": false, "sub": ""}
 	var was := special_on
 	spec = minf(1.0, spec + total / 4500.0)
@@ -249,7 +325,7 @@ func check_goals() -> void:
 func check_gaps() -> void:
 	for gp in geo.gaps:
 		if CC.in_arr(gp.a, p.takeoff_x, p.takeoff_y) and CC.in_arr(gp.b, p.x, p.y):
-			add_trick(gp.name, gp.pts)
+			add_trick(gp.name, gp.pts, "gap")
 			if not run.gaps.has(gp.name):
 				run.gaps[gp.name] = true
 				popup("GAP: " + gp.name.to_upper(), Color("#ffd166"))
@@ -283,7 +359,7 @@ func try_flip() -> void:
 		if sp:
 			combo.tricks.erase(p.flip.e)
 			var a: String = sp.a if sp.a != "" else "under"
-			p.flip = {"id": sp.id, "kind": a, "t": 0.0, "dur": 0.8 if a == "mctwist" else 0.62, "special": true, "e": add_trick(sp.n, sp.p)}
+			p.flip = {"id": sp.id, "kind": a, "t": 0.0, "dur": 0.8 if a == "mctwist" else 0.62, "special": true, "e": add_trick(sp.n, sp.p, "flip")}
 			if a == "mctwist":
 				p.auto_spin = PI * 3 * (1.0 if p.hd > 0 else -1.0)
 			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
@@ -297,7 +373,7 @@ func try_flip() -> void:
 	if tr == null:
 		return
 	var kind: String = tr.a if tr.a != "" else "flip"
-	p.flip = {"id": tr.id, "kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p)}
+	p.flip = {"id": tr.id, "kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
 	Audio.play("flick")
 
 
@@ -308,7 +384,7 @@ func try_grab() -> void:
 		var sp = Data.slot_trick("special", "grab")
 		if sp:
 			combo.tricks.erase(p.grab.e)
-			p.grab = {"id": sp.id, "name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p)}
+			p.grab = {"id": sp.id, "name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p, "grab")}
 			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
 			Audio.play("special")
 			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
@@ -319,7 +395,7 @@ func try_grab() -> void:
 	var tr = Data.slot_trick("grab", Ctl.dir_key())
 	if tr == null:
 		return
-	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p)}
+	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p, "grab")}
 
 
 # ---------- Physik ----------
@@ -417,7 +493,7 @@ func start_lip(r: LevelGeo.Ramp) -> void:
 		Audio.play("special")
 		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 	p.st = "lip"; p.vx = 0; p.vy = 0; p.vz = 0; p.flip = null; p.grab = null; p.vert_ramp = null
-	p.lip = {"id": tr.id, "r": r, "t": 0.0, "fakie": tr.get("fk", 0) == 1, "e": add_trick(tr.n, tr.p), "ang": atan2(u.y, u.x)}
+	p.lip = {"id": tr.id, "r": r, "t": 0.0, "fakie": tr.get("fk", 0) == 1, "e": add_trick(tr.n, tr.p, "lip"), "ang": atan2(u.y, u.x)}
 	p.hd = atan2(u.y, u.x)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.lips[r.tag if r.tag != "" else "*"] = true
@@ -459,12 +535,18 @@ func start_grind(r: LevelGeo.Grind) -> void:
 		if sgn == 0: sgn = 1
 	var tt := clampf((p.x - r.x1) * r.ux + (p.y - r.y1) * r.uy, 0, r.len)
 	p.st = "grind"; p.flip = null; p.grab = null; p.vert_ramp = null
-	p.gr = {"id": tr.id, "r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p),
+	p.gr = {"id": tr.id, "r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p, "grind"),
 		"bang": atan2(r.uy * sgn, r.ux * sgn) + (PI / 2 if perp else 0.0)}
 	p.hd = atan2(r.uy * sgn, r.ux * sgn)
 	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.h; p.vz = 0
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.grinds[r.tag] = true
+	if rule == "graffiti" and not tags.has(r.obj):
+		tags[r.obj] = true
+		run.score += 500
+		popup("GETAGGT! +500", Color("#ff4fd8"), 11.0)
+		ring(p.x, p.y, p.z, 26, Color("#ff4fd8"), 0.5)
+		Audio.play("collect", 0.7)
 	check_gaps()
 	Audio.play("land", 0.4)
 	Audio.set_grind(true)
@@ -472,7 +554,7 @@ func start_grind(r: LevelGeo.Grind) -> void:
 
 func start_manual(nose: bool) -> void:
 	p.st = "manual"
-	p.man = {"nose": nose, "t": 0.0, "e": add_trick("Nose Manual" if nose else "Manual", 120 if nose else 100)}
+	p.man = {"nose": nose, "t": 0.0, "e": add_trick("Nose Manual" if nose else "Manual", 120 if nose else 100, "manual")}
 	p.man_buf = null
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0; p.land_win = 0
 
@@ -500,7 +582,7 @@ func balance(dt: float, input: float, t: float, K: float) -> bool:
 func award_air() -> void:
 	var deg := int(round(absf(p.spin) / PI)) * 180
 	if deg >= 180:
-		add_trick(("FS " if p.spin > 0 else "BS ") + str(deg), deg / 180.0 * 150 * (1.5 if deg >= 540 else 1.0))
+		add_trick(("FS " if p.spin > 0 else "BS ") + str(deg), deg / 180.0 * 150 * (1.5 if deg >= 540 else 1.0), "spin")
 		if deg >= 360:
 			popup(str(deg) + "!", Color("#7cf3ff"))
 		p.last_spin = deg
@@ -513,10 +595,13 @@ func bail() -> void:
 	Audio.set_grind(false)
 	Audio.play("bail")
 	var lost: int = int(round(combo.base)) * combo.tricks.size()
+	if rule == "combo" and lost > 0:
+		_combo_over = true
 	last_combo = {"text": "BAIL!", "sub": (CC.fmt(lost) + " Punkte verloren") if lost else "", "t": 2.0, "bad": true, "tricks": []}
 	combo = {"tricks": [], "base": 0.0}
-	special_on = false
-	spec = 0
+	if not mods.has("special"):
+		special_on = false
+		spec = 0
 	var v := cur_vel()
 	p.vx = v.x * 0.6; p.vy = v.y * 0.6
 	if p.st != "air":
@@ -596,7 +681,7 @@ func land(gn: LevelGeo.Ground) -> void:
 	# Perfekte Landung: Trick erst kurz vor dem Aufsetzen beendet und gerade gelandet
 	var late := now - p.trick_end_t
 	if p.trick_end_t >= p.air_at and late < 0.3 and (d < 0.32 or d > PI - 0.32):
-		add_trick("Perfekte Landung", 150)
+		add_trick("Perfekte Landung", 150, "bonus")
 		sp += 45
 		popup("PERFEKT!", Color("#7cf3ff"), 13.0)
 		ring(p.x, p.y, gn.h, 30, Color("#7cf3ff"), 0.5)
@@ -626,6 +711,8 @@ func land(gn: LevelGeo.Ground) -> void:
 func up_ground(dt: float, manual: bool) -> void:
 	var gnow := geo.ground_at(p.x, p.y)
 	var mat := geo.mat_at(p.x, p.y)
+	if mods.has("ice") and not CC.HAZ.has(mat):
+		mat = "ice"
 	var fr: float = CC.FRIC.get(mat, 1.0)
 	var ice := mat == "ice"
 	var max_s: float = PS.maxPush * (1.1 if special_on else 1.0)
@@ -730,7 +817,7 @@ func _blk(g: LevelGeo.Ground) -> bool:
 
 func up_air(dt: float) -> void:
 	var pz := p.z
-	p.vz -= CC.G * dt
+	p.vz -= grav() * dt
 	p.z += p.vz * dt
 	p.peak = maxf(p.peak, p.z - p.z0)
 	var nx := p.x + p.vx * dt
@@ -990,12 +1077,12 @@ func _physics_process(dt: float) -> void:
 
 func step(dt: float) -> void:
 	now += dt
-	if mode == "career" and time_left > 0:
+	if rule in ["career", "score", "graffiti", "combo"] and time_left > 0:
 		time_left -= dt
 		if time_left <= 0:
 			time_left = 0
 			popup("ZEIT!", Color("#ff6b81"))
-	if special_on:
+	if special_on and not mods.has("special"):
 		spec -= dt / 30
 		if spec <= 0:
 			spec = 0
@@ -1035,10 +1122,38 @@ func step(dt: float) -> void:
 			bank_combo()
 	if p.st != "bail":
 		collect_items()
-	if mode == "career" and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
+	var timed := rule in ["career", "score", "graffiti", "combo"]
+	if timed and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
 		bank_combo()
 		end_run()
 		return
+	if rule == "combo" and _combo_over and p.st == "ground" and p.bail_t <= 0:
+		end_run()
+		return
+	if rule == "combo" and _combo_over and p.st == "bail" and p.bail_t < 0.5:
+		end_run()
+		return
+	if rule == "race":
+		race_ms = int(now * 1000)
+		if cp_idx < race_cp.size():
+			var cp: Vector2 = race_cp[cp_idx]
+			if Vector2(p.x, p.y).distance_to(cp) < 26:
+				cp_idx += 1
+				ring(cp.x, cp.y, 0, 30, Color("#3ddc97"), 0.5)
+				popup("CHECKPOINT %d/%d" % [cp_idx, race_cp.size()], Color("#3ddc97"), 11.0)
+				Audio.play("collect")
+				if cp_idx >= race_cp.size():
+					bank_combo()
+					end_run()
+					return
+		if now > 300:
+			end_run()
+			return
+	rec_t += dt
+	if rec_t >= 1.0 / Ghost.RATE:
+		rec_t -= 1.0 / Ghost.RATE
+		if rec.samples.size() < 6000:
+			rec.add(p)
 	var v := cur_vel()
 	var vs := vis()
 	var tx := p.x + v.x * 0.3 - vs.x / 2
@@ -1106,10 +1221,30 @@ func ambient(a: String) -> void:
 
 func end_run() -> void:
 	stop()
-	var lid := level.level_id
-	if run.score > int(Save.d.best.get(lid, 0)):
-		Save.d.best[lid] = run.score
+	match rule:
+		"combo": final_score = run.best_combo
+		"race": final_score = maxi(0, 1000000 - race_ms) if cp_idx >= race_cp.size() else 0
+		_: final_score = run.score
+	if board != "" and final_score > int(Save.d.best.get(board, 0)):
+		Save.d.best[board] = final_score
 		run.new_best = true
+		Ghost.save_local(board, rec.encode())
 	Save.persist()
 	Audio.play("goal")
 	run_ended.emit()
+	if board != "" and final_score > 0 and run.new_best:
+		_post_online()
+
+
+func _post_online() -> void:
+	if str(Save.d.get("name", "")).length() < 2:
+		Net.ask_name()
+	if str(Save.d.get("name", "")).length() < 2:
+		post_state = "Kein Name – nicht eingetragen"
+		return
+	post_state = "Wird eingetragen …"
+	var gh := rec.encode() if mode == "daily" else ""
+	var ok: bool = await Net.post(board, mode if mode != "daily" else "daily", final_score, Data.CHARS[ci].id, gh)
+	post_state = "In der Bestenliste eingetragen!" if ok else "Bestenliste gerade nicht erreichbar"
+	if ok:
+		Net.load_top(board)

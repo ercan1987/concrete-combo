@@ -47,13 +47,17 @@ func _load_level_scene(path: String) -> void:
 	world.add_child(level)
 
 
-func start_level(i: int, m: String) -> void:
+func start_level(i: int, m: String, opts := {}) -> void:
 	level_idx = i
-	load_req = {"i": i, "m": m, "t": 0}
+	load_req = {"i": i, "m": m, "t": 0, "opts": opts}
 	state = "loading"
 	game.paused = false
 	Ctl.release_all()
 	touch.release_all()
+
+
+func restart() -> void:
+	start_level(level_idx, game.mode, {"daily": game.daily} if game.mode == "daily" else {})
 
 
 func go(s: String) -> void:
@@ -98,7 +102,7 @@ func _process(d: float) -> void:
 			if e.a == "pause" and e.d:
 				pause_game()
 			elif e.a == "restart" and e.d:
-				start_level(level_idx, game.mode)
+				restart()
 			elif e.a in Ctl.ACTS:
 				game.game_event(e)
 		else:
@@ -107,7 +111,7 @@ func _process(d: float) -> void:
 		load_req.t += 1
 		if load_req.t == 2:
 			_load_level_scene(Data.LEVELS[load_req.i])
-			game.setup(level, load_req.m)
+			game.setup(level, load_req.m, load_req.opts)
 			state = "play"
 			ui.rt = 0
 	# Kamera
