@@ -37,6 +37,8 @@ func _ready() -> void:
 			_frags.append([key, LocEN.T[k]])
 		elif key.length() >= 5 and key != LocEN.T[k] and not key.contains("\n"):
 			_words.append([key, LocEN.T[k]])
+			if key.to_upper() != key:
+				_words.append([key.to_upper(), str(LocEN.T[k]).to_upper()])
 	_frags.sort_custom(func(a, b): return a[0].length() > b[0].length())
 	_words.sort_custom(func(a, b): return a[0].length() > b[0].length())
 

@@ -70,10 +70,10 @@ cash = 1050
 [sub_resource type="Resource" id="goal_7"]
 script = ExtResource("goal")
 id = "combo"
-type = "combo"
-value = 8500
-tag = ""
-text = "Lande eine 8.500er Combo"
+type = "line"
+value = 0
+tag = "Betonrinne+manual+bowl"
+text = "Linie: Betonrinne, Manual und ab in den Bowl"
 cash = 700
 
 [sub_resource type="Resource" id="goal_8"]
@@ -493,3 +493,53 @@ points = 350
 takeoff = Rect2i(810, 470, 60, 120)
 landing = Rect2i(1001, 470, 90, 120)
 both_ways = true
+
+[node name="L_Ramp1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(90, 806)
+size = Vector2i(44, 48)
+dir = "E"
+height = 14
+kind = "kicker"
+tag = "Betonrinne-Kicker"
+
+[node name="L_Rail2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(170, 830)
+end = Vector2i(200, 0)
+height = 12
+kind = "rail"
+tag = "Betonrinne"
+
+[node name="L_Box3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(430, 808)
+size = Vector2i(150, 44)
+height = 6
+kind = "ledge"
+tag = "Betonrinne-Pad"
+
+[node name="L_Box4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1200, 420)
+size = Vector2i(220, 90)
+height = 24
+kind = "platform"
+tag = "Treppenpodest"
+
+[node name="L_Ramp5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1230, 510)
+size = Vector2i(160, 54)
+dir = "N"
+height = 24
+kind = "stairs"
+tag = "Treppenpodest-Treppe"
+
+[node name="L_Box6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1460, 460)
+size = Vector2i(26, 104)
+height = 12
+kind = "ledge"
+tag = "Treppenpodest-Ledge"

@@ -84,12 +84,14 @@ func key_name(a: String, pad := false) -> String:
 			var kc: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
 			var use_phys: bool = ev.physical_keycode != 0 and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
 			var s := OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(kc) if use_phys else kc)
-			return {"Space": "Leertaste", "Escape": "Esc", "Enter": "Enter"}.get(s, s) if Loc.lang == "de" else s
+			return {"Space": "Leertaste", "Escape": "Esc", "Enter": "Enter", "Left": "←", "Right": "→", "Up": "↑", "Down": "↓"}.get(s, s) if Loc.lang == "de" else {"Left": "←", "Right": "→", "Up": "↑", "Down": "↓"}.get(s, s)
 	return "—"
 
 
 ## Taste für die gerade benutzte Eingabe (Tastatur oder Gamepad)
 func hint(a: String) -> String:
+	if last_dev == "touch":
+		return {"ollie": "OLLIE", "flip": "FLIP", "grab": "GRAB", "grind": "GRIND", "left": "←", "right": "→", "up": "↑", "down": "↓"}.get(a, a)
 	return key_name(a, last_dev == "pad")
 
 

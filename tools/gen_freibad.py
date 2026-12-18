@@ -242,12 +242,12 @@ def build():
     m.goal("skate", "skate", "Sammle G-R-I-N-D", 500)
     m.goal("items", "items", "Finde 5 Rettungsringe", 500)
     m.goal("tape", "tape", "Finde das goldene Kugellager", 750)
-    m.goal("combo", "combo", "Lande eine 5.000er Combo", 500, 5000)
+    m.goal("combo", "line", "Linie: Kabinen-Hop, dann den Handlauf grinden", 600, tag="Kabinen-Hop+Handlauf")
     m.goal("x0", "grind", "Grinde die Beckenkante", 400, tag="Becken")
     m.goal("x1", "gap", "Gap: Turmsprung", 400, tag="Turmsprung")
     m.goal("x2", "gap", "Gap: Über das Planschbecken", 500, tag="Über das Planschbecken")
 
-    m.write((900, 860, -math.pi / 2), (W, H))
+    m.write((860, 590, -math.pi / 2), (W, H))
 
 
 if __name__ == "__main__":

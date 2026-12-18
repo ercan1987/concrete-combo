@@ -70,11 +70,11 @@ cash = 1200
 [sub_resource type="Resource" id="goal_7"]
 script = ExtResource("goal")
 id = "combo"
-type = "combo"
-value = 10500
-tag = ""
-text = "Lande eine 10.500er Combo"
-cash = 800
+type = "line"
+value = 0
+tag = "Rinnen-Gap+Böschungsrail"
+text = "Linie: Über die Rinne, dann die Böschungsrail"
+cash = 750
 
 [sub_resource type="Resource" id="goal_8"]
 script = ExtResource("goal")
@@ -388,3 +388,71 @@ points = 400
 takeoff = Rect2i(560, 16, 120, 1668)
 landing = Rect2i(721, 16, 140, 1668)
 both_ways = true
+
+[node name="L_Ramp1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(820, 276)
+size = Vector2i(44, 48)
+dir = "E"
+height = 14
+kind = "kicker"
+tag = "Böschungsrail-Kicker"
+
+[node name="L_Rail2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(900, 300)
+end = Vector2i(160, 0)
+height = 12
+kind = "rail"
+tag = "Böschungsrail"
+
+[node name="L_Box3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1120, 278)
+size = Vector2i(150, 44)
+height = 6
+kind = "ledge"
+tag = "Böschungsrail-Pad"
+
+[node name="L_Ramp4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(800, 1130)
+size = Vector2i(50, 70)
+dir = "E"
+height = 18
+kind = "kicker"
+tag = "Schleusen-Gap (Absprung)"
+
+[node name="L_Box5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(850, 1130)
+size = Vector2i(26, 70)
+height = 18
+kind = "platform"
+tag = "Schleusen-Gap (Absprung)"
+
+[node name="L_Box6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1006, 1130)
+size = Vector2i(26, 70)
+height = 18
+kind = "platform"
+tag = "Schleusen-Gap (Landung)"
+
+[node name="L_Ramp7" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1032, 1130)
+size = Vector2i(70, 70)
+dir = "W"
+height = 18
+kind = "bank"
+tag = "Schleusen-Gap (Landung)"
+mat = "concrete"
+
+[node name="L_Gap8" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Schleusen-Gap"
+points = 450
+takeoff = Rect2i(800, 1120, 76, 90)
+landing = Rect2i(1006, 1120, 100, 90)
+both_ways = false

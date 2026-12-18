@@ -43,6 +43,7 @@ var tags := {}
 var post_state := ""
 var _combo_over := false
 var walkers: Array = []      ## Passanten
+var tut := {}                ## Tutorial: aktueller Schritt und erledigte Dinge
 var online := false
 var challenge := false        ## Online-Challenge im Raum
 var countdown := 0.0
@@ -111,6 +112,9 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	rule = m
 	if m == "daily":
 		rule = daily.mode
+	if m == "tutorial":
+		rule = "free"
+	tut = {"i": 0, "dist": 0.0, "done_t": 0.0, "flag": {}} if m == "tutorial" else {}
 	mods = {}
 	for k in daily.get("mods", []):
 		mods[k] = true
@@ -148,7 +152,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 			ghost_label = "Dein Rekord"
 		if mode == "daily":
 			_load_online_ghost()
-	run = {"score": 0, "letters": {}, "items": 0, "tape": false, "gaps": {}, "grinds": {}, "lips": {}, "best_combo": 0, "max_spin": 0,
+	run = {"score": 0, "letters": {}, "lines": {}, "items": 0, "tape": false, "gaps": {}, "grinds": {}, "lips": {}, "best_combo": 0, "max_spin": 0,
 		"max_air": 0.0, "max_manual": 0.0, "grind_time": {}, "cash": 0, "goals_new": [], "new_best": false}
 	p = P.new()
 	p.x = geo.start.x; p.y = geo.start.y; p.m = geo.start.z; p.hd = geo.start.z
@@ -159,7 +163,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	elif opts.has("pos"):
 		p.x = float(opts.pos[0]); p.y = float(opts.pos[1])
 	p.safe_x = p.x; p.safe_y = p.y; p.resp_x = p.x; p.resp_y = p.y
-	combo = {"tricks": [], "base": 0.0}
+	combo = {"tricks": [], "base": 0.0, "tags": {}}
 	special_on = false
 	spec = 0.0
 	pickups = geo.pickups
@@ -604,6 +608,8 @@ func stop() -> void:
 # ---------- Combo ----------
 
 func add_trick(nm: String, pts: float, cat := "") -> Dictionary:
+	if not tut.is_empty():
+		tut.flag[cat] = true
 	if mods.has("grind"):
 		pts *= 2.0 if cat == "grind" else 0.5
 	if mods.has("flip"):
@@ -651,6 +657,17 @@ func bank_combo() -> void:
 	if rule == "combo" and total > 0:
 		_combo_over = true
 	last_combo = {"text": "+" + CC.fmt(total), "tricks": combo.tricks, "t": 2.4, "bad": false, "sub": ""}
+	if not tut.is_empty() and mult >= 3:
+		tut.flag["combo3"] = true
+	for g in level.goals:
+		if g.type == "line" and not run.lines.has(g.tag):
+			var ok := true
+			for part in g.tag.split("+"):
+				if not combo.get("tags", {}).has(part):
+					ok = false
+			if ok:
+				run.lines[g.tag] = true
+				popup("LINIE GESCHAFFT!", Color("#7cf3ff"), 13.0)
 	if total >= 8000:
 		Audio.play("cheer", clampf(0.45 + total / 60000.0, 0.45, 1.0))
 	var was := special_on
@@ -669,7 +686,7 @@ func bank_combo() -> void:
 		for tq in combo.tricks.slice(maxi(0, combo.tricks.size() - 3)):
 			names.append(tq.name)
 		MP.send_combo(total, " + ".join(names))
-	combo = {"tricks": [], "base": 0.0}
+	combo = {"tricks": [], "base": 0.0, "tags": {}}
 	Audio.bank(mult)
 	Prog.maxv("best_combo", run.best_combo)
 	Prog.check()
@@ -733,6 +750,7 @@ func goal_done(g: SkateGoal) -> bool:
 		"spin": return run.max_spin >= g.value
 		"air": return run.max_air >= g.value
 		"lip": return run.lips.has(g.tag)
+		"line": return run.lines.has(g.tag)
 	return false
 
 
@@ -760,14 +778,15 @@ func check_gaps() -> void:
 	for gp in geo.gaps:
 		if CC.in_arr(gp.a, p.takeoff_x, p.takeoff_y) and CC.in_arr(gp.b, p.x, p.y):
 			add_trick(gp.name, gp.pts, "gap")
+			combo.tags[gp.name] = true
 			if mode == "adv":
 				Adv.on_gap(gp.name)
 			Prog.add_unique("gap_names", level.level_id + ":" + gp.name)
 			if not run.gaps.has(gp.name):
 				run.gaps[gp.name] = true
-				popup("GAP: " + gp.name.to_upper(), Color("#ffd166"))
+				popup("GAP: " + gp.name, Color("#ffd166"))
 			else:
-				popup(gp.name.to_upper() + "!", Color("#ffd166"))
+				popup(gp.name + "!", Color("#ffd166"))
 	check_goals()
 
 
@@ -968,6 +987,8 @@ func ollie() -> void:
 				return
 			extra = minf(40, maxf(0, sa) * p.s * 0.8)
 	takeoff(PS.ollie + PS.ollieC * p.charge + extra, vx, vy)
+	if not tut.is_empty():
+		tut.flag["ollie"] = true
 	Audio.play("pop")
 	dust(p.x, p.y, p.z, 6)
 	_launch_tricks(0.25)
@@ -1041,6 +1062,7 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	Ctl.rumble(0.25, 0.0, 0.08)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.grinds[r.tag] = true
+	combo.tags[r.tag] = true
 	if ev.get("kind", "") == "gold" and ev.g == r:
 		add_trick("Gold-Kante", 1500, "gold")
 		Prog.add("golds")
@@ -1085,6 +1107,7 @@ func _land_pitch() -> float:
 func start_manual(nose: bool) -> void:
 	p.st = "manual"
 	p.man = {"nose": nose, "t": 0.0, "e": add_trick("Nose Manual" if nose else "Manual", 120 if nose else 100, "manual")}
+	combo.tags["manual"] = true
 	p.man_buf = null
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0; p.land_win = 0
 
@@ -1128,7 +1151,7 @@ func bail() -> void:
 	if rule == "combo" and lost > 0:
 		_combo_over = true
 	last_combo = {"text": "BAIL!", "sub": (CC.fmt(lost) + " Punkte verloren") if lost else "", "t": 2.0, "bad": true, "tricks": []}
-	combo = {"tricks": [], "base": 0.0}
+	combo = {"tricks": [], "base": 0.0, "tags": {}}
 	if not mods.has("special"):
 		special_on = false
 		spec = 0
@@ -1758,8 +1781,67 @@ func _sim(dt: float) -> bool:
 	return true
 
 
+## Tutorial-Schritte: [Text, Bedingung]
+const TUT := [
+	["Fahren: Halte eine Richtung (%s) – dein Skater rollt los.", "dist"],
+	["Ollie: Drück %s zum Springen. Gedrückt halten = höher.", "air"],
+	["Flip: Spring und drück in der Luft %s. Mit Richtung gibt es andere Flips.", "flip"],
+	["Grab: Spring und halte in der Luft %s – je länger, desto mehr Punkte.", "grab"],
+	["Grind: Spring auf eine Kante oder Rail und drück %s, kurz bevor du landest. Leuchtet die Rail, passt es.", "grind"],
+	["Manual: Drück schnell %s und dann %s – so verbindest du Tricks.", "manual"],
+	["Rampe: Fahr eine Beckenwand hoch. Tricks kannst du schon beim Hochfahren drücken.", "vert"],
+	["Combo: Lande eine Combo mit mindestens 3 Tricks (Manuals verbinden!).", "combo3"],
+]
+
+
+func tut_text() -> String:
+	if tut.is_empty():
+		return ""
+	var i: int = tut.i
+	if i >= TUT.size():
+		return Loc.T("Geschafft! Du kennst jetzt die Grundlagen. Ab in die Karriere!")
+	var tpl: String = Loc.T(TUT[i][0])
+	match TUT[i][1]:
+		"dist": return tpl % (Ctl.hint("left") + "/" + Ctl.hint("right") + "/" + Ctl.hint("up") + "/" + Ctl.hint("down"))
+		"air": return tpl % Ctl.hint("ollie")
+		"flip": return tpl % Ctl.hint("flip")
+		"grab": return tpl % Ctl.hint("grab")
+		"grind": return tpl % Ctl.hint("grind")
+		"manual": return tpl % [Ctl.hint("up"), Ctl.hint("down")]
+	return tpl
+
+
+func _tut_tick(dt: float) -> void:
+	if tut.is_empty() or tut.i >= TUT.size():
+		return
+	var ok := false
+	match TUT[tut.i][1]:
+		"dist":
+			if p.st == "ground": tut.dist += p.s * dt
+			ok = tut.dist > 260
+		"air": ok = p.st == "air" and tut.flag.get("ollie", false)
+		"flip": ok = tut.flag.get("flip", false)
+		"grab": ok = tut.flag.get("grab", false)
+		"grind": ok = p.st == "grind"
+		"manual": ok = p.st == "manual"
+		"vert": ok = p.st in ["air", "lip"] and (p.vert_ramp != null or p.st == "lip") and p.z > 30
+		"combo3": ok = tut.flag.get("combo3", false)
+	if ok:
+		tut.i += 1
+		tut.flag = {}
+		Audio.play("goal")
+		popup("✓", Color("#3ddc97"), 16.0)
+		if tut.i >= TUT.size():
+			Save.d.tut_done = true
+			Save.d.cash += 200
+			Save.persist()
+			confetti(p.x, p.y, p.z, 40)
+			toast(Loc.T("Tutorial geschafft!") + "  +" + CC.money(200), Color("#3ddc97"))
+
+
 ## Einmal pro Bild: Welt, Kamera, Effekte
 func _world(dt: float) -> void:
+	_tut_tick(dt)
 	_living(dt)
 	if not active:
 		return

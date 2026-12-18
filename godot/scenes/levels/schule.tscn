@@ -70,11 +70,11 @@ cash = 850
 [sub_resource type="Resource" id="goal_7"]
 script = ExtResource("goal")
 id = "combo"
-type = "combo"
-value = 6000
-tag = ""
-text = "Lande eine 6.000er Combo"
-cash = 550
+type = "line"
+value = 0
+tag = "Hofgeländer+manual"
+text = "Linie: Hofgeländer grinden, dann Manual – in einem Zug"
+cash = 600
 
 [sub_resource type="Resource" id="goal_8"]
 script = ExtResource("goal")
@@ -540,3 +540,76 @@ gap_name = "Kicker-Gap"
 points = 250
 takeoff = Rect2i(200, 560, 40, 40)
 landing = Rect2i(440, 520, 200, 120)
+
+[node name="L_Ramp1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(660, 986)
+size = Vector2i(44, 48)
+dir = "E"
+height = 14
+kind = "kicker"
+tag = "Hofgeländer-Kicker"
+
+[node name="L_Rail2" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(740, 1010)
+end = Vector2i(260, 0)
+height = 12
+kind = "rail"
+tag = "Hofgeländer"
+
+[node name="L_Box3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1060, 988)
+size = Vector2i(150, 44)
+height = 6
+kind = "ledge"
+tag = "Hofgeländer-Pad"
+
+[node name="L_Ramp4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1250, 70)
+size = Vector2i(160, 60)
+dir = "S"
+height = 20
+kind = "bank"
+tag = "Schulpyramide"
+mat = "concrete"
+
+[node name="L_Ramp5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1190, 130)
+size = Vector2i(60, 80)
+dir = "E"
+height = 20
+kind = "bank"
+tag = "Schulpyramide"
+mat = "concrete"
+
+[node name="L_Box6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1250, 130)
+size = Vector2i(160, 80)
+height = 20
+kind = "platform"
+tag = "Schulpyramide"
+
+[node name="L_Ramp7" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1410, 130)
+size = Vector2i(60, 80)
+dir = "W"
+height = 20
+kind = "bank"
+tag = "Schulpyramide"
+mat = "concrete"
+
+[node name="L_Ramp8" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1250, 210)
+size = Vector2i(160, 60)
+dir = "N"
+height = 20
+kind = "bank"
+tag = "Schulpyramide"
+mat = "concrete"

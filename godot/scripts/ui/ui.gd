@@ -18,7 +18,7 @@ var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
 var t := 0.0
 var is_touch := false
 
-const MENU := ["Karriere", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
@@ -428,6 +428,7 @@ func result_act(i: int) -> void:
 func menu_act(i: int) -> void:
 	match MENU[i]:
 		"Karriere": pmode = "career"; main.go("levels")
+		"Tutorial": main.start_level(0, "tutorial")
 		"Adventure": Adv.start()
 		"Tages-Challenge": Net.load_top(Modes.daily().id); main.go("daily")
 		"Spielmodi": main.go("modes")
@@ -825,6 +826,14 @@ func hud() -> void:
 		ut("%d Tags" % game.tags.size(), VW - right_pad, 25, 8, Color("#ff4fd8"), "right")
 	elif r == "combo":
 		ut("Nur EINE Combo!", VW - right_pad, 25, 7, Color("#ffd166"), "right", 600)
+	if game.mode == "tutorial":
+		var tt: String = game.tut_text()
+		var lines := _wrap(tt, 300, 9)
+		var ph := 14 + lines.size() * 12
+		panel(VW / 2 - 160, VH - 40 - ph, 320, ph, 0.9, Color("#3ddc97"))
+		ut("TUTORIAL  %d/%d" % [mini(game.tut.i + 1, game.TUT.size()), game.TUT.size()], VW / 2 - 152, VH - 40 - ph + 3, 7, Color("#3ddc97"), "left", 600)
+		for li in lines.size():
+			ut(lines[li], VW / 2 - 152, VH - 40 - ph + 13 + li * 12, 9, Color.WHITE, "left", 600)
 	var my := 56.0
 	for m in game.mods:
 		var nm: String = Modes.MODS[m].name
@@ -1315,7 +1324,8 @@ func draw_menu() -> void:
 	ut("CONCRETE COMBO", 16, 12, 22, Color("#ffd166"))
 	for i in MENU.size():
 		var sub := ""
-		if i == 1: sub = "NEU" if not Save.d.best.has(Modes.daily().id) else "✓"
+		if MENU[i] == "Tages-Challenge": sub = "NEU" if not Save.d.best.has(Modes.daily().id) else "✓"
+		elif MENU[i] == "Tutorial": sub = "✓" if Save.d.get("tut_done", false) else "Start hier"
 		elif MENU[i] == "Optionen": sub = Data.DF().name
 		elif MENU[i] == "Profil & Erfolge": sub = "Lv %d" % Prog.level()
 		elif MENU[i] == "Park-Editor": sub = "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"

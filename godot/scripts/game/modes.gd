@@ -4,6 +4,7 @@ class_name Modes
 const INFO := {
 	"career": {"name": "Karriere", "desc": "2 Minuten, 10 Ziele pro Level, Geld verdienen"},
 	"free": {"name": "Free Skate", "desc": "Ohne Zeitlimit üben"},
+	"tutorial": {"name": "Tutorial", "desc": "Die Grundlagen in 3 Minuten"},
 	"score": {"name": "Highscore", "desc": "2 Minuten – die meisten Punkte gewinnen"},
 	"combo": {"name": "Combo-Jagd", "desc": "Nur EINE Combo zählt – mach sie so lang wie möglich"},
 	"graffiti": {"name": "Graffiti", "desc": "Grinde Kanten, Rails & Copings, um sie zu taggen"},

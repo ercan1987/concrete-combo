@@ -70,11 +70,11 @@ cash = 750
 [sub_resource type="Resource" id="goal_7"]
 script = ExtResource("goal")
 id = "combo"
-type = "combo"
-value = 5000
-tag = ""
-text = "Lande eine 5.000er Combo"
-cash = 500
+type = "line"
+value = 0
+tag = "Kabinen-Hop+Handlauf"
+text = "Linie: Kabinen-Hop, dann den Handlauf grinden"
+cash = 600
 
 [sub_resource type="Resource" id="goal_8"]
 script = ExtResource("goal")
@@ -115,7 +115,7 @@ collect_icon = "ring"
 goals = Array[ExtResource("goal")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3"), SubResource("goal_4"), SubResource("goal_5"), SubResource("goal_6"), SubResource("goal_7"), SubResource("goal_8"), SubResource("goal_9"), SubResource("goal_10")])
 
 [node name="Start" type="Marker2D" parent="."]
-position = Vector2(900, 860)
+position = Vector2(860, 590)
 rotation = -1.5708
 
 [node name="Ground" type="Node2D" parent="."]

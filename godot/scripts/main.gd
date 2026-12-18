@@ -69,6 +69,14 @@ func _ready() -> void:
 		var u := Node.new()
 		u.set_script(load("res://scripts/dev/uitest.gd"))
 		add_child(u)
+	if "--stest" in OS.get_cmdline_user_args():
+		var st := Node.new()
+		st.set_script(load("res://scripts/dev/stest.gd"))
+		add_child(st)
+	if "--tuttest" in OS.get_cmdline_user_args():
+		var tt := Node.new()
+		tt.set_script(load("res://scripts/dev/tuttest.gd"))
+		add_child(tt)
 	if "--perftest" in OS.get_cmdline_user_args():
 		var pt := Node.new()
 		pt.set_script(load("res://scripts/dev/perftest.gd"))

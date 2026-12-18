@@ -70,10 +70,10 @@ cash = 1000
 [sub_resource type="Resource" id="goal_7"]
 script = ExtResource("goal")
 id = "combo"
-type = "combo"
-value = 7500
-tag = ""
-text = "Lande eine 7.500er Combo"
+type = "line"
+value = 0
+tag = "Rolltreppen-Gap+mallrail"
+text = "Linie: Rolltreppen-Gap, dann die untere Rail grinden"
 cash = 650
 
 [sub_resource type="Resource" id="goal_8"]
@@ -481,3 +481,94 @@ gap_name = "Mezzanine-Drop"
 points = 300
 takeoff = Rect2i(200, 16, 1200, 114)
 landing = Rect2i(200, 200, 1200, 200)
+
+[node name="L_Ramp1" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1160, 340)
+size = Vector2i(150, 60)
+dir = "S"
+height = 18
+kind = "bank"
+tag = "Atrium-Pyramide"
+mat = "concrete"
+
+[node name="L_Ramp2" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1100, 400)
+size = Vector2i(60, 70)
+dir = "E"
+height = 18
+kind = "bank"
+tag = "Atrium-Pyramide"
+mat = "concrete"
+
+[node name="L_Box3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1160, 400)
+size = Vector2i(150, 70)
+height = 18
+kind = "platform"
+tag = "Atrium-Pyramide"
+
+[node name="L_Ramp4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1310, 400)
+size = Vector2i(60, 70)
+dir = "W"
+height = 18
+kind = "bank"
+tag = "Atrium-Pyramide"
+mat = "concrete"
+
+[node name="L_Ramp5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1160, 470)
+size = Vector2i(150, 60)
+dir = "N"
+height = 18
+kind = "bank"
+tag = "Atrium-Pyramide"
+mat = "concrete"
+
+[node name="L_Ramp6" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(260, 640)
+size = Vector2i(50, 70)
+dir = "E"
+height = 18
+kind = "kicker"
+tag = "Rolltreppen-Gap (Absprung)"
+
+[node name="L_Box7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(310, 640)
+size = Vector2i(26, 70)
+height = 18
+kind = "platform"
+tag = "Rolltreppen-Gap (Absprung)"
+
+[node name="L_Box8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(446, 640)
+size = Vector2i(26, 70)
+height = 18
+kind = "platform"
+tag = "Rolltreppen-Gap (Landung)"
+
+[node name="L_Ramp9" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(472, 640)
+size = Vector2i(70, 70)
+dir = "W"
+height = 18
+kind = "bank"
+tag = "Rolltreppen-Gap (Landung)"
+mat = "concrete"
+
+[node name="L_Gap10" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Rolltreppen-Gap"
+points = 450
+takeoff = Rect2i(260, 630, 76, 90)
+landing = Rect2i(446, 630, 100, 90)
+both_ways = false

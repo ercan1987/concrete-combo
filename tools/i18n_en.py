@@ -425,7 +425,29 @@ EN = {
 "Symbol-Schrift: Auszug aus „DejaVu Sans“ – Bitstream-Vera-Lizenz.": "Symbol font: subset of “DejaVu Sans” – Bitstream Vera license.",
 "Online-Funktionen: Supabase.": "Online features: Supabase.", "Alle Figuren, Orte und Namen sind frei erfunden.": "All characters, places and names are fictional.",
 "— SCHRIFTEN —": "— FONTS —", "Lizenz: ": "License: ",
-
+"Tutorial": "Tutorial", "Start hier": "Start here", "Die Grundlagen in 3 Minuten": "The basics in 3 minutes", "LINIE GESCHAFFT!": "LINE COMPLETE!",
+"Fahren: Halte eine Richtung (%s) – dein Skater rollt los.": "Riding: hold a direction (%s) – your skater starts rolling.",
+"Ollie: Drück %s zum Springen. Gedrückt halten = höher.": "Ollie: press %s to jump. Hold it = higher.",
+"Flip: Spring und drück in der Luft %s. Mit Richtung gibt es andere Flips.": "Flip: jump and press %s in the air. Add a direction for other flips.",
+"Grab: Spring und halte in der Luft %s – je länger, desto mehr Punkte.": "Grab: jump and hold %s in the air – the longer, the more points.",
+"Grind: Spring auf eine Kante oder Rail und drück %s, kurz bevor du landest. Leuchtet die Rail, passt es.": "Grind: jump onto a ledge or rail and press %s just before you land. If the rail glows, you're on target.",
+"Manual: Drück schnell %s und dann %s – so verbindest du Tricks.": "Manual: quickly press %s, then %s – that's how you link tricks.",
+"Rampe: Fahr eine Beckenwand hoch. Tricks kannst du schon beim Hochfahren drücken.": "Ramp: ride up a pool wall. You can press tricks while riding up.",
+"Combo: Lande eine Combo mit mindestens 3 Tricks (Manuals verbinden!).": "Combo: land a combo with at least 3 tricks (manuals link them!).",
+"Geschafft! Du kennst jetzt die Grundlagen. Ab in die Karriere!": "Done! You know the basics now. On to the career!", "Tutorial geschafft!": "Tutorial complete!",
+"TUTORIAL  %d/%d": "TUTORIAL  %d/%d",
+"Linie: Kabinen-Hop, dann den Handlauf grinden": "Line: Cabin Hop, then grind the handrail",
+"Linie: Hofgeländer grinden, dann Manual – in einem Zug": "Line: grind the yard rail, then manual – in one go",
+"Linie: Poller-Gap und Kaimauer-Rail in einer Combo": "Line: Bollard Gap and quay rail in one combo",
+"Linie: Rolltreppen-Gap, dann die untere Rail grinden": "Line: Escalator Gap, then grind the lower rail",
+"Linie: Betonrinne, Manual und ab in den Bowl": "Line: concrete gutter, manual, then into the bowl",
+"Linie: Neon-Rail, Manual, Plaza-Kante": "Line: neon rail, manual, plaza ledge",
+"Linie: Über die Rinne, dann die Böschungsrail": "Line: over the gutter, then the embankment rail",
+"Linie: Gassen-Sprung und Antennen-Rail in einer Combo": "Line: Alley Jump and antenna rail in one combo",
+"Linie: Schneehügel, Baumstamm, Manual": "Line: snow hill, log, manual",
+"Linie: Kranbahn, Manual, Lava-Sprung": "Line: crane track, manual, Lava Jump",
+"Poller-Gap": "Bollard Gap", "Rolltreppen-Gap": "Escalator Gap", "Schleusen-Gap": "Lock Gap", "Eisbach-Gap": "Ice Creek Gap",
+"Joystick": "Joystick"
 }
 
 HEADER = '''extends RefCounted
