@@ -29,7 +29,7 @@ Hauptmenü → **Adventure**. Drei zusammenhängende Bereiche:
 - **Obergeschoss** – Sicherheitskontrolle, Duty Free, Food Court, Gates mit Sitzreihen, Crew-Lounge, Aussichtsterrasse (außen)
 - **Parkdeck** – Dach des Parkhauses mit Funbox, Quarterpipes, Rails
 
-Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 14 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“); 13 Aufträge (Koffer suchen, Lieferungen gegen die Zeit, Rennen über das Vorfeld, Combo-, Manual-, Grind- und Gap-Aufgaben), 12 versteckte Bordkarten, Minikarte, Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert.
+Wechsel per **Aufzug** (Stockwerk wählen), **Rolltreppe** und **Parkhaus-Rampe**. 16 Figuren, die man ansprechen kann (**Enter/E**, Handy: „Reden“); 18 Aufträge (Koffer suchen, Lieferungen gegen die Zeit, Rennen über das Vorfeld, Combo-, Manual-, Grind- und Gap-Aufgaben), 12 versteckte Bordkarten, Durchsagen, Anzeigetafeln, Reisende mit Rollkoffern, Überflüge, Minikarte, Zielpfeil, Auftragsbuch im Pausemenü. Der Spielstand wird automatisch gespeichert.
 
 - Inhalte (Figuren, Texte, Quests, Fahrzeuge): `godot/scripts/adventure/airport_data.gd`
 - Logik: `godot/scripts/adventure/adv.gd`, Oberfläche: `godot/scripts/ui/adv_ui.gd`

@@ -109,6 +109,14 @@ func hud() -> void:
 	elif Adv.done_count() == 0:
 		ui.ut("Sprich Leute mit „!“ an (Enter / E)", 10, y, 7, Color(1, 1, 1, 0.75), "left", 600)
 	_waypoint()
+	# Durchsage
+	if Adv.announce_t > 0:
+		var a2 := clampf(Adv.announce_t, 0, 1) * clampf((7.0 - Adv.announce_t) * 3, 0, 1)
+		var lines: Array = ui._wrap("DURCHSAGE: " + Adv.announce, minf(360.0, VW - 140), 7)
+		var bh := 8.0 + lines.size() * 10
+		ui.R(VW / 2 - 186, 236 - bh, 372, bh, Color(0.04, 0.03, 0.1, 0.7 * a2))
+		for i in lines.size():
+			ui.ut(lines[i], VW / 2, 240 - bh + i * 10, 7, Color(1, 0.86, 0.5, a2), "center", 600)
 	# Bereichsname
 	if Adv.banner_t > 0:
 		var a := clampf(Adv.banner_t, 0, 1)

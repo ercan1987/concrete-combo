@@ -323,6 +323,8 @@ func _dbg(cmd: String) -> void:
 	elif cmd.begins_with("area:"):
 		var a := cmd.split(":")
 		Adv.go_area(a[1], a[2])
+	elif cmd == "fx":
+		Adv._ann_next = 0; Adv._fly_next = 0
 	elif cmd == "talk":
 		Adv.talk()
 	elif cmd == "next":

@@ -1858,6 +1858,40 @@ npc_id = "sami"
 facing = 90
 patrol = Vector2i(0, 0)
 
+[node name="NPC_nele" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(2500, 1320)
+npc_id = "nele"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="Fids1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2200, 830)
+size = Vector2i(260, 14)
+height = 70
+kind = "fids"
+ledge = false
+label = "ABFLUG"
+
+[node name="Fids2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1180, 830)
+size = Vector2i(200, 14)
+height = 70
+kind = "fids"
+ledge = false
+label = "ANKUNFT"
+
+[node name="Fids3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3300, 830)
+size = Vector2i(240, 14)
+height = 70
+kind = "fids"
+ledge = false
+label = "GEPAECKBAND"
+
 [node name="start" type="Marker2D" parent="Spawns"]
 position = Vector2(2000, 2300)
 rotation = -1.571

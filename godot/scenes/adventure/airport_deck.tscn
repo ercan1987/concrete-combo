@@ -871,6 +871,14 @@ height = 44
 kind = "rail"
 tag = "Treppengeländer"
 
+[node name="Gap1" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Treppen-Gap"
+points = 900
+takeoff = Rect2i(700, 1400, 240, 120)
+landing = Rect2i(1030, 1380, 260, 180)
+both_ways = false
+
 [node name="Kiosk1" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(1950, 1260)

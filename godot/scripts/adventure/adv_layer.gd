@@ -19,6 +19,8 @@ func _draw() -> void:
 		return
 	var t := Time.get_ticks_msec() / 1000.0
 	var area: String = Adv.area
+	if not Adv.flyover.is_empty():
+		_plane_shadow(Vector2(Adv.flyover.x, Adv.flyover.y))
 	for id in Adv.active_ids():
 		var st: Dictionary = Adv.step(id)
 		var qs: Dictionary = Adv.q(id)
@@ -67,3 +69,14 @@ func _draw() -> void:
 			draw_rect(Rect2(pp.x - 5, pp.y - 4, 10, 8), Color("#1d1430"))
 			draw_rect(Rect2(pp.x - 4, pp.y - 3, 8, 6), Color("#d9a35b"))
 			draw_rect(Rect2(pp.x - 4, pp.y - 1, 8, 1), Color("#8a5a2a"))
+
+
+## Schatten eines tief fliegenden Flugzeugs (Nase rechts)
+func _plane_shadow(c: Vector2) -> void:
+	var col := Color(0.03, 0.02, 0.1, 0.28)
+	var body := PackedVector2Array([c + Vector2(-170, -14), c + Vector2(150, -14), c + Vector2(190, 0), c + Vector2(150, 14), c + Vector2(-170, 14)])
+	draw_colored_polygon(body, col)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -14), c + Vector2(40, -14), c + Vector2(-50, -190), c + Vector2(-80, -190)]), col)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 14), c + Vector2(40, 14), c + Vector2(-50, 190), c + Vector2(-80, 190)]), col)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-170, -12), c + Vector2(-140, -12), c + Vector2(-175, -70), c + Vector2(-190, -70)]), col)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-170, 12), c + Vector2(-140, 12), c + Vector2(-175, 70), c + Vector2(-190, 70)]), col)

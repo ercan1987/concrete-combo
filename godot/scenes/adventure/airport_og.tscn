@@ -941,3 +941,28 @@ position = Vector2(620, 260)
 npc_id = "mira"
 facing = 90
 patrol = Vector2i(0, 0)
+
+[node name="NPC_ben" type="Node2D" parent="NPCs"]
+script = ExtResource("npc")
+position = Vector2(1000, 240)
+npc_id = "ben"
+facing = 90
+patrol = Vector2i(0, 0)
+
+[node name="Fids1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2900, 345)
+size = Vector2i(220, 14)
+height = 64
+kind = "fids"
+ledge = false
+label = "GATES B2-B7"
+
+[node name="Fids2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1500, 1520)
+size = Vector2i(200, 14)
+height = 60
+kind = "fids"
+ledge = false
+label = "ABFLUG"

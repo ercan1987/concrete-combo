@@ -75,5 +75,17 @@ func _run() -> void:
 		if k % 60 == 30: Ctl.release("ollie")
 		await get_tree().physics_frame
 	print("ride ok st=", g.p.st, " score=", g.run.score, " done=", Adv.done_count())
+	# Durchsage & Überflug erzwingen
+	Adv._ann_next = 0; Adv._fly_next = 0
+	await _w(0.5)
+	print("announce=", Adv.announce, " fly=", not Adv.flyover.is_empty())
+	# neue Aufträge: Kaffee
+	_near(g, "nele"); await _w(0.3)
+	print("nele marker=", Adv.marker("nele"))
+	Adv.talk(); for i in 4: Adv.dialog_input("next")
+	print("coffee=", Adv.quest_state("coffee"), " quests total=", AirportData.QUESTS.size())
+	var bags := 0
+	for w in g.walkers: if w.get("bag", false): bags += 1
+	print("walkers with bags=", bags, "/", g.walkers.size())
 	print("ADV DONE")
 	get_tree().quit()

@@ -1,7 +1,7 @@
 extends Node
 ## Musik (Jukebox mit 10 Tracks, 3 s Pause zwischen den Songs) und Soundeffekte.
 
-const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5"]
+const SFX_NAMES := ["pop", "land", "flick", "trick", "bail", "bump", "collect", "goal", "cash", "special", "splash", "ui", "buy", "deny", "bank1", "bank2", "bank3", "bank4", "bank5", "chime", "jet"]
 
 var music: AudioStreamPlayer
 var roll: AudioStreamPlayer

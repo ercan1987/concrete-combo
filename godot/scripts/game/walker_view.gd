@@ -33,8 +33,31 @@ func _draw() -> void:
 		return
 	var sy: float = round(-w.gz)
 	Pix.pell(self, 0, sy, 7, 3, Color(18 / 255.0, 10 / 255.0, 42 / 255.0, 0.35))
+	var bag_behind := false
+	var bp := Vector2.ZERO
+	if w.get("bag", false):
+		# Rollkoffer hinter der Hand (seitlich, etwas zurück)
+		var hd: float = w.hd
+		bp = Vector2(cos(hd), sin(hd)) * -9 + Vector2(-sin(hd), cos(hd)) * 6
+		bag_behind = bp.y < 0
+		if bag_behind: _bag(bp, sy)
 	draw_texture(canvas.get_texture(), Vector2(0, sy) - RigCanvas.ORIGIN)
+	if w.get("bag", false) and not bag_behind:
+		_bag(bp, sy)
 	if w.stun > 0:
 		var f := Art.font_semi
 		draw_string_outline(f, Vector2(-8, sy - 44), "Hey!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color("#1d1430"))
 		draw_string(f, Vector2(-8, sy - 44), "Hey!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ff6b81"))
+
+
+func _bag(bp: Vector2, sy: float) -> void:
+	var cols := [Color("#d64550"), Color("#3c78d8"), Color("#f2b13c"), Color("#3fa66b"), Color("#9a5ec4")]
+	var c: Color = cols[int(w.get("bagc", 0)) % 5]
+	var o := (bp + Vector2(0, sy)).round()
+	draw_rect(Rect2(o.x - 5, o.y - 14, 10, 13), Color("#1d1430"))
+	draw_rect(Rect2(o.x - 4, o.y - 13, 8, 11), c)
+	draw_rect(Rect2(o.x - 4, o.y - 13, 8, 2), c.lightened(0.3))
+	draw_rect(Rect2(o.x - 1, o.y - 20, 2, 7), Color("#3a3550"))
+	draw_rect(Rect2(o.x - 3, o.y - 21, 6, 2), Color("#3a3550"))
+	draw_rect(Rect2(o.x - 4, o.y - 1, 2, 2), Color("#1d1430"))
+	draw_rect(Rect2(o.x + 2, o.y - 1, 2, 2), Color("#1d1430"))

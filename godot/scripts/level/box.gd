@@ -4,13 +4,13 @@ extends SkatePiece
 ## Kiste / Kante / Plattform / Objekt mit Höhe. Kanten sind grindbar (außer ledge = false).
 ## Position = linke obere Ecke der Grundfläche, size = Grundfläche, height = Höhe in Pixeln.
 
-const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront"
+const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids"
 
 @export var size := Vector2i(64, 16):
 	set(v): size = v.max(Vector2i(2, 2)); _changed()
 @export_range(0, 200) var height := 16:
 	set(v): height = v; _changed()
-@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront") var kind := "ledge":
+@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids") var kind := "ledge":
 	set(v): kind = v; _changed()
 ## Name für Ziele wie „Grinde X“ (leer = Art der Kiste)
 @export var tag := ""
@@ -385,6 +385,21 @@ func paint(t: Dictionary) -> Image:
 			F.call(C.call([240, 190, 40]), 0, 0, w, T); F.call(C.call([40, 40, 50]), w / 3, 2, w / 3, T - 4)
 			F.call(Color("#ff8c2a"), w / 2 - 2, T / 2 - 2, 4, 4)
 			front.call([210, 160, 30]); F.call(C.call([30, 30, 40]), 3, T + Hh - 5, 8, 5); F.call(C.call([30, 30, 40]), w - 11, T + Hh - 5, 8, 5)
+		"fids":
+			# Anzeigetafel: dunkles Feld mit Flugliste
+			F.call(C.call([60, 64, 80]), 0, 0, w, T)
+			front.call([40, 42, 56])
+			F.call(Color("#0c0c16"), 3, T + 3, w - 6, Hh - 8)
+			Pix.ptext(img, "ABFLUG" if label == "" else label, 6, T + 5, Color("#ffd166"), 1)
+			var ly := T + 13
+			for fl in AirportData.FLIGHTS:
+				if ly > T + Hh - 10:
+					break
+				Pix.ptext(img, "%s %s" % [fl[0], fl[1]], 6, ly, Color("#f2e6b8"), 1)
+				if w > 150:
+					Pix.ptext(img, fl[2], w - 76, ly, Color("#7cf3ff"), 1)
+					Pix.ptext(img, fl[3], w - 56, ly, Color("#3ddc97") if fl[3] != "GESTRICHEN" else Color("#ff6b81"), 1)
+				ly += 8
 		"jetbridge":
 			F.call(C.call([150, 156, 170]), 0, 0, w, T)
 			for xx in range(0, w, 12):

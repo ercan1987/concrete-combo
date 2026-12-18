@@ -265,7 +265,8 @@ func _spawn_walkers() -> void:
 			continue
 		var w := {"ax": ax, "ay": ay, "bx": ax + dv.x * ln, "by": ay + dv.y * ln, "len": ln, "t": rng.randf(), "dir": 1.0 if rng.randf() < 0.5 else -1.0,
 			"spd": rng.randf_range(32, 48), "x": ax, "y": ay, "gz": 0.0, "hd": 0.0, "ph": rng.randf(), "stun": 0.0, "cool": 0.0, "wait": 0.0,
-			"ci": rng.randi() % Data.CHARS.size(), "skin": rng.randi() % 3}
+			"ci": rng.randi() % Data.CHARS.size(), "skin": rng.randi() % 3,
+			"bag": mode == "adv" and rng.randf() < 0.65, "bagc": rng.randi() % 5}
 		var v := Node2D.new()
 		v.name = "Walker%d" % walkers.size()
 		v.set_script(load("res://scripts/game/walker_view.gd"))

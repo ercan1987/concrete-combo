@@ -286,6 +286,10 @@ def build_eg():
     m.npc(720, 660, "wendt", 90)
     m.npc(1460, 1440, "guel", 90, (300, 0))
     m.npc(1300, 2290, "sami", 90)
+    m.npc(2500, 1320, "nele", 90)
+    m.box(2200, 830, 260, 14, 70, "fids", ledge=False, label="ABFLUG")
+    m.box(1180, 830, 200, 14, 70, "fids", ledge=False, label="ANKUNFT")
+    m.box(3300, 830, 240, 14, 70, "fids", ledge=False, label="GEPAECKBAND")
     m.spawn("start", 2000, 2300, -90)
     m.write((2000, 2300, -1.5708))
     return m
@@ -369,6 +373,9 @@ def build_og():
     m.npc(1240, 1480, "kowalski", -90)
     m.npc(1780, 1200, "aylin", 90)
     m.npc(620, 260, "mira", 90)
+    m.npc(1000, 240, "ben", 90)
+    m.box(2900, 345, 220, 14, 64, "fids", ledge=False, label="GATES B2-B7")
+    m.box(1500, 1520, 200, 14, 60, "fids", ledge=False, label="ABFLUG")
     m.write((1720, 1520, -1.5708))
     return m
 
@@ -397,6 +404,7 @@ def build_deck():
     m.box(700, 1400, 240, 120, 32, "platform", tag="Treppenpodest")
     m.ramp(940, 1400, 80, 120, 32, "W", "stairs")
     m.rail(940, 1400, 80, 0, 44, "rail", "Treppengeländer")
+    m.gap("Treppen-Gap", 900, (700, 1400, 240, 120), (1030, 1380, 260, 180), False)
     m.box(1950, 1260, 120, 70, 40, "kiosk", label="PARKEN", color=4, tag="Kassenhaus")
     for x in range(200, 2300, 500):
         m.decor(x, 1560, "lamp")

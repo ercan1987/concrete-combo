@@ -17,6 +17,11 @@ var _manual_t := 0.0
 var _air_max := 0.0
 var _last_st := ""
 var layer: Node2D
+var announce := ""
+var announce_t := 0.0
+var _ann_next := 12.0
+var flyover := {}            ## {"x","y","vx","t"} Schatten eines landenden Flugzeugs
+var _fly_next := 20.0
 
 
 func _ready() -> void:
@@ -111,6 +116,7 @@ func enter(g, lv: SkateLevel, a: String) -> void:
 	portals = lv.find_children("*", "SkatePortal", true, false)
 	near_npc = null
 	dialog = {}
+	flyover = {}
 	_portal_cool = 1.2
 	banner = AirportData.AREAS[a].name
 	banner_t = 3.5
@@ -188,6 +194,28 @@ func tick(dt: float) -> void:
 	else:
 		_manual_t = 0.0
 	_quest_tick(dt)
+	# Durchsagen
+	announce_t = maxf(0, announce_t - dt)
+	_ann_next -= dt
+	if _ann_next <= 0:
+		_ann_next = randf_range(40, 70)
+		var lst: Array = AirportData.ANNOUNCEMENTS
+		announce = lst[randi() % lst.size()]
+		announce_t = 7.0
+		Audio.play("chime", 0.8)
+	# Überflug
+	if AirportData.FLYOVER.get(area, false):
+		_fly_next -= dt
+		if flyover.is_empty() and _fly_next <= 0:
+			_fly_next = randf_range(35, 60)
+			var lw: float = game.level.size.x
+			var vy: float = game.p.y + randf_range(-120, 120)
+			flyover = {"x": -400.0, "y": vy, "vx": 520.0, "end": lw + 400.0}
+			Audio.play("jet", 0.9)
+		if not flyover.is_empty():
+			flyover.x += flyover.vx * dt
+			if flyover.x > flyover.end:
+				flyover = {}
 
 
 func _quest_tick(dt: float) -> void:
@@ -283,6 +311,9 @@ func on_air(h: float) -> void:
 	for id in active_ids():
 		var st := step(id)
 		if st.get("t", "") == "air" and area == st.get("area", area) and h >= float(st.min):
+			if st.has("rect") and not Rect2(st.rect).has_point(Vector2(game.p.x, game.p.y)):
+				continue
+			game.popup("%d PX!" % int(h), Color("#3ddc97"), 12.0)
 			advance(id)
 
 
