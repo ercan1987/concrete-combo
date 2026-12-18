@@ -18,7 +18,7 @@ var ox := 0.0      ## Versatz, um Menüs bei breiten Bildschirmen zu zentrieren
 var t := 0.0
 var is_touch := false
 
-const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Tages-Challenge", "Spielmodi", "Free Skate", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
@@ -290,6 +290,10 @@ func pause_act(i: int) -> void:
 		game.paused = false
 	elif i == 1:
 		main.restart()
+	elif i == 2 and main.level.level_id == "park":
+		game.paused = false
+		game.stop()
+		main.editor.begin()
 	else:
 		game.paused = false
 		game.stop()
@@ -299,24 +303,27 @@ func pause_act(i: int) -> void:
 func result_act(i: int) -> void:
 	match i:
 		0: main.restart()
-		1: main.go("daily" if game.mode == "daily" else "levels")
+		1:
+			if main.level.level_id == "park": main.editor.begin()
+			else: main.go("daily" if game.mode == "daily" else "levels")
 		2: tab = 0; ssel = 0; scroll = 0; main.go("shop")
 		3: tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
 		_: main.go("menu")
 
 
 func menu_act(i: int) -> void:
-	match i:
-		0: pmode = "career"; main.go("levels")
-		1: Net.load_top(Modes.daily().id); main.go("daily")
-		2: main.go("modes")
-		3: pmode = "free"; main.go("levels")
-		4: csel = int(Save.d.char); main.go("chars")
-		5: tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
-		6: tab = 0; ssel = 0; scroll = 0; main.go("shop")
-		7: ptab = 0; pscroll = 0; main.go("profile")
-		8: jsel = Audio.idx; main.go("music")
-		9: osel = 0; main.go("options")
+	match MENU[i]:
+		"Karriere": pmode = "career"; main.go("levels")
+		"Tages-Challenge": Net.load_top(Modes.daily().id); main.go("daily")
+		"Spielmodi": main.go("modes")
+		"Free Skate": pmode = "free"; main.go("levels")
+		"Park-Editor": Audio.play("ui"); main.editor.begin()
+		"Skater wählen": csel = int(Save.d.char); main.go("chars")
+		"Trickset": tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
+		"Shop": tab = 0; ssel = 0; scroll = 0; main.go("shop")
+		"Profil & Erfolge": ptab = 0; pscroll = 0; main.go("profile")
+		"Jukebox": jsel = Audio.idx; main.go("music")
+		"Optionen": osel = 0; main.go("options")
 
 
 func opt_act(i: int) -> void:
@@ -336,6 +343,14 @@ func start_daily() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if main.state == "editor":
+		if e is InputEventMouseMotion:
+			main.editor.on_mouse_move(e.position)
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+			var v2: Vector2 = e.position / s - Vector2(ox, 0)
+			Ctl.events.append({"a": "tap2", "d": true, "x": v2.x, "y": v2.y})
+			accept_event()
+			return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		Audio.kick()
 		if main.state == "play" and not game.paused:
@@ -545,13 +560,15 @@ func _draw() -> void:
 			ox = (VW - 480) / 2
 			ut("PAUSE", 24, 24, 24, Color("#ffd166"))
 			for i in PAUSE.size():
-				btn(i, PAUSE[i], 24, 64 + i * 24, 150, 20, psel == i)
+				btn(i, "Park-Editor" if i == 2 and main.level.level_id == "park" else PAUSE[i], 24, 64 + i * 24, 150, 20, psel == i)
 			panel(196, 24, 268, 150, 0.88)
 			goals_panel(206, 32, 248, main.level.level_id, main.level.goals, true)
 			now_playing_badge(24, 170)
+	elif st == "editor":
+		main.editor.draw_ui()
 	elif st == "loading":
 		R(0, 0, VW, VH, Color("#0b0a1a"))
-		ut("Lade " + Data.level_info[main.load_req.i].name + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
+		ut("Lade " + (str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else Data.level_info[main.load_req.i].name) + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
 		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "options": 0.7, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		R(0, 0, VW, VH, Color(10 / 255.0, 8 / 255.0, 26 / 255.0, dim.get(st, 0.6)))
@@ -613,9 +630,10 @@ func hud() -> void:
 		R(x, 8, 11, 11, Color("#7cc4ff") if got else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.7))
 		ut(ch, x + 5.5, 9.5, 9, INK if got else Color(1, 1, 1, 0.35), "center", 700, true)
 		x += 13
-	img(Art.item_icon(lv.collect_icon), x + 3, 7, 12, 12)
-	ut("%d/5" % run.items, x + 17, 8, 9, Color("#ffd166"))
-	img(Art.item_icon("tape"), x + 40, 7, 12, 12, Rect2(), Color(1, 1, 1, 1.0 if run.tape else 0.3))
+	if lv.level_id != "park":
+		img(Art.item_icon(lv.collect_icon), x + 3, 7, 12, 12)
+		ut("%d/5" % run.items, x + 17, 8, 9, Color("#ffd166"))
+		img(Art.item_icon("tape"), x + 40, 7, 12, 12, Rect2(), Color(1, 1, 1, 1.0 if run.tape else 0.3))
 	if game.mode == "career":
 		ut("Ziele %d/%d" % [Save.goals_done(lv.level_id), lv.goals.size()], x + 56, 8, 9, Color("#bdf5d8"))
 	if game.ghost != null and Save.d.get("ghost", true) and game.board != "":
@@ -871,9 +889,10 @@ func draw_menu() -> void:
 	for i in MENU.size():
 		var sub := ""
 		if i == 1: sub = "NEU" if not Save.d.best.has(Modes.daily().id) else "✓"
-		elif i == 9: sub = Data.DF().name
-		elif i == 7: sub = "Lv %d" % Prog.level()
-		btn(i, MENU[i], 16, 38 + i * 20, 170, 18, sel == i, sub)
+		elif MENU[i] == "Optionen": sub = Data.DF().name
+		elif MENU[i] == "Profil & Erfolge": sub = "Lv %d" % Prog.level()
+		elif MENU[i] == "Park-Editor": sub = "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"
+		btn(i, MENU[i], 16, 36 + i * 18, 170, 16, sel == i, sub)
 	var ci := int(Save.d.char)
 	var ch: Dictionary = Data.CHARS[ci]
 	var cs := Save.char_save(ch.id)
@@ -889,7 +908,7 @@ func draw_menu() -> void:
 	ut("Ziele gesamt: %d/100" % Save.total_goals(), 280, 192, 8, Color("#bdf5d8"), "left", 600)
 	ut("Board: " + Data.BOARDS[int(Save.d.board)].name, 280, 204, 8, Color.WHITE, "left", 600)
 	now_playing_badge(210, 226)
-	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen", 16, 230, 8, Color(1, 1, 1, 0.65), "left", 600)
+	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen", 16, 240, 8, Color(1, 1, 1, 0.65), "left", 600)
 
 
 func draw_levels() -> void:

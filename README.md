@@ -12,6 +12,30 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 - 3 Schwierigkeitsstufen (Einsteiger / Normal / Profi)
 - Jukebox mit 10 Tracks (je ca. 3 Min, 3 Sek Pause dazwischen)
 - Steuerung: Tastatur, Gamepad und Touch (Analog-Joystick + Buttons)
+- Prozedurale Pixel-Skater: alle 8 Blickrichtungen, eigene Pose für jeden Flip, Grab, Grind und Lip Trick, Push-, Lande- und Sturz-Animationen
+- Effekte: Perfekte Landung, Hitstop, Kamera-Kick, Schockwellen, Speed-Lines, Konfetti
+- Tages-Challenge (für alle gleich, mit Online-Bestenliste und Ghost des Tagesbesten)
+- Spielmodi: Combo-Jagd, Graffiti, Checkpoint-Rennen – mit eigenem Ghost
+- Skater-Level mit XP, 31 Erfolge, 4 Sponsoren mit Aufträgen und Sponsor-Boards
+- Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen, Geheimtor im Hangar
+- **Park-Editor im Spiel:** eigene Parks bauen, als Link teilen (`?park=CC1-…`), Probefahrt und Score-Lauf
+
+## Park-Editor
+Hauptmenü → **Park-Editor**. Unten wählst du das Bauteil, oben gehts zu Testen und Menü.
+
+| Taste | Aktion |
+|---|---|
+| Maus / Pfeile / WASD | Cursor bewegen (Maus am Rand schiebt die Ansicht) |
+| Linksklick / Leertaste | Bauteil setzen |
+| Rechtsklick / Entf / Backspace | Bauteil unter dem Cursor löschen |
+| Q / E (oder J / K) | Bauteil wechseln |
+| R (oder L) | Drehen |
+| + / − | Länge ändern |
+| T | Probefahrt |
+| C / V | Link kopieren / Code laden |
+| Esc | Editor-Menü (Theme, Größe, Name, Teilen, Laden, Leeren) |
+
+Auf dem Handy: einmal tippen setzt den Cursor, nochmal tippen setzt das Teil. Der Park wird automatisch gespeichert.
 
 ## Steuerung
 | Taste | Gamepad | Aktion |

@@ -61,5 +61,36 @@ func _run() -> void:
 					g.end_run()
 			await _wait(60)
 			print("MODE %s rep=%d rule=%s board=%s state=%s final=%d ghost=%s samples=%d tags=%d cp=%d" % [m, rep, g.rule, g.board, main.state, g.final_score, g.ghost != null, g.rec.samples.size(), g.tags.size(), g.cp_idx])
+	# Park-Editor
+	var ed = main.editor
+	Save.d.erase("park")
+	ed.begin()
+	await _wait(5)
+	for i in Park.PIECES.size():
+		ed.pick(i)
+		ed.cur = Vector2(200 + (i % 6) * 150, 200 + (i / 6) * 160)
+		ed.rot = i % 3
+		ed.place()
+		await _wait(1)
+	ed.remove_at(Vector2(200 + 10, 200 + 10))
+	var code: String = Park.encode(ed.d)
+	var back := Park.decode(code)
+	print("PARK pieces=%d code_len=%d roundtrip=%s nodes=%d" % [ed.d.p.size(), code.length(), JSON.stringify(back.p) == JSON.stringify(Park.clean(ed.d).p), ed.nodes.size()])
+	for th in Park.THEMES:
+		ed.menu_act(5)
+		await _wait(2)
+	ed.test("free")
+	await _wait(10)
+	var g2 = main.game
+	print("PARK RUN state=%s level=%s grinds=%d ramps=%d boxes=%d walkers=%d board='%s'" % [main.state, main.level.level_id, g2.geo.grinds.size(), g2.geo.ramps.size(), g2.geo.boxes.size(), g2.walkers.size(), g2.board])
+	for k in 300:
+		Ctl.press("up") if k % 60 < 40 else Ctl.release("up")
+		if k % 50 == 10: Ctl.press("ollie")
+		if k % 50 == 20: Ctl.release("ollie")
+		await get_tree().physics_frame
+	print("PARK RUN2 st=%s score=%d" % [g2.p.st, g2.run.score])
+	main.ui.pause_act(2)
+	await _wait(5)
+	print("PARK BACK state=%s pieces=%d" % [main.state, ed.d.p.size()])
 	print("SMOKE DONE")
 	get_tree().quit()

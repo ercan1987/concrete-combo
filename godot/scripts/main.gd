@@ -13,6 +13,8 @@ var level_idx := 0
 var load_req = null
 var direct_level := ""   ## gesetzt, wenn ein Level direkt mit F6 gestartet wurde
 var _t := 0.0
+var editor: Node
+var last_opts := {}
 
 
 func _enter_tree() -> void:
@@ -20,6 +22,10 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	editor = Node.new()
+	editor.name = "ParkEditor"
+	editor.set_script(load("res://scripts/editor/park_editor.gd"))
+	add_child(editor)
 	game.run_ended.connect(_on_run_ended)
 	if direct_level != "":
 		var i := Data.LEVELS.find(direct_level)
@@ -30,6 +36,7 @@ func _ready() -> void:
 		return
 	_load_level_scene(Data.LEVELS[0])
 	_web_hooks()
+	_url_park.call_deferred()
 	if "--smoke" in OS.get_cmdline_user_args():
 		var sm := Node.new()
 		sm.set_script(load("res://scripts/dev/smoke.gd"))
@@ -47,7 +54,30 @@ func _load_level_scene(path: String) -> void:
 	world.add_child(level)
 
 
+func set_level(n: SkateLevel) -> void:
+	game.stop()
+	if level:
+		level.queue_free()
+		world.remove_child(level)
+	level = n
+	world.add_child(level)
+
+
+## Park aus dem Link (?park=CC1-…) öffnen
+func _url_park() -> void:
+	if not OS.has_feature("web"):
+		return
+	var r = JavaScriptBridge.eval("new URLSearchParams(location.search).get('park') || ''", true)
+	var code := str(r) if r != null else ""
+	if code.begins_with("CC1-") and editor.load_code(code):
+		JavaScriptBridge.eval("history.replaceState(null, '', location.pathname)", true)
+		editor.begin()
+		ui.flash("Geteilter Park „%s“ geladen – ▶ Testen zum Fahren" % editor.d.name)
+		ui.msg_t = 5.0
+
+
 func start_level(i: int, m: String, opts := {}) -> void:
+	last_opts = opts
 	level_idx = i
 	load_req = {"i": i, "m": m, "t": 0, "opts": opts}
 	state = "loading"
@@ -57,7 +87,7 @@ func start_level(i: int, m: String, opts := {}) -> void:
 
 
 func restart() -> void:
-	start_level(level_idx, game.mode, {"daily": game.daily} if game.mode == "daily" else {})
+	start_level(level_idx, game.mode, last_opts)
 
 
 func go(s: String) -> void:
@@ -103,6 +133,9 @@ func _process(d: float) -> void:
 			Save.persist()
 			Audio.set_volumes()
 			continue
+		if state == "editor":
+			editor.event(e, ui.tap_hit(e) if e.a == "tap" else null)
+			continue
 		if state == "play" and not game.paused:
 			if e.a == "pause" and e.d:
 				pause_game()
@@ -115,7 +148,10 @@ func _process(d: float) -> void:
 	if state == "loading":
 		load_req.t += 1
 		if load_req.t == 2:
-			_load_level_scene(Data.LEVELS[load_req.i])
+			if load_req.opts.has("park"):
+				set_level(Park.build(load_req.opts.park))
+			else:
+				_load_level_scene(Data.LEVELS[load_req.i])
 			game.setup(level, load_req.m, load_req.opts)
 			state = "play"
 			ui.rt = 0
@@ -130,6 +166,12 @@ func _process(d: float) -> void:
 		var z: float = 1.0 + game.zoom_kick
 		cam.zoom = Vector2(z, z)
 		cam.position = (c + vs * (1.0 - 1.0 / z) / 2.0).round()
+	elif state == "editor" and level:
+		cam.zoom = Vector2.ONE
+		var ec: Vector2 = editor.cam_t
+		ec = Vector2(clampf(ec.x, -40, maxf(-40, level.size.x - vs.x + 40)), clampf(ec.y, -CC.TOP - 40, maxf(-CC.TOP, level.size.y - vs.y + 70)))
+		editor.cam_t = ec
+		cam.position = cam.position.lerp(ec, minf(1, d * 10)).round()
 	elif level:
 		cam.zoom = Vector2.ONE
 		Audio.set_roll(0)
