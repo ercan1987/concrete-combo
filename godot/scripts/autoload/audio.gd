@@ -21,7 +21,8 @@ var rolls := {}            ## Untergrund → Loop-Player
 var _roll_kind := "smooth"
 var _grind_target := 0.0
 ## Umgebungs-Schleifen je Level-Theme (leise unter Musik und Effekten)
-const AMB := {"pool": "amb_pool"}
+const AMB := {"pool": "amb_pool", "school": "amb_school", "docks": "amb_docks", "mall": "amb_mall", "park": "amb_park",
+	"plaza": "amb_plaza", "canal": "amb_canal", "roof": "amb_roof", "winter": "amb_winter", "foundry": "amb_foundry"}
 var ambs := {}
 var _main: Node
 

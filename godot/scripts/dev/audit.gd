@@ -44,7 +44,7 @@ func _run() -> void:
 							issues.append("Linie '%s': Teil '%s' gibt es nicht" % [go.text, part])
 		# Start
 		var sg := geo.ground_at(geo.start.x, geo.start.y)
-		if sg.h > 0 or sg.box != null:
+		if sg.ramp != null or sg.h >= CC.WALL or (sg.box != null and sg.box.kind == "none"):
 			issues.append("Start auf Hindernis (h=%d)" % sg.h)
 		# Sammelobjekte
 		var maxj := 75.0
@@ -54,7 +54,7 @@ func _run() -> void:
 			var mat := geo.mat_at(p.x, p.y)
 			if q.h >= CC.WALL:
 				issues.append("Pickup %s/%s in Wand bei %s" % [it.kind, it.letter, p])
-			elif mat in ["water", "lava", "void"]:
+			elif mat in ["water", "lava", "void"] and q.h < 2:
 				issues.append("Pickup %s über %s bei %s (z=%d)" % [it.kind, mat, p, it.z])
 			elif it.z - q.h > maxj:
 				issues.append("Pickup %s zu hoch: z=%d über Boden %d bei %s" % [it.kind, it.z, q.h, p])
@@ -63,9 +63,9 @@ func _run() -> void:
 		# Überlappende Kisten/Rampen (Fläche > 6 px in beide Richtungen)
 		var rects: Array = []
 		for b in geo.boxes:
-			if b.kind != "none": rects.append([Rect2(b.x, b.y, b.w, b.h), "Box " + b.tag, b.H])
+			if b.kind != "none" and (b.node == null or b.node.base_h == 0): rects.append([Rect2(b.x, b.y, b.w, b.h), "Box " + b.tag, b.H])
 		for r in geo.ramps:
-			rects.append([Rect2(r.x, r.y, r.w, r.h), "Rampe " + r.tag + " " + r.dir, r.H])
+			if r.B == 0: rects.append([Rect2(r.x, r.y, r.w, r.h), "Rampe " + r.tag + " " + r.dir, r.H])
 		for i in rects.size():
 			for j in range(i + 1, rects.size()):
 				var a: Rect2 = rects[i][0]

@@ -172,6 +172,8 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	elif opts.has("pos"):
 		p.x = float(opts.pos[0]); p.y = float(opts.pos[1])
 	p.safe_x = p.x; p.safe_y = p.y; p.resp_x = p.x; p.resp_y = p.y
+	var g0 := geo.ground_at(p.x, p.y)
+	p.z = 0.0 if g0.h >= CC.WALL else g0.h
 	combo = {"tricks": [], "base": 0.0, "tags": {}}
 	special_on = false
 	spec = 0.0
@@ -1164,6 +1166,7 @@ func start_lip(r: LevelGeo.Ramp) -> void:
 	p.hd = atan2(u.y, u.x)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.lips[r.tag if r.tag != "" else "*"] = true
+	combo.tags[r.tag if r.tag != "" else "*"] = true
 	check_goals()
 	Audio.play("land", 0.4)
 
@@ -1232,7 +1235,10 @@ func start_grind(r: LevelGeo.Grind) -> void:
 
 
 func _grind_mat(r: LevelGeo.Grind) -> String:
-	if r.kind == "rail": return "metal"
+	if r.kind == "rail":
+		if r.look == "hubba": return "concrete"
+		if r.look in ["log", "board"]: return "wood"
+		return "metal"
 	if r.kind == "coping": return "metal"
 	var gq := geo.ground_at(r.x1 + r.ux * 2 + r.uy * 3, r.y1 + r.uy * 2 - r.ux * 3)
 	if gq.box and gq.box.kind in ["bench", "table", "deck", "crate", "cabin"]: return "wood"
@@ -1390,7 +1396,7 @@ func land(gn: LevelGeo.Ground) -> void:
 		bail()
 		return
 	var mat := geo.mat_at(p.x, p.y)
-	if CC.HAZ.has(mat):
+	if CC.HAZ.has(mat) and gn.h < 2:
 		p.m = m; p.s = sp
 		hazard_hit(mat)
 		return
@@ -1552,7 +1558,7 @@ func up_ground(dt: float, manual: bool) -> void:
 		return
 	p.z = gn.h
 	var m2 := geo.mat_at(p.x, p.y)
-	if CC.HAZ.has(m2):
+	if CC.HAZ.has(m2) and p.z < 2:
 		hazard_hit(m2)
 
 
@@ -1946,13 +1952,14 @@ func _sim(dt: float) -> bool:
 				p.s *= 0.3
 		else:
 			p.safe_x = p.x; p.safe_y = p.y
-			if p.st == "ground" and gq.h < 1 and not CC.HAZ.has(geo.mat_at(p.x, p.y)):
+			if p.st == "ground" and gq.ramp == null and absf(p.z - gq.h) < 1 and not (gq.h < 2 and CC.HAZ.has(geo.mat_at(p.x, p.y))):
 				p.resp_t -= dt
 				if p.resp_t <= 0:
 					p.resp_t = 0.4
 					var ok := true
 					for o in [[24, 0], [-24, 0], [0, 24], [0, -24]]:
-						if CC.HAZ.has(geo.mat_at(p.x + o[0], p.y + o[1])):
+						var go := geo.ground_at(p.x + o[0], p.y + o[1])
+						if absf(go.h - gq.h) > 2 or (go.h < 2 and CC.HAZ.has(geo.mat_at(p.x + o[0], p.y + o[1]))):
 							ok = false
 					if ok:
 						p.resp_x = p.x; p.resp_y = p.y

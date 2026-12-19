@@ -27,11 +27,13 @@ class Box:
 	var node: Node2D
 	var x: float; var y: float; var w: float; var h: float; var H: float
 	var kind: String; var tag: String
+	var S := 0.0  ## zusätzliche Tiefensortierung (Kiste auf Kiste)
 
 class Grind:
 	var x1: float; var y1: float; var x2: float; var y2: float; var h: float
 	var tag: String; var kind: String; var len: float; var ux: float; var uy: float; var obj := ""
 	var h2 := -1.0  ## Höhe am Ende (schräge Rail); < 0 = wie h
+	var look := ""  ## Rail-Art (rail, pipe, log, slide, hubba …) für Klang
 	## Höhe an Position t (0 … len) entlang der Rail
 	func hat(t: float) -> float:
 		return h if h2 < 0 else lerpf(h, h2, clampf(t / len, 0.0, 1.0))
@@ -72,7 +74,7 @@ func _lp(n: Node2D) -> Vector2:
 
 func add_ramp(n: SkateRamp) -> void:
 	var r := Ramp.new()
-	var p := _lp(n)
+	var p := (n.global_position - level.global_position - Vector2(0, n.sort_add)).round()
 	r.x = p.x; r.y = p.y; r.w = n.size.x; r.h = n.size.y
 	r.dir = n.dir; r.H = n.height; r.B = minf(n.base_h, n.height - 2); r.vert = n.is_vert(); r.curve = n.curve(); r.tag = n.tag; r.mat = n.material(level.th() if level else {"ramp": "wood"})
 	ramps.append(r)
@@ -84,6 +86,7 @@ func add_box(n: SkateBox) -> void:
 	b.x = p.x; b.y = p.y; b.w = n.size.x; b.h = n.size.y; b.H = n.height; b.kind = n.kind
 	b.tag = n.tag if n.tag != "" else n.kind
 	b.gate = n.gate_id
+	b.S = n.sort_add
 	b.node = n
 	boxes.append(b)
 	if b.gate == "" and n.ledge and n.kind != "building" and b.H < 80:
@@ -100,6 +103,8 @@ func add_rail(n: SkateRail) -> void:
 	var kd := "rail"
 	var n0 := grinds.size()
 	_grind(p.x, p.y, q.x, q.y, n.height, n.tag if n.tag != "" else "rail", kd, "r%d" % grinds.size())
+	if grinds.size() > n0:
+		grinds[-1].look = n.kind
 	if n.height2 >= 0 and n.height2 != n.height and grinds.size() > n0:
 		grinds[-1].h2 = n.height2
 

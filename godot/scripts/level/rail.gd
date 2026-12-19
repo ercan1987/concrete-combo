@@ -15,7 +15,7 @@ extends SkatePiece
 ## Höhe, bis zu der die Stützen reichen (Rail steht auf einem Podest)
 @export_range(0, 200) var post_base := 0:
 	set(v): post_base = v; _changed()
-@export_enum("rail", "pipe", "log", "slide", "board") var kind := "rail":
+@export_enum("rail", "pipe", "log", "slide", "board", "hubba", "rubber", "girder", "cable") var kind := "rail":
 	set(v): kind = v; _changed()
 @export var tag := ""
 ## Node liegt so viel weiter unten als der Startpunkt (Tiefensortierung, z. B. vor einem Turm)
@@ -37,7 +37,7 @@ func h2() -> int:
 func _draw_shade() -> void:
 	var sh := get_node("Shade") as Node2D
 	sh.draw_set_transform(Vector2(0, -sort_add))
-	if kind == "board":
+	if kind == "board" or kind == "cable":
 		return
 	var n := maxi(absi(end.x), absi(end.y))
 	var wd := 5 if kind == "slide" else 2
@@ -68,13 +68,31 @@ func _draw() -> void:
 		bar = Color("#ffcf3f"); hi = Color("#fff2b0"); lo = Color("#d9772a"); post = Color("#6a7790"); th = 7
 	elif board:
 		bar = Color("#e9f2f8"); hi = Color("#ffffff"); lo = Color("#3f7fb8"); post = Color("#3f7fb8"); th = 4
+	elif kind == "cable":
+		bar = Color("#2c2c36"); hi = Color("#6a6a7a"); lo = Color("#18181e"); post = Color(0, 0, 0, 0); th = 2
+	elif kind == "hubba":
+		bar = Color("#b9b6ae"); hi = Color("#e2dfd6"); lo = Color("#7d7a72"); post = Color(0, 0, 0, 0); th = 9
+	elif kind == "rubber":
+		bar = Color("#24242c"); hi = Color("#5a5a68"); lo = Color("#101014"); post = Color("#8a93a8"); th = 3
+	elif kind == "girder":
+		bar = Color("#f0b429"); hi = Color("#ffe08a"); lo = Color("#a8701a"); post = Color("#c8901e"); th = 6
 	var n := maxi(absi(end.x), absi(end.y))
 	if n <= 0:
 		return
 	var horiz := absi(end.x) >= absi(end.y)
 	# Stützen: alle ~40 px (Rutsche: ~90 px, Brett: keine)
-	if not board:
-		var gap := 90.0 if slide else 40.0
+	if kind == "rubber":
+		# Glasbrüstung unter dem Handlauf (Rolltreppe, Galerie)
+		for i in range(0, n + 1):
+			var f := float(i) / n
+			var px: float = round(end.x * f)
+			var py: float = round(end.y * f)
+			var top: float = py - round(lerpf(height, h2(), f)) + 2
+			var bot: float = py - post_base
+			if bot > top:
+				draw_rect(Rect2(px, top, 1, bot - top), Color(0.72, 0.86, 0.96, 0.22))
+	if not board and kind != "hubba" and kind != "cable":
+		var gap := 90.0 if slide or kind == "girder" else 40.0
 		var cnt := maxi(2, int(round(n / gap)) + 1)
 		for i in cnt:
 			var f := (3.0 + (n - 6.0) * float(i) / (cnt - 1)) / n
@@ -105,11 +123,18 @@ func _draw() -> void:
 			if slide:
 				draw_rect(Rect2(px, ya + hh - 2, 1, 2), lo)
 				draw_rect(Rect2(px, sy - th + 3, 1, 1), Color("#ffe58a"))
+			elif kind == "hubba":
+				draw_rect(Rect2(px, ya + 2, 1, 1), Color("#cfccc4"))
+				draw_rect(Rect2(px, ya + hh - 3, 1, 3), lo)
+			elif kind == "girder":
+				draw_rect(Rect2(px, ya + hh - 1, 1, 1), lo)
+				if (int(px) % 8) < 1 or (int(px + hh) % 8) < 1:
+					draw_rect(Rect2(px, ya + 1, 1, hh - 2), lo)
 			elif board:
 				draw_rect(Rect2(px, ya + hh - 1, 1, 1), lo)
 		else:
-			var w := 7 if slide else th
-			var x0: float = px - (4 if slide else 1)
+			var w := 7 if slide else (8 if kind == "hubba" else th)
+			var x0: float = px - (4 if slide else (4 if kind == "hubba" else 1))
 			var y1: float = sy - 1
 			var y2: float = y1 if prev_sy == INF else prev_sy - 1
 			var ya2: float = minf(y1, y2)

@@ -65,6 +65,14 @@ func _ready() -> void:
 		var fb := Node.new()
 		fb.set_script(load("res://scripts/dev/fbtest.gd"))
 		add_child(fb)
+	if "--railtest" in OS.get_cmdline_user_args():
+		var rt := Node.new()
+		rt.set_script(load("res://scripts/dev/railtest.gd"))
+		add_child(rt)
+	if "--gapcheck" in OS.get_cmdline_user_args():
+		var gc := Node.new()
+		gc.set_script(load("res://scripts/dev/gapcheck.gd"))
+		add_child(gc)
 	if "--walltest" in OS.get_cmdline_user_args():
 		var wt := Node.new()
 		wt.set_script(load("res://scripts/dev/walltest.gd"))

@@ -437,6 +437,7 @@ size = Vector2i(1050, 60)
 height = 48
 kind = "pooldeck"
 tag = "Beckenrand"
+front_gaps = PackedInt32Array(220, 340, 400, 550, 620, 740)
 
 [node name="Bank2" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
@@ -496,45 +497,45 @@ tag = "Westbank"
 
 [node name="Ladder1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(650, 581)
+position = Vector2(650, 580.3)
 kind = "ladder"
 elev = 48
-sort_add = 57
+sort_add = 56.3
 
 [node name="Ladder2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1250, 581)
+position = Vector2(1250, 580.3)
 kind = "ladder"
 elev = 48
-sort_add = 57
+sort_add = 56.3
 
 [node name="Ladder3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(520, 521)
+position = Vector2(520, 520.3)
 kind = "ladder"
 elev = 48
-sort_add = 381
+sort_add = 380.3
 
 [node name="Lifeguard1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(588, 581)
+position = Vector2(588, 580.3)
 kind = "lifeguard"
 elev = 48
-sort_add = 21
+sort_add = 20.3
 
 [node name="Buoy1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(512, 521)
+position = Vector2(512, 520.3)
 kind = "buoy"
 elev = 48
-sort_add = 51
+sort_add = 50.3
 
 [node name="Buoy2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1380, 581)
+position = Vector2(1380, 580.3)
 kind = "buoy"
 elev = 48
-sort_add = 21
+sort_add = 20.3
 
 [node name="Diveplat1" type="Node2D" parent="Objects"]
 script = ExtResource("box")
@@ -545,6 +546,7 @@ kind = "diveplat"
 tag = "Sprungturm"
 label = "5 m"
 ledge = true
+front_gaps = PackedInt32Array(90, 150)
 
 [node name="Diveplat2" type="Node2D" parent="Objects"]
 script = ExtResource("box")
@@ -594,11 +596,11 @@ post_base = 48
 
 [node name="Flag1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1586, 181)
+position = Vector2(1586, 180.3)
 kind = "flag"
 variant = 0
 elev = 116
-sort_add = 117
+sort_add = 116.3
 
 [node name="Rail6" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
@@ -776,73 +778,73 @@ height2 = 68
 
 [node name="Lounger1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(140, 191)
+position = Vector2(140, 190.3)
 kind = "lounger"
 variant = 1
 elev = 56
-sort_add = 99
+sort_add = 98.3
 
 [node name="Lounger2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(196, 191)
+position = Vector2(196, 190.3)
 kind = "lounger"
 variant = 0
 elev = 56
-sort_add = 99
+sort_add = 98.3
 
 [node name="Lounger3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(252, 191)
+position = Vector2(252, 190.3)
 kind = "lounger"
 variant = 2
 elev = 56
-sort_add = 99
+sort_add = 98.3
 
 [node name="Lounger4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(150, 191)
+position = Vector2(150, 190.3)
 kind = "lounger"
 variant = 0
 elev = 56
-sort_add = 41
+sort_add = 40.3
 
 [node name="Lounger5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(230, 191)
+position = Vector2(230, 190.3)
 kind = "lounger"
 variant = 1
 elev = 56
-sort_add = 41
+sort_add = 40.3
 
 [node name="Umbrella1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(176, 191)
+position = Vector2(176, 190.3)
 kind = "umbrella"
 variant = 0
 elev = 56
-sort_add = 117
+sort_add = 116.3
 
 [node name="Umbrella2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(300, 191)
+position = Vector2(300, 190.3)
 kind = "umbrella"
 variant = 1
 elev = 56
-sort_add = 61
+sort_add = 60.3
 
 [node name="Plant1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(132, 191)
+position = Vector2(132, 190.3)
 kind = "plant"
 elev = 56
-sort_add = 145
+sort_add = 144.3
 
 [node name="Plant2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(340, 191)
+position = Vector2(340, 190.3)
 kind = "plant"
 elev = 56
-sort_add = 145
+sort_add = 144.3
 
 [node name="Rail19" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
@@ -1570,8 +1572,8 @@ script = ExtResource("gap")
 gap_name = "Terrassen-Transfer"
 points = 400
 takeoff = Rect2i(360, 34, 80, 156)
-landing = Rect2i(480, 34, 64, 546)
-both_ways = true
+landing = Rect2i(480, 34, 320, 440)
+both_ways = false
 
 [node name="Gap5" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")

@@ -1,7 +1,7 @@
 extends Node
 ## Gap-Test (--gaptest): versucht jeden neuen Gap mit verschiedenen Anläufen zu springen.
-const NEW := ["Kassen-Drop", "Kiosk-Überflug", "Podest-Pyramide", "Hafenbecken-Sprung", "Kübel-Kette", "Springbrunnen-Sprung",
-	"Treppen-Monster", "Plaza-Sprung", "Kanal-Sprung", "Schacht-Sprung", "Holzpodest-Drop", "Förderband-Sprung"]
+## Leer = alle Gaps aller Level testen
+const NEW := []
 func _ready() -> void:
 	_run.call_deferred()
 func _f(n: int) -> void:
@@ -16,7 +16,7 @@ func _run() -> void:
 		await _f(6)
 		var g = main.game
 		for gp in g.geo.gaps:
-			if not gp.name in NEW or gp.has("done"):
+			if gp.has("done") or (not NEW.is_empty() and not gp.name in NEW):
 				continue
 			var a := Rect2(gp.a[0], gp.a[1], gp.a[2], gp.a[3])
 			var b := Rect2(gp.b[0], gp.b[1], gp.b[2], gp.b[3])
@@ -65,6 +65,6 @@ func _run() -> void:
 						if g.run.gaps.has(gp.name):
 							ok = true
 			gp.done = true
-			print("GAP %s %s: %s (%d Versuche)" % [main.level.level_id, gp.name, "OK" if ok else "NICHT GESCHAFFT", tries])
+			print("GAP %s %s %s: %s (%d Versuche)" % [main.level.level_id, gp.name, gp.a, "OK" if ok else "NICHT GESCHAFFT", tries])
 	print("GAPTEST DONE")
 	get_tree().quit()

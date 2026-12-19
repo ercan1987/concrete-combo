@@ -38,6 +38,7 @@ def val(v):
         if t == "v2": return "Vector2(%s, %s)" % (f(v[1]), f(v[2]))
         if t == "v2i": return "Vector2i(%d, %d)" % (v[1], v[2])
         if t == "r2i": return "Rect2i(%d, %d, %d, %d)" % v[1:5]
+        if t == "pia": return "PackedInt32Array(%s)" % ", ".join(str(int(a)) for a in v[1])
         if t == "col":
             h = v[1].lstrip("#")
             return "Color(%s, %s, %s, 1)" % tuple(f(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
@@ -104,7 +105,7 @@ class Level:
         """on=(Höhe, Unterkante des Decks): Deko steht auf einem Deck und wird davor sortiert."""
         if on:
             kw["elev"] = on[0]
-            kw["sort_add"] = max(0, on[1] - y + 1)
+            kw["sort_add"] = round(max(0, on[1] - y + 0.3), 2)
             y = y + kw["sort_add"]
         p = {"position": ("v2", x, y), "kind": kind}
         p.update(kw)
@@ -198,7 +199,7 @@ def build():
     m.box(1360, 60, 80, 120, DECK, "pooldeck", **dk)
     m.box(1360, 180, 40, 70, DECK, "pooldeck", **dk)
     m.box(1360, 250, 170, 270, DECK, "pooldeck", **dk)
-    m.box(480, 520, 1050, 60, DECK, "pooldeck", tag="Beckenrand")  # Süd (Beckenrand), durchgehend
+    m.box(480, 520, 1050, 60, DECK, "pooldeck", tag="Beckenrand", front_gaps=("pia", [220, 340, 400, 550, 620, 740]))  # Süd (Beckenrand), durchgehend
     # Aufgänge vom Boden zum Umgang
     m.ramp(880, 580, 150, 70, DECK, "N", "bank", mat="concrete", tag="Beckenbank")
     m.ramp(700, 580, 120, 64, DECK, "N", "stairs", tag="Beckentreppe")
@@ -215,7 +216,7 @@ def build():
     m.decor(1380, 560, "buoy", on=(DECK, 580))
 
     # ================= 3) Sprungturm + Rutsche (Wahrzeichen) =================
-    m.box(1440, 60, 150, 120, 116, "diveplat", tag="Sprungturm", label="5 m", ledge=True)
+    m.box(1440, 60, 150, 120, 116, "diveplat", tag="Sprungturm", label="5 m", ledge=True, front_gaps=("pia", [90, 150]))
     m.box(1400, 180, 130, 70, 80, "diveplat", tag="Sprungturm", label="3 m", ledge=True)
     m.ramp(1530, 180, 60, 280, 116, "N", "stairs", tag="Turmtreppe")
     m.rail(1595, 460, 0, -268, 12, "rail", "Turm-Handlauf", height2=124)
@@ -348,7 +349,7 @@ def build():
     m.gap("Turmsprung", 600, (1286, 100, 26, 130), pool_floor)          # vom Brett-Ende
     m.gap("Turmsprung", 600, (1400, 60, 190, 190), pool_floor)          # von der Plattform
     m.gap("Rutschen-Abgang", 400, (1060, 300, 40, 50), pool_floor)
-    m.gap("Terrassen-Transfer", 400, (360, 34, 80, 156), (480, 34, 64, 546), both=True)
+    m.gap("Terrassen-Transfer", 400, (360, 34, 80, 156), (480, 34, 320, 440))
     m.gap("Deck-Drop", 300, (600, 520, 700, 60), (640, 652, 640, 100))
     m.gap("Über das Planschbecken", 500, (1672, 650, 90, 40), (1600, 360, 224, 112))
     m.gap("Kabinen-Hop", 350, (780, 1000, 100, 80), (990, 1000, 120, 80), both=True)

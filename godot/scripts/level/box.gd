@@ -4,13 +4,13 @@ extends SkatePiece
 ## Kiste / Kante / Plattform / Objekt mit Höhe. Kanten sind grindbar (außer ledge = false).
 ## Position = linke obere Ecke der Grundfläche, size = Grundfläche, height = Höhe in Pixeln.
 
-const KINDS := "pooldeck,diveplat,terrace,ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids,train,fuel,catering,followme,wc,stall,sink,tower,hangar,canopy,rental,gatebridge,vending,cart,ad,stairtruck"
+const KINDS := "catwalk,gallery,ship,barge,pooldeck,diveplat,terrace,ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids,train,fuel,catering,followme,wc,stall,sink,tower,hangar,canopy,rental,gatebridge,vending,cart,ad,stairtruck"
 
 @export var size := Vector2i(64, 16):
 	set(v): size = v.max(Vector2i(2, 2)); _changed()
 @export_range(0, 200) var height := 16:
 	set(v): height = v; _changed()
-@export_enum("pooldeck", "diveplat", "terrace", "ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids", "train", "fuel", "catering", "followme", "wc", "stall", "sink", "tower", "hangar", "canopy", "rental", "gatebridge", "vending", "cart", "ad", "stairtruck") var kind := "ledge":
+@export_enum("catwalk", "gallery", "ship", "barge", "pooldeck", "diveplat", "terrace", "ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids", "train", "fuel", "catering", "followme", "wc", "stall", "sink", "tower", "hangar", "canopy", "rental", "gatebridge", "vending", "cart", "ad", "stairtruck") var kind := "ledge":
 	set(v): kind = v; _changed()
 ## Name für Ziele wie „Grinde X“ (leer = Art der Kiste)
 @export var tag := ""
@@ -24,6 +24,15 @@ const KINDS := "pooldeck,diveplat,terrace,ledge,platform,funbox,deck,crate,conta
 ## Beschriftung (Funbox)
 @export var label := "":
 	set(v): label = v; _changed()
+## Bereiche der Vorderseite (x von, x bis – relativ), die offen bleiben: dort schließt eine Treppe/Rampe an
+@export var front_gaps := PackedInt32Array():
+	set(v): front_gaps = v; _changed()
+## Grundhöhe: Kiste steht auf einer anderen Kiste dieser Höhe (Vorderseite nur von base_h bis height)
+@export_range(0, 199) var base_h := 0:
+	set(v): base_h = v; _changed()
+## Tiefensortierung: so viel weiter unten einsortieren (Kiste steht auf einer anderen Kiste)
+@export_range(0, 800, 0.1) var sort_add := 0.0:
+	set(v): sort_add = v; _changed()
 ## Seite mit roter Spitze (Tragfläche/Leitwerk): n oder s
 @export_enum("n", "s") var side := "n":
 	set(v): side = v; _changed()
@@ -36,7 +45,7 @@ var _shade: Node2D
 func _rebuild() -> void:
 	# Kinder (Body an der Unterkante) nehmen an der Tiefensortierung des Elternknotens teil
 	y_sort_enabled = true
-	_body = _layer("Body", 0, Vector2(0, size.y))
+	_body = _layer("Body", 0, Vector2(0, size.y + sort_add))
 	_body.z_as_relative = true
 	_body.z_index = 0
 	if not Engine.is_editor_hint():
@@ -67,6 +76,8 @@ func _process(_d: float) -> void:
 
 
 func _draw_shade() -> void:
+	if base_h > 0:
+		return
 	var w := size.x
 	var h := size.y
 	if height >= 6:
@@ -87,13 +98,13 @@ func _draw_body() -> void:
 	if _tex == null:
 		return
 	# Body sitzt an der Unterkante (für die Tiefensortierung); Sprite geht von Oberkante - Höhe bis Unterkante
-	_body.draw_texture(_tex, Vector2(0, -size.y - height))
+	_body.draw_texture(_tex, Vector2(0, -size.y - height - sort_add))
 	if Engine.is_editor_hint():
 		return
 	var t := Time.get_ticks_msec() / 1000.0
 	var w := size.x
 	var T := size.y
-	var oy := -size.y  # Oberkante der Grundfläche relativ zum Body
+	var oy := -size.y - sort_add  # Oberkante der Grundfläche relativ zum Body
 	if kind == "fuselage":
 		var px := w
 		var py := oy + T / 2.0 - height / 2.0
@@ -127,7 +138,7 @@ const CAR_COL := [[214, 60, 72], [250, 200, 60], [70, 150, 220], [90, 200, 140],
 func paint(t: Dictionary) -> Image:
 	var w := size.x
 	var T := size.y
-	var Hh := height
+	var Hh := maxi(1, height - base_h)
 	var img := Pix.make(w, T + Hh)
 	var C := func(a: Array) -> Color: return Art.C(t, a)
 	var F := func(col: Color, X: int, Y: int, W: int, H: int): Pix.F(img, col, X, Y, W, H)
@@ -139,6 +150,79 @@ func paint(t: Dictionary) -> Image:
 		F.call(C.call(CC.mixc(col, black, 0.35)), 0, T + Hh - 2, w, 2)
 	var k := kind
 	match k:
+		"catwalk":
+			# Laufsteg aus Gitterrost auf Stelzen: Draufsicht Gitter, darunter nur Stützen und Querstreben
+			F.call(C.call([70, 74, 84]), 0, 0, w, T)
+			for yy in range(1, T, 3):
+				for xx in range((yy / 3) % 2, w, 3):
+					F.call(C.call([40, 42, 50]), xx, yy, 1, 1)
+			F.call(C.call([150, 156, 170]), 0, 0, w, 1); F.call(C.call([110, 116, 130]), 0, T - 2, w, 2)
+			F.call(C.call([110, 116, 130]), 0, 0, 1, T); F.call(C.call([110, 116, 130]), w - 1, 0, 1, T)
+			F.call(C.call([96, 100, 114]), 0, T, w, 4)
+			F.call(C.call([240, 180, 40]), 0, T + 1, w, 1)
+			for xx in range(0, w, 40):
+				var px := mini(xx, w - 4)
+				F.call(C.call([84, 88, 100]), px, T + 4, 4, Hh - 4)
+				F.call(C.call([120, 126, 140]), px, T + 4, 1, Hh - 4)
+			for xx in range(0, w - 40, 40):
+				Pix.bres(img, xx + 4, T + 6, xx + 40, T + Hh - 2, C.call([70, 74, 86]))
+		"gallery":
+			# Einkaufszentrum-Galerie: heller Marmor in großen Platten, Glanzstreifen, weiße Front mit LED-Band
+			var top: Array = [222, 220, 228]
+			var ox := int(position.x) % 32
+			var oy := int(position.y) % 32
+			for sy in range(-oy, T, 32):
+				for sx in range(-ox, w, 32):
+					var hv := CC.hash2(int(position.x) + sx, int(position.y) + sy)
+					var tc: Array = CC.mixc(top, [206, 204, 214] if hv < 0.4 else [232, 230, 238], 0.5)
+					F.call(C.call(tc), maxi(0, sx), maxi(0, sy), mini(32, w - sx) - maxi(0, -sx), mini(32, T - sy) - maxi(0, -sy))
+			for yy in range(posmod(-oy, 32), T, 32):
+				F.call(C.call([196, 194, 204]), 0, yy, w, 1)
+			for xx in range(posmod(-ox, 32), w, 32):
+				F.call(C.call([196, 194, 204]), xx, 0, 1, T)
+			# Lichtreflexe: kurze helle Striche
+			for i in int(w * T / 900.0):
+				var xx := int(CC.hash2(i, 61) * w)
+				var yy := int(CC.hash2(i, 67) * T)
+				F.call(C.call([244, 244, 250]), xx, yy, 6, 1)
+				F.call(C.call([244, 244, 250]), xx + 1, yy + 1, 3, 1)
+			F.call(C.call([246, 246, 250]), 0, 0, w, 1)
+			front.call([236, 236, 242])
+			F.call(Color("#58e0ff"), 0, T + 3, w, 2)
+			F.call(C.call([190, 190, 200]), 0, T + Hh - 4, w, 4)
+		"ship":
+			# Frachter: Stahldeck mit Ladeluken, weiße Reling, Rumpf rot/schwarz mit Namen
+			F.call(C.call([118, 126, 138]), 0, 0, w, T)
+			for yy in range(0, T, 8):
+				F.call(C.call([108, 116, 128]), 0, yy, w, 1)
+			for i in int(w * T / 40.0):
+				F.call(C.call([150, 104, 70]), int(CC.hash2(i, 41) * w), int(CC.hash2(i, 43) * T), 2, 1)
+			for xx in range(18, w - 50, 70):
+				F.call(C.call([62, 104, 84]), xx, 14, 50, T - 28)
+				for yy in range(18, T - 16, 8):
+					F.call(C.call([50, 86, 68]), xx + 2, yy, 46, 1)
+				F.call(C.call([90, 140, 112]), xx, 14, 50, 1)
+			F.call(C.call([240, 240, 236]), 0, 0, w, 2); F.call(C.call([240, 240, 236]), 0, 0, 2, T); F.call(C.call([240, 240, 236]), w - 2, 0, 2, T)
+			F.call(C.call([240, 240, 236]), 0, T - 2, w, 2)
+			front.call([150, 40, 44])
+			F.call(C.call([30, 30, 36]), 0, T, w, mini(8, Hh))
+			if Hh > 20:
+				F.call(C.call([236, 236, 232]), 0, T + Hh - 8, w, 2)
+				for xx in range(10, w, 40):
+					F.call(C.call([120, 30, 34]), xx, T + 10, 1, Hh - 20)
+				if label != "":
+					Pix.ptext(img, label, 10, T + 12, Color("#f4f0e4"), 2)
+		"barge":
+			# Schute: flacher Lastkahn, rostiges Deck, schwarzer Rumpf mit roter Wasserlinie
+			F.call(C.call([112, 98, 86]), 0, 0, w, T)
+			for i in int(w * T / 14.0):
+				var c: Array = [140, 96, 62] if CC.hash2(i, 51) > 0.6 else [96, 86, 78]
+				F.call(C.call(c), int(CC.hash2(i, 53) * w), int(CC.hash2(i, 57) * T), 2, 1)
+			for xx in range(0, w, 30):
+				F.call(C.call([88, 78, 70]), xx, 0, 1, T)
+			F.call(C.call([150, 140, 128]), 0, 0, w, 1); F.call(C.call([70, 62, 56]), 0, T - 1, w, 1)
+			front.call([40, 40, 46])
+			F.call(C.call([200, 60, 50]), 0, T + Hh - 4, w, 2)
 		"pooldeck":
 			# Beckenumgang: große helle Betonplatten (leicht unterschiedlich getönt), feine Fugen,
 			# an der Vorderseite ein Band blauer Fliesen
@@ -471,6 +555,16 @@ func paint(t: Dictionary) -> Image:
 			front.call(CC.mixc(sc, black, 0.15))
 			for xx in range(3, w - 2, 5):
 				F.call(C.call(CC.mixc(sc, black, 0.3)), xx, T + 2, 1, Hh - 4)
+		"bus" when color == 1:
+			# Schulbus: gelb mit schwarzen Streifen
+			F.call(C.call([246, 196, 40]), 0, 0, w, T); F.call(C.call([30, 30, 36]), 0, T / 2 - 1, w, 2)
+			F.call(C.call([255, 226, 110]), 0, 0, w, 1)
+			front.call([240, 186, 30])
+			for xx in range(8, w - 12, 14):
+				F.call(C.call([50, 60, 80]), xx, T + 4, 10, 8); F.call(Color("#cfe8ff"), xx + 1, T + 5, 3, 2)
+			F.call(C.call([30, 30, 36]), 0, T + 14, w, 2)
+			if w > 90: Pix.ptext(img, "SCHULBUS", w / 2 - 22, T + 18, Color("#1c1c24"), 1)
+			F.call(C.call([30, 30, 40]), 10, T + Hh - 6, 14, 6); F.call(C.call([30, 30, 40]), w - 24, T + Hh - 6, 14, 6)
 		"bus":
 			F.call(C.call([236, 238, 244]), 0, 0, w, T); F.call(C.call([60, 120, 200]), 0, T / 2 - 2, w, 4)
 			front.call([220, 224, 232])
@@ -613,4 +707,9 @@ func paint(t: Dictionary) -> Image:
 		var o1 := Color(14 / 255.0, 12 / 255.0, 30 / 255.0, 0.85)
 		F.call(o1, 0, 0, w, 1); F.call(o1, 0, 0, 1, T + Hh); F.call(o1, w - 1, 0, 1, T + Hh); F.call(o1, 0, T + Hh - 1, w, 1)
 		F.call(Color(14 / 255.0, 12 / 255.0, 30 / 255.0, 0.45), 0, T, w, 1)
+	for gi in range(0, front_gaps.size() - 1, 2):
+		var gx0 := clampi(front_gaps[gi], 0, w)
+		var gx1 := clampi(front_gaps[gi + 1], 0, w)
+		if gx1 > gx0:
+			img.fill_rect(Rect2i(gx0, T, gx1 - gx0, Hh), Color(0, 0, 0, 0))
 	return img

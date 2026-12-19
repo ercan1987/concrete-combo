@@ -52,7 +52,7 @@ func _process(dt: float) -> void:
 			if b.kind == "none":
 				continue
 			if p.z >= b.H - 2 and p.x > b.x - 8 and p.x < b.x + b.w + 8 and p.y > b.y - 40 and p.y < b.y + b.h + 8:
-				sk = maxf(sk, b.y + b.h + 0.5)
+				sk = maxf(sk, b.y + b.h + b.S + 0.5)
 		# Rails/Kanten: auf oder über der Stange → vor ihr zeichnen (nicht „dazwischen hängen“)
 		for g in game.geo.grinds_in(p.x - 14, p.y - 40, p.x + 14, p.y + 14):
 			if g.kind == "coping" or g.kind == "ledge":

@@ -18,7 +18,7 @@ extends SkatePiece
 @export_range(0, 200) var elev := 0:
 	set(v): elev = v; _changed()
 ## Node liegt so viel weiter unten als der Fußpunkt (Tiefensortierung vor dem Deck, auf dem die Deko steht)
-@export_range(0, 800) var sort_add := 0:
+@export_range(0, 800, 0.1) var sort_add := 0.0:
 	set(v): sort_add = v; _changed()
 
 ## Feste Grundfläche [Breite, Tiefe, Höhe]

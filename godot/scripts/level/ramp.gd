@@ -22,6 +22,10 @@ extends SkatePiece
 @export_enum("theme", "wood", "concrete", "metal", "steel", "stairs", "pool") var mat := "theme":
 	set(v): mat = v; _changed()
 @export var tag := ""
+## Rampe steht auf einer Kiste: Node liegt so viel weiter unten (Tiefensortierung vor der Kiste);
+## solche Rampen liegen im Objekt-Layer statt unter den Kisten.
+@export var sort_add := 0.0:
+	set(v): sort_add = v; _changed()
 
 var _tex: ImageTexture
 var _off := Vector2.ZERO
@@ -44,8 +48,8 @@ func material(t: Dictionary) -> String:
 
 
 func _rebuild() -> void:
-	z_as_relative = false
-	z_index = Z_RAMP
+	z_as_relative = sort_add > 0
+	z_index = 0 if sort_add > 0 else Z_RAMP
 	if not Engine.is_editor_hint():
 		set("material", prop_mat())
 	if _defer():
@@ -56,12 +60,12 @@ func _rebuild() -> void:
 
 
 func lazy_rect() -> Rect2:
-	return Rect2(global_position - Vector2(10, height + 10), Vector2(size.x + 20, size.y + height + 20))
+	return Rect2(global_position - Vector2(10, height + 10 + sort_add), Vector2(size.x + 20, size.y + height + 20))
 
 
 func _draw() -> void:
 	if _tex:
-		draw_texture(_tex, _off)
+		draw_texture(_tex, _off - Vector2(0, sort_add))
 
 
 func rh(t: float) -> float:
