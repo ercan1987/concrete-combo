@@ -459,7 +459,11 @@ func _dbg(cmd: String) -> void:
 
 
 func _info() -> Dictionary:
-	var d := {"state": state, "level": level.level_id if level else "", "fps": Engine.get_frames_per_second()}
+	var d := {"state": state, "level": level.level_id if level else "", "fps": Engine.get_frames_per_second(),
+		"audio": {"music": Audio.music.playing, "mpos": Audio.music.get_playback_position(), "track": Audio.idx, "on": Save.d.music, "sfx": Save.d.sfx,
+			"vm": Save.d.get("vol_music", 8), "vs": Save.d.get("vol_sfx", 8), "buses": AudioServer.bus_count, "mix": AudioServer.get_mix_rate(),
+			"master_db": AudioServer.get_bus_volume_db(0), "master_mute": AudioServer.is_bus_mute(0), "sfx_loaded": Audio._sfx.size(),
+			"music_stream": Audio.music.stream != null}}
 	if game.active:
 		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused, "tricks": game.trick_log})
 	if game.online and game.remotes:
