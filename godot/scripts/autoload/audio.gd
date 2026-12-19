@@ -20,6 +20,10 @@ var _roll_target := 0.0
 var rolls := {}            ## Untergrund → Loop-Player
 var _roll_kind := "smooth"
 var _grind_target := 0.0
+## Umgebungs-Schleifen je Level-Theme (leise unter Musik und Effekten)
+const AMB := {"pool": "amb_pool"}
+var ambs := {}
+var _main: Node
 
 
 func _ready() -> void:
@@ -49,6 +53,10 @@ func _ready() -> void:
 		pl.bus = "SFX"
 		rolls[k] = pl
 	grind = _loop("res://assets/sfx/grind_loop.wav")
+	for th in AMB:
+		var ap := _loop("res://assets/sfx/%s.wav" % AMB[th])
+		ap.bus = "SFX"
+		ambs[th] = ap
 	roll.bus = "SFX"
 	grind.bus = "SFX"
 	idx = int(Save.d.track)
@@ -137,6 +145,14 @@ func _process(d: float) -> void:
 		for k in rolls:
 			_fade(rolls[k], _roll_target * (0.55 if k == "soft" else 1.0) if k == _roll_kind else 0.0, d, 0.06)
 	_fade(grind, _grind_target, d, 0.04)
+	# Umgebung: nur im laufenden Spiel im passenden Level
+	if _main == null:
+		_main = get_tree().get_first_node_in_group("main")
+	var th := ""
+	if _main and _main.state == "play" and _main.level and not _main.game.paused and Save.d.sfx:
+		th = _main.level.theme
+	for k in ambs:
+		_fade(ambs[k], 0.42 if k == th else 0.0, d, 0.9)
 
 
 func _fade(a: AudioStreamPlayer, target: float, d: float, tc: float) -> void:

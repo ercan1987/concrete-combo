@@ -75,7 +75,7 @@ func _run() -> void:
 					issues.append("Überlappung: %s %s ↔ %s %s" % [rects[i][1], a, rects[j][1], b2])
 		# Deko auf Kisten/Rampen
 		for b in geo.boxes:
-			if b.kind == "none":
+			if b.kind == "none" and b.tag != "auf Deck":
 				var c := Vector2(b.x + b.w / 2, b.y + b.h - 1)
 				for r in rects:
 					if (r[0] as Rect2).grow(-2).has_point(c):

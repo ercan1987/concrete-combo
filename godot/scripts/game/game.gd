@@ -1206,7 +1206,7 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	p.gr = {"id": tr.id, "r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p, "grind"),
 		"bang": atan2(r.uy * sgn, r.ux * sgn) + (PI / 2 if perp else 0.0)}
 	p.hd = atan2(r.uy * sgn, r.ux * sgn)
-	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.h; p.vz = 0
+	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.hat(tt); p.vz = 0
 	Audio.grind_material(_grind_mat(r))
 	Ctl.rumble(0.25, 0.0, 0.08)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
@@ -1644,10 +1644,11 @@ func up_air(dt: float) -> void:
 		var best: LevelGeo.Grind = null
 		var bd: float = Data.DF().snap
 		for r in geo.grinds:
-			if not (p.z <= r.h + 12 and pz >= r.h - 1):
-				continue
 			var tt := (p.x - r.x1) * r.ux + (p.y - r.y1) * r.uy
 			if tt < -2 or tt > r.len + 2:
+				continue
+			var rh := r.hat(tt)
+			if not (p.z <= rh + 12 and pz >= rh - 1):
 				continue
 			var dd2 := absf((p.x - r.x1) * r.uy - (p.y - r.y1) * r.ux)
 			if dd2 < bd:
@@ -1665,7 +1666,20 @@ func up_grind(dt: float) -> void:
 	var gr: Dictionary = p.gr
 	var r: LevelGeo.Grind = gr.r
 	gr.t += gr.sgn * gr.spd * dt
-	gr.spd = maxf(80, gr.spd - 8 * dt)
+	# schräge Rail: bergab schneller, bergauf langsamer
+	var dz: float = 0.0 if r.h2 < 0 else (r.h2 - r.h) / r.len * gr.sgn
+	gr.spd = clampf(gr.spd - 8 * dt - dz * grav() * 0.85 * dt, 80, 520)
+	# Rail-Ende: an eine anschließende Rail übergeben (Kurven, Rutschen), sonst abspringen
+	if gr.t < 0 or gr.t > r.len:
+		var nxt := _grind_next(r, gr.sgn)
+		if not nxt.is_empty():
+			var nr: LevelGeo.Grind = nxt.r
+			gr.t = nxt.t + nxt.sgn * absf(gr.t - (r.len if gr.t > r.len else 0.0))
+			gr.sgn = nxt.sgn; gr.r = nr; r = nr
+			gr.bang = atan2(r.uy * gr.sgn, r.ux * gr.sgn) + (gr.bang - p.hd)
+			p.hd = atan2(r.uy * gr.sgn, r.ux * gr.sgn)
+			run.grinds[r.tag] = true
+			combo.tags[r.tag] = true
 	gr.T += dt
 	gr.e.pts += gr.rate * gr.e.f * dt
 	recalc()
@@ -1676,9 +1690,9 @@ func up_grind(dt: float) -> void:
 	run.max_grind = maxf(run.get("max_grind", 0.0), gr.T)
 	if gr.T > 1 and randf() < dt * 2:
 		check_goals()
-	p.x = r.x1 + r.ux * gr.t
-	p.y = r.y1 + r.uy * gr.t
-	p.z = r.h
+	p.x = r.x1 + r.ux * clampf(gr.t, 0, r.len)
+	p.y = r.y1 + r.uy * clampf(gr.t, 0, r.len)
+	p.z = r.hat(gr.t)
 	if Ctl.held.ollie:
 		p.charge = minf(1, p.charge + dt * CHARGE_RATE)
 	p.crouch += (((0.5 + 0.5 * p.charge) if Ctl.held.ollie else 0.3) - p.crouch) * minf(1, dt * 12)
@@ -1688,6 +1702,29 @@ func up_grind(dt: float) -> void:
 		return
 	if gr.t < 0 or gr.t > r.len:
 		takeoff(40, r.ux * gr.sgn * gr.spd, r.uy * gr.sgn * gr.spd)
+
+
+## Anschluss-Rail am Ende von r (Fahrtrichtung sgn): gleiche Stelle, gleiche Höhe, Knick < 55°
+func _grind_next(r: LevelGeo.Grind, sgn: float) -> Dictionary:
+	if r.kind != "rail":
+		return {}
+	var ex := r.x2 if sgn > 0 else r.x1
+	var ey := r.y2 if sgn > 0 else r.y1
+	var ez := r.hat(r.len if sgn > 0 else 0.0)
+	var ux := r.ux * sgn
+	var uy := r.uy * sgn
+	for g in geo.grinds_in(ex - 4, ey - 4, ex + 4, ey + 4):
+		if g == r or g.kind != "rail":
+			continue
+		for e in [[g.x1, g.y1, 0.0, 1.0], [g.x2, g.y2, g.len, -1.0]]:
+			if absf(e[0] - ex) > 3 or absf(e[1] - ey) > 3:
+				continue
+			if absf(g.hat(e[2]) - ez) > 4:
+				continue
+			if g.ux * e[3] * ux + g.uy * e[3] * uy < 0.57:
+				continue
+			return {"r": g, "t": e[2], "sgn": e[3]}
+	return {}
 
 
 func up_lip(dt: float) -> void:
@@ -2124,7 +2161,7 @@ func clamp_cam() -> void:
 ## Lebendige Umgebung: Vogelschwärme mit Schatten (draußen), Schmetterlinge über Wiesen, Staub im Licht (drinnen)
 var birds: Array = []
 var _bird_t := 4.0
-const OUTDOOR := ["park", "school", "docks", "canal", "roof", "winter", "garage", "apron"]
+const OUTDOOR := ["park", "pool", "school", "docks", "canal", "roof", "winter", "garage", "apron"]
 
 
 func _life_fx(dt: float) -> void:
@@ -2148,7 +2185,7 @@ func _life_fx(dt: float) -> void:
 		b.x += b.vx * dt; b.y += b.vy * dt; b.ph += dt * 9.0; b.life -= dt
 	birds = birds.filter(func(b): return b.life > 0)
 	# Schmetterlinge über Gras
-	if thn in ["park", "school"] and randf() < dt * 0.8:
+	if thn in ["park", "pool", "school"] and randf() < dt * 0.8:
 		var x := cam.x + randf_range(0, vs.x)
 		var y := cam.y + randf_range(0, vs.y)
 		if geo.mat_at(x, y) == "grass":

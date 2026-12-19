@@ -6,6 +6,7 @@ var main
 ## Farbgebung je Theme: sat, contrast, bright, shadow_tint, high_tint, bloom, clouds
 const GRADE := {
 	"default": [1.15, 1.08, 0.0, Color(0.93, 0.96, 1.08), Color(1.06, 1.02, 0.94), 0.3, 0.0],
+	"pool": [1.18, 1.08, 0.02, Color(0.88, 0.93, 1.12), Color(1.08, 1.03, 0.93), 0.32, 1.0],
 	"park": [1.22, 1.1, 0.02, Color(0.9, 0.96, 1.1), Color(1.08, 1.04, 0.92), 0.25, 1.0],
 	"school": [1.2, 1.1, 0.02, Color(0.92, 0.95, 1.1), Color(1.08, 1.03, 0.92), 0.25, 0.9],
 	"docks": [1.15, 1.12, 0.0, Color(0.9, 0.97, 1.12), Color(1.1, 1.02, 0.9), 0.3, 0.8],

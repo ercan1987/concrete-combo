@@ -4,7 +4,7 @@ extends SkatePiece
 ## Deko-Objekt (Baum, Laterne, Fass, Hydrant …). Position = Fußpunkt.
 ## Viele Deko-Objekte sind fest (man prallt ab), Laternen und Neonschilder leuchten.
 
-@export_enum("tree", "bush", "pine", "palm", "lamp", "barrel", "cone", "bin", "bollard", "hoop", "neon", "snowman", "mannequin", "plant", "hydrant", "forklift", "furnace", "dish", "crane") var kind := "tree":
+@export_enum("tree", "bush", "pine", "palm", "lamp", "barrel", "cone", "bin", "bollard", "hoop", "neon", "snowman", "mannequin", "plant", "hydrant", "forklift", "furnace", "dish", "crane", "umbrella", "lounger", "lifeguard", "ladder", "shower", "buoy", "flag") var kind := "tree":
 	set(v): kind = v; _changed()
 ## Farbvariante (Fass, Schaufensterpuppe)
 @export_range(0, 2) var variant := 0:
@@ -14,11 +14,18 @@ extends SkatePiece
 	set(v): text = v; _changed()
 @export var neon_color := Color("#ff4fd8"):
 	set(v): neon_color = v; _changed()
+## Steht auf einer Kiste/einem Deck dieser Höhe
+@export_range(0, 200) var elev := 0:
+	set(v): elev = v; _changed()
+## Node liegt so viel weiter unten als der Fußpunkt (Tiefensortierung vor dem Deck, auf dem die Deko steht)
+@export_range(0, 800) var sort_add := 0:
+	set(v): sort_add = v; _changed()
 
 ## Feste Grundfläche [Breite, Tiefe, Höhe]
 const SOLID := {"barrel": [12, 8, 14], "bin": [10, 7, 14], "bollard": [6, 4, 10], "tree": [8, 6, 90], "pine": [8, 6, 90], "palm": [6, 5, 90], "lamp": [4, 3, 90],
 	"hoop": [6, 4, 90], "snowman": [14, 8, 22], "mannequin": [8, 6, 90], "plant": [12, 8, 18], "hydrant": [6, 4, 10], "forklift": [26, 18, 22],
-	"furnace": [34, 20, 90], "dish": [14, 10, 16], "bush": [18, 10, 12], "crane": [18, 18, 99]}
+	"furnace": [34, 20, 90], "dish": [14, 10, 16], "bush": [18, 10, 12], "crane": [18, 18, 99],
+	"umbrella": [4, 3, 60], "lifeguard": [20, 10, 90], "shower": [4, 3, 60], "buoy": [4, 3, 30], "flag": [4, 3, 99]}
 ## Lichtquelle [Radius, Farbe] (Farbe null = Neonfarbe)
 const LIGHT := {"lamp": [150, [255, 214, 140]], "neon": [110, null], "furnace": [160, [255, 120, 40]]}
 
@@ -28,7 +35,7 @@ var _anchor := Vector2.ZERO
 
 func _rebuild() -> void:
 	if not Engine.is_editor_hint():
-		var sw := {"tree": 1.6, "palm": 2.2, "pine": 1.2, "bush": 0.8, "plant": 0.7}
+		var sw := {"tree": 1.6, "palm": 2.2, "pine": 1.2, "bush": 0.8, "plant": 0.7, "flag": 1.4, "umbrella": 0.3}
 		material = sway_mat(sw[kind], int(position.x + position.y)) if sw.has(kind) else prop_mat()
 	if not _defer():
 		var r := sprite(th())
@@ -44,7 +51,7 @@ func _rebuild() -> void:
 			li.name = "DecorLight"
 			add_child(li, false, Node.INTERNAL_MODE_FRONT)
 		var L: Array = LIGHT[kind]
-		li.position = Vector2(0, -6 if kind == "lamp" else 0)
+		li.position = Vector2(0, (-6 if kind == "lamp" else 0) - elev - sort_add)
 		li.radius = L[0]
 		li.color = neon_color if L[1] == null else Color8(L[1][0], L[1][1], L[1][2])
 	elif old:
@@ -53,7 +60,7 @@ func _rebuild() -> void:
 
 func _draw() -> void:
 	if _tex:
-		draw_texture(_tex, -_anchor)
+		draw_texture(_tex, -_anchor - Vector2(0, elev + sort_add))
 
 
 func sprite(t: Dictionary) -> Array:
@@ -193,7 +200,97 @@ func sprite(t: Dictionary) -> Array:
 				Pix.bres(img, i, 8, i + 6, 13, C.call([180, 130, 20]))
 			Pix.F(img, C.call([60, 60, 70]), 58, 14, 1, 40); Pix.F(img, C.call([60, 60, 70]), 55, 54, 7, 4); Pix.F(img, C.call([90, 90, 100]), 26, 100, 16, 8)
 			Pix.outline(img, Color("#141016"))
+		"umbrella":
+			var cols: Array = [[[226, 64, 60], [250, 246, 236]], [[52, 120, 200], [250, 246, 236]], [[250, 170, 40], [240, 96, 50]]][variant % 3]
+			img = Pix.make(46, 58); ax = 23; ay = 57
+			Pix.F(img, C.call([230, 230, 224]), 22, 14, 2, 43); Pix.F(img, C.call([170, 170, 166]), 23, 14, 1, 43)
+			Pix.F(img, C.call([120, 120, 118]), 19, 55, 8, 2)
+			for r in 13:
+				var hw := mini(22, 3 + int(r * 1.7))
+				for xx in range(-hw, hw + 1):
+					var seg := int(floor((xx + 24) / 6.0)) % 2
+					var c: Array = cols[seg]
+					if xx > hw * 0.45: c = CC.mixc(c, black, 0.18)
+					elif xx < -hw * 0.5 and r < 9: c = CC.mixc(c, white, 0.2)
+					Pix.F(img, C.call(c), 23 + xx, 3 + r, 1, 1)
+			for xx in range(-22, 23, 6):
+				Pix.F(img, C.call(cols[0]), 23 + xx, 16, 3, 1)
+			Pix.F(img, C.call([240, 240, 236]), 22, 1, 2, 2)
+			Pix.outline(img, Color("#2a1e28"))
+		"lounger":
+			var tw: Array = [[236, 236, 228], [70, 140, 210], [226, 90, 80]][variant % 3]
+			img = Pix.make(36, 16); ax = 18; ay = 14
+			Pix.F(img, C.call([150, 150, 156]), 5, 11, 2, 4); Pix.F(img, C.call([150, 150, 156]), 29, 11, 2, 4)
+			Pix.F(img, C.call([242, 242, 236]), 10, 8, 24, 4)
+			for xx in range(11, 34, 3):
+				Pix.F(img, C.call([206, 206, 200]), xx, 8, 1, 4)
+			for i in 8:
+				Pix.F(img, C.call([242, 242, 236]), 3 + i, 8 - int(i * 0.7), 2, 4)
+			if variant > 0:
+				Pix.F(img, C.call(tw), 14, 7, 16, 4); Pix.F(img, C.call(CC.mixc(tw, white, 0.3)), 14, 7, 16, 1)
+			Pix.outline(img, Color("#3a3640"))
+		"lifeguard":
+			img = Pix.make(34, 76); ax = 17; ay = 75
+			var wh: Array = [244, 244, 238]
+			var sh: Array = [196, 196, 190]
+			Pix.F(img, C.call(wh), 6, 34, 3, 41); Pix.F(img, C.call(sh), 25, 34, 3, 41)
+			for yy in range(40, 74, 8):
+				Pix.F(img, C.call(sh), 9, yy, 16, 1)
+			Pix.bres(img, 8, 40, 25, 70, C.call(sh)); Pix.bres(img, 25, 40, 8, 70, C.call(sh))
+			Pix.F(img, C.call([60, 130, 196]), 4, 30, 26, 5); Pix.F(img, C.call([90, 160, 220]), 4, 30, 26, 1)
+			Pix.F(img, C.call(wh), 6, 12, 22, 18); Pix.F(img, C.call(sh), 24, 12, 4, 18)
+			Pix.F(img, C.call([220, 48, 52]), 14, 15, 6, 12); Pix.F(img, C.call([220, 48, 52]), 11, 18, 12, 6)
+			Pix.F(img, C.call([226, 64, 60]), 2, 2, 30, 5); Pix.F(img, C.call([250, 246, 236]), 8, 2, 6, 5); Pix.F(img, C.call([250, 246, 236]), 20, 2, 6, 5)
+			Pix.F(img, C.call([200, 200, 196]), 16, 7, 2, 5)
+			Pix.outline(img, Color("#2a2630"))
+		"ladder":
+			img = Pix.make(20, 30); ax = 10; ay = 29
+			var ch: Color = C.call([214, 224, 238])
+			var cd: Color = C.call([118, 128, 150])
+			for side in [3, 15]:
+				Pix.F(img, ch, side, 8, 2, 21); Pix.F(img, cd, side + 1, 8, 1, 21)
+				Pix.F(img, ch, side, 4, 2, 4); Pix.F(img, ch, side + 1, 2, 2, 3)
+			for yy in range(12, 28, 5):
+				Pix.F(img, cd, 5, yy, 10, 1)
+			Pix.outline(img, Color("#283040"))
+		"shower":
+			img = Pix.make(18, 64); ax = 8; ay = 63
+			Pix.F(img, C.call([196, 204, 218]), 7, 6, 2, 56); Pix.F(img, C.call([126, 134, 152]), 8, 6, 1, 56)
+			Pix.F(img, C.call([196, 204, 218]), 7, 5, 8, 2)
+			Pix.disc(img, 14, 8, 2, C.call([170, 178, 194]))
+			Pix.F(img, C.call([150, 156, 170]), 3, 60, 10, 3)
+			for i in 3:
+				Pix.F(img, C.call([170, 220, 250]), 12 + i, 12 + i * 5, 1, 2)
+			Pix.outline(img, Color("#283040"))
+		"buoy":
+			img = Pix.make(20, 36); ax = 10; ay = 35
+			Pix.F(img, C.call([132, 92, 58]), 9, 16, 3, 20); Pix.F(img, C.call([100, 68, 42]), 11, 16, 1, 20)
+			for yy in range(-8, 9):
+				for xx in range(-8, 9):
+					var d := sqrt(xx * xx + yy * yy)
+					if d <= 8 and d >= 3.6:
+						var q := (1 if xx >= 0 else 0) + (2 if yy >= 0 else 0)
+						var c: Array = [250, 120, 40] if q == 0 or q == 3 else [250, 246, 236]
+						if xx + yy > 5: c = CC.mixc(c, black, 0.18)
+						Pix.F(img, C.call(c), 10 + xx, 11 + yy, 1, 1)
+			Pix.outline(img, Color("#2a1e18"))
+		"flag":
+			var fc: Array = [[52, 120, 200], [226, 64, 60], [60, 160, 110]][variant % 3]
+			img = Pix.make(34, 104); ax = 4; ay = 103
+			Pix.F(img, C.call([236, 236, 232]), 3, 4, 2, 100); Pix.F(img, C.call([170, 170, 168]), 4, 4, 1, 100)
+			Pix.disc(img, 4, 3, 2, C.call([250, 210, 80]))
+			for xx in range(6, 32):
+				var wv := int(round(sin(xx * 0.35) * 1.5))
+				Pix.F(img, C.call(fc), xx, 6 + wv, 1, 16)
+				Pix.F(img, C.call([250, 246, 236]), xx, 11 + wv, 1, 5)
+				if xx % 7 < 3: Pix.F(img, C.call(CC.mixc(fc, black, 0.15)), xx, 6 + wv, 1, 16)
+			Pix.outline(img, Color("#202030"))
 		_:
 			img = Pix.make(8, 8); ax = 4; ay = 7
 			Pix.F(img, Color("#ff00ff"), 0, 0, 8, 8)
 	return [img, Vector2(ax, ay)]
+
+
+func lazy_rect() -> Rect2:
+	var up := 200.0 + elev + sort_add
+	return Rect2(global_position - Vector2(80, up), Vector2(160, up + 100))

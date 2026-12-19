@@ -58,7 +58,7 @@ func _process(dt: float) -> void:
 			if g.kind == "coping" or g.kind == "ledge":
 				continue
 			var gy := maxf(g.y1, g.y2)
-			if p.z >= g.h - 3 and p.x > minf(g.x1, g.x2) - 12 and p.x < maxf(g.x1, g.x2) + 12 and p.y > minf(g.y1, g.y2) - 40 and p.y < gy + 10:
+			if p.z >= g.hxy(p.x, p.y) - 3 and p.x > minf(g.x1, g.x2) - 12 and p.x < maxf(g.x1, g.x2) + 12 and p.y > minf(g.y1, g.y2) - 40 and p.y < gy + 10:
 				sk = maxf(sk, gy + 1.0)
 	position = Vector2(p.x, sk)
 	var rdt := dt if not game.paused else 0.0
@@ -190,10 +190,11 @@ func _landing_marker(p, geo: LevelGeo, ox: float, oy: float) -> void:
 		# Rail in Reichweite? Dann die Rail markieren statt des Landepunkts
 		if vz < 0 and i % 2 == 0:
 			for gr in geo.grinds_in(x - snap, y - snap, x + snap, y + snap):
-				if z <= gr.h + 12 and pz >= gr.h - 1:
-					var tt: float = (x - gr.x1) * gr.ux + (y - gr.y1) * gr.uy
-					if tt < -2 or tt > gr.len + 2:
-						continue
+				var tt: float = (x - gr.x1) * gr.ux + (y - gr.y1) * gr.uy
+				if tt < -2 or tt > gr.len + 2:
+					continue
+				var grh: float = gr.hat(tt)
+				if z <= grh + 12 and pz >= grh - 1:
 					if absf((x - gr.x1) * gr.uy - (y - gr.y1) * gr.ux) < snap:
 						_rail_glow(gr, ox, oy)
 						return
@@ -234,7 +235,7 @@ func _landing_marker(p, geo: LevelGeo, ox: float, oy: float) -> void:
 func _rail_glow(gr, ox: float, oy: float) -> void:
 	game.rail_hint_ms = Time.get_ticks_msec()
 	var pulse := 0.55 + 0.35 * sin(Time.get_ticks_msec() / 80.0)
-	var a := Vector2(round(gr.x1 - ox), round(gr.y1 - gr.h - oy))
-	var b := Vector2(round(gr.x2 - ox), round(gr.y2 - gr.h - oy))
+	var a := Vector2(round(gr.x1 - ox), round(gr.y1 - gr.hat(0.0) - oy))
+	var b := Vector2(round(gr.x2 - ox), round(gr.y2 - gr.hat(gr.len) - oy))
 	draw_line(a, b, Color(1, 0.82, 0.4, 0.35 * pulse), 5.0)
 	draw_line(a, b, Color(1, 0.9, 0.55, pulse), 1.0)

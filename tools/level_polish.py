@@ -672,7 +672,7 @@ def std(spots, dress=True, ground=6, grass=True, extra=None):
 
 
 PLANS = {
-    "freibad": std(2, extra=hand_plan(L_freibad)),
+    # "freibad": komplett von Hand in tools/gen_freibad.py gebaut (Probestück) – hier nicht mehr anfassen
     "schule": std(3, extra=hand_plan(L_schule)),
     "docks": std(3, extra=hand_plan(L_docks)),
     "mall": std(3, ground=4, extra=hand_plan(L_mall)),

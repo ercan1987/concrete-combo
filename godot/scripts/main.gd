@@ -61,6 +61,10 @@ func _ready() -> void:
 		var ct := Node.new()
 		ct.set_script(load("res://scripts/dev/ctltest.gd"))
 		add_child(ct)
+	if "--fbtest" in OS.get_cmdline_user_args():
+		var fb := Node.new()
+		fb.set_script(load("res://scripts/dev/fbtest.gd"))
+		add_child(fb)
 	if "--walltest" in OS.get_cmdline_user_args():
 		var wt := Node.new()
 		wt.set_script(load("res://scripts/dev/walltest.gd"))
@@ -463,7 +467,8 @@ func _info() -> Dictionary:
 		"audio": {"music": Audio.music.playing, "mpos": Audio.music.get_playback_position(), "track": Audio.idx, "on": Save.d.music, "sfx": Save.d.sfx,
 			"vm": Save.d.get("vol_music", 8), "vs": Save.d.get("vol_sfx", 8), "buses": AudioServer.bus_count, "mix": AudioServer.get_mix_rate(),
 			"master_db": AudioServer.get_bus_volume_db(0), "master_mute": AudioServer.is_bus_mute(0), "sfx_loaded": Audio._sfx.size(),
-			"music_stream": Audio.music.stream != null}}
+			"music_stream": Audio.music.stream != null,
+			"amb": {"playing": Audio.ambs.has("pool") and Audio.ambs.pool.playing, "db": Audio.ambs.pool.volume_db if Audio.ambs.has("pool") else -80.0}}}
 	if game.active:
 		d.merge({"st": game.p.st, "x": game.p.x, "y": game.p.y, "z": game.p.z, "score": game.run.score, "paused": game.paused, "tricks": game.trick_log})
 	if game.online and game.remotes:

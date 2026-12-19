@@ -25,12 +25,12 @@ func _draw() -> void:
 	if game.rule == "graffiti" and game.geo:
 		for g in game.geo.grinds:
 			if game.tags.has(g.obj):
-				draw_line(Vector2(g.x1, g.y1 - g.h).round(), Vector2(g.x2, g.y2 - g.h).round(), Color(1, 0.3, 0.85, 0.85), 3.0)
+				draw_line(Vector2(g.x1, g.y1 - g.hat(0.0)).round(), Vector2(g.x2, g.y2 - g.hat(g.len)).round(), Color(1, 0.3, 0.85, 0.85), 3.0)
 	# Gold-Kante
 	if game.ev.get("kind", "") == "gold":
 		var g = game.ev.g
-		var a := Vector2(g.x1, g.y1 - g.h).round()
-		var b := Vector2(g.x2, g.y2 - g.h).round()
+		var a := Vector2(g.x1, g.y1 - g.hat(0.0)).round()
+		var b := Vector2(g.x2, g.y2 - g.hat(g.len)).round()
 		var pul := 0.6 + 0.4 * sin(t * 8)
 		draw_line(a, b, Color(1, 0.75, 0.2, 0.35 * pul), 7.0)
 		draw_line(a, b, Color(1, 0.85, 0.3, 0.95), 3.0)

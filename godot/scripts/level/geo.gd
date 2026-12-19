@@ -5,14 +5,15 @@ extends RefCounted
 class Ramp:
 	var x: float; var y: float; var w: float; var h: float
 	var dir: String; var H: float; var vert: bool; var curve: String; var tag: String; var mat := ""
+	var B := 0.0  ## Grundhöhe (Rampe steht auf einem Podest)
 	func depth() -> float: return h if (dir == "N" or dir == "S") else w
 	func t_at(px: float, py: float) -> float:
 		if dir == "W": return (x + w - px) / w
 		if dir == "E": return (px - x) / w
 		if dir == "S": return (py - y) / h
 		return (y + h - py) / h
-	func height_at(t: float) -> float: return H * t * t if curve == "qp" else H * t
-	func slope(t: float) -> float: return (2.0 * H * t if curve == "qp" else H) / depth()
+	func height_at(t: float) -> float: return B + (H - B) * (t * t if curve == "qp" else t)
+	func slope(t: float) -> float: return (2.0 * (H - B) * t if curve == "qp" else H - B) / depth()
 	func dirv() -> Vector2:
 		if dir == "W": return Vector2(-1, 0)
 		if dir == "E": return Vector2(1, 0)
@@ -30,6 +31,13 @@ class Box:
 class Grind:
 	var x1: float; var y1: float; var x2: float; var y2: float; var h: float
 	var tag: String; var kind: String; var len: float; var ux: float; var uy: float; var obj := ""
+	var h2 := -1.0  ## Höhe am Ende (schräge Rail); < 0 = wie h
+	## Höhe an Position t (0 … len) entlang der Rail
+	func hat(t: float) -> float:
+		return h if h2 < 0 else lerpf(h, h2, clampf(t / len, 0.0, 1.0))
+	## Höhe am nächsten Punkt zu (px, py)
+	func hxy(px: float, py: float) -> float:
+		return hat((px - x1) * ux + (py - y1) * uy)
 
 class Ground:
 	var h := 0.0
@@ -66,7 +74,7 @@ func add_ramp(n: SkateRamp) -> void:
 	var r := Ramp.new()
 	var p := _lp(n)
 	r.x = p.x; r.y = p.y; r.w = n.size.x; r.h = n.size.y
-	r.dir = n.dir; r.H = n.height; r.vert = n.is_vert(); r.curve = n.curve(); r.tag = n.tag; r.mat = n.material(level.th() if level else {"ramp": "wood"})
+	r.dir = n.dir; r.H = n.height; r.B = minf(n.base_h, n.height - 2); r.vert = n.is_vert(); r.curve = n.curve(); r.tag = n.tag; r.mat = n.material(level.th() if level else {"ramp": "wood"})
 	ramps.append(r)
 
 
@@ -87,9 +95,13 @@ func add_box(n: SkateBox) -> void:
 
 
 func add_rail(n: SkateRail) -> void:
-	var p := _lp(n)
+	var p := _lp(n) - Vector2(0, n.sort_add)
 	var q := p + Vector2(n.end)
-	_grind(minf(p.x, q.x), minf(p.y, q.y), maxf(p.x, q.x), maxf(p.y, q.y), n.height, n.tag if n.tag != "" else "rail", "rail", "r%d" % grinds.size())
+	var kd := "rail"
+	var n0 := grinds.size()
+	_grind(p.x, p.y, q.x, q.y, n.height, n.tag if n.tag != "" else "rail", kd, "r%d" % grinds.size())
+	if n.height2 >= 0 and n.height2 != n.height and grinds.size() > n0:
+		grinds[-1].h2 = n.height2
 
 
 func add_zone(n: SkateZone) -> void:
@@ -102,7 +114,7 @@ func add_decor(n: SkateDecor) -> void:
 	if SkateDecor.SOLID.has(n.kind):
 		var s: Array = SkateDecor.SOLID[n.kind]
 		var b := Box.new()
-		b.x = p.x - s[0] / 2.0; b.y = p.y - s[1]; b.w = s[0]; b.h = s[1]; b.H = s[2]; b.kind = "none"; b.tag = "none"
+		b.x = p.x - s[0] / 2.0; b.y = p.y - n.sort_add - s[1]; b.w = s[0]; b.h = s[1]; b.H = s[2] + n.elev; b.kind = "none"; b.tag = "none" if n.elev == 0 else "auf Deck"
 		boxes.append(b)
 
 

@@ -4,13 +4,13 @@ extends SkatePiece
 ## Kiste / Kante / Plattform / Objekt mit Höhe. Kanten sind grindbar (außer ledge = false).
 ## Position = linke obere Ecke der Grundfläche, size = Grundfläche, height = Höhe in Pixeln.
 
-const KINDS := "ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids,train,fuel,catering,followme,wc,stall,sink,tower,hangar,canopy,rental,gatebridge,vending,cart,ad,stairtruck"
+const KINDS := "pooldeck,diveplat,terrace,ledge,platform,funbox,deck,crate,container,planter,bench,table,car,fountain,roof,ac,skylight,snowbox,cabin,building,podium,fuselage,wing,tail,crucible,watertower,glasswall,wall,counter,carousel,seats,kiosk,scanner,column,elevator,suitcase,bus,tug,jetbridge,gatedesk,shopfront,fids,train,fuel,catering,followme,wc,stall,sink,tower,hangar,canopy,rental,gatebridge,vending,cart,ad,stairtruck"
 
 @export var size := Vector2i(64, 16):
 	set(v): size = v.max(Vector2i(2, 2)); _changed()
 @export_range(0, 200) var height := 16:
 	set(v): height = v; _changed()
-@export_enum("ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids", "train", "fuel", "catering", "followme", "wc", "stall", "sink", "tower", "hangar", "canopy", "rental", "gatebridge", "vending", "cart", "ad", "stairtruck") var kind := "ledge":
+@export_enum("pooldeck", "diveplat", "terrace", "ledge", "platform", "funbox", "deck", "crate", "container", "planter", "bench", "table", "car", "fountain", "roof", "ac", "skylight", "snowbox", "cabin", "building", "podium", "fuselage", "wing", "tail", "crucible", "watertower", "glasswall", "wall", "counter", "carousel", "seats", "kiosk", "scanner", "column", "elevator", "suitcase", "bus", "tug", "jetbridge", "gatedesk", "shopfront", "fids", "train", "fuel", "catering", "followme", "wc", "stall", "sink", "tower", "hangar", "canopy", "rental", "gatebridge", "vending", "cart", "ad", "stairtruck") var kind := "ledge":
 	set(v): kind = v; _changed()
 ## Name für Ziele wie „Grinde X“ (leer = Art der Kiste)
 @export var tag := ""
@@ -139,6 +139,80 @@ func paint(t: Dictionary) -> Image:
 		F.call(C.call(CC.mixc(col, black, 0.35)), 0, T + Hh - 2, w, 2)
 	var k := kind
 	match k:
+		"pooldeck":
+			# Beckenumgang: große helle Betonplatten (leicht unterschiedlich getönt), feine Fugen,
+			# an der Vorderseite ein Band blauer Fliesen
+			var top: Array = [204, 201, 192]
+			var gx := int(position.x) % 24
+			var gy := int(position.y) % 24
+			for sy in range(-gy, T, 24):
+				for sx in range(-gx, w, 24):
+					var hv := CC.hash2(int(position.x) + sx, int(position.y) + sy)
+					var tc: Array = CC.mixc(top, [190, 187, 178] if hv < 0.33 else ([214, 211, 203] if hv > 0.7 else top), 0.5)
+					F.call(C.call(tc), maxi(0, sx), maxi(0, sy), mini(24, w - sx) - maxi(0, -sx), mini(24, T - sy) - maxi(0, -sy))
+			for yy in range(posmod(-gy, 24), T, 24):
+				F.call(C.call([178, 174, 164]), 0, yy, w, 1)
+			for xx in range(posmod(-gx, 24), w, 24):
+				F.call(C.call([178, 174, 164]), xx, 0, 1, T)
+			for i in int(w * T / 26.0):
+				var xx := int(CC.hash2(i, 17) * w)
+				var yy := int(CC.hash2(i, 19) * T)
+				F.call(C.call([214, 211, 202] if CC.hash2(i, 5) > 0.5 else [190, 186, 176]), xx, yy, 1, 1)
+			F.call(C.call([232, 230, 222]), 0, 0, w, 1)
+			F.call(C.call([226, 223, 214]), 0, T - 1, w, 1)
+			front.call([150, 146, 138])
+			if Hh >= 10:
+				for xx in range(0, w, 4):
+					F.call(C.call([62, 128, 196] if (xx / 4) % 2 == 0 else [86, 156, 214]), xx, T + 2, 4, 3)
+				F.call(C.call([40, 92, 160]), 0, T + 5, w, 1)
+				for xx in range(10, w, 22):
+					F.call(C.call([136, 132, 124]), xx, T + 7, 1, Hh - 9)
+		"diveplat":
+			# Sprungturm-Plattform: blaue Rutschfest-Fläche, Geländer hinten, Betonpfeiler mit Höhenangabe
+			var top: Array = [64, 138, 196]
+			F.call(C.call(top), 0, 0, w, T)
+			for yy in range(2, T, 4):
+				for xx in range((yy * 3) % 4, w, 4):
+					F.call(C.call([84, 158, 212]), xx, yy, 1, 1)
+			F.call(C.call([238, 244, 250]), 0, 0, w, 2)
+			for xx in range(0, w, 10):
+				F.call(C.call([238, 244, 250]), xx, 0, 1, 4)
+			F.call(C.call([238, 244, 250]), 0, 0, 2, T); F.call(C.call([238, 244, 250]), w - 2, 0, 2, T)
+			F.call(C.call([40, 96, 150]), 0, T - 1, w, 1)
+			front.call([190, 186, 180])
+			for xx in range(6, w, 12):
+				F.call(C.call([170, 166, 160]), xx, T + 2, 1, Hh - 4)
+			for yy in range(T + 14, T + Hh - 4, 18):
+				F.call(C.call([172, 168, 162]), 0, yy, w, 1)
+			F.call(C.call([64, 138, 196]), 0, T, w, 3)
+			if label != "" and Hh > 30:
+				var lw := Pix.ptext_w(label, 2)
+				var lx := w / 2 - lw / 2
+				F.call(Color("#f8f8f4"), lx - 3, T + 8, lw + 6, 15)
+				F.call(Color("#1c2230"), lx - 3, T + 22, lw + 6, 1)
+				Pix.ptext(img, label, lx, T + 10, Color("#1c2230"), 2)
+		"terrace":
+			# Tribünen-/Terrassenstufe: Beton, farbiger Sitzstreifen, Dehnfugen
+			var top: Array = [196, 190, 180]
+			F.call(C.call(top), 0, 0, w, T)
+			for i in int(w * T / 16.0):
+				var xx := int(CC.hash2(i, 23) * w)
+				var yy := int(CC.hash2(i, 29) * T)
+				F.call(C.call([208, 202, 192] if CC.hash2(i, 3) > 0.5 else [180, 174, 164]), xx, yy, 1, 1)
+			var seat: Array = [[204, 86, 76], [226, 176, 70], [70, 136, 192], [84, 160, 120], [214, 120, 160]][color % 5]
+			var sy := T / 2 - 5
+			for xx in range(4, w - 14, 18):
+				F.call(C.call(CC.mixc(seat, black, 0.35)), xx, sy + 8, 14, 2)
+				F.call(C.call(seat), xx, sy, 14, 8)
+				F.call(C.call(CC.mixc(seat, white, 0.3)), xx, sy, 14, 2)
+				F.call(C.call(CC.mixc(seat, black, 0.15)), xx + 11, sy + 2, 3, 6)
+			for xx in range(60, w, 60):
+				F.call(C.call([168, 162, 152]), xx, 0, 1, T)
+			F.call(C.call([226, 222, 214]), 0, 0, w, 1)
+			F.call(C.call([232, 228, 220]), 0, T - 1, w, 1)
+			front.call([146, 140, 132])
+			for xx in range(60, w, 60):
+				F.call(C.call([122, 116, 108]), xx, T + 1, 1, Hh - 2)
 		"deck":
 			F.call(C.call([180, 126, 82]), 0, 0, w, T)
 			for yy in range(0, T, 6):
@@ -327,9 +401,21 @@ func paint(t: Dictionary) -> Image:
 			F.call(C.call([120, 128, 150]), 0, T + Hh - 3, w, 3)
 		"wall":
 			F.call(C.call([214, 210, 204]), 0, 0, w, T); F.call(C.call([238, 236, 232]), 0, 0, w, 2)
-			front.call([196, 192, 188]); F.call(C.call([120, 118, 130]), 0, T + Hh - 6, w, 4)
-			for xx in range(30, w - 10, 60):
-				F.call(C.call([170, 168, 176]), xx, T + 4, 1, Hh - 12)
+			if gate_id != "":
+				# Tor: grünes Stahltor mit Querstreben
+				F.call(C.call([60, 110, 84]), 0, 0, w, T)
+				front.call([70, 128, 96])
+				for xx in range(3, w, 6):
+					F.call(C.call([48, 92, 68]), xx, T + 2, 1, Hh - 4)
+				F.call(C.call([48, 92, 68]), 0, T + Hh / 3, w, 2); F.call(C.call([48, 92, 68]), 0, T + 2 * Hh / 3, w, 2)
+			else:
+				front.call([196, 192, 188]); F.call(C.call([120, 118, 130]), 0, T + Hh - 6, w, 4)
+				for xx in range(30, w - 10, 60):
+					F.call(C.call([170, 168, 176]), xx, T + 4, 1, Hh - 12)
+			if label != "" and Hh > 16:
+				var lw := Pix.ptext_w(label, 1)
+				F.call(Color("#f4e04a"), w / 2 - lw / 2 - 3, T + 6, lw + 6, 9)
+				Pix.ptext(img, label, w / 2 - lw / 2, T + 8, Color("#1c1c24"), 1)
 		"counter", "gatedesk":
 			var top2: Array = [70, 76, 96] if k == "counter" else [60, 90, 130]
 			F.call(C.call(top2), 0, 0, w, T); F.call(C.call([230, 232, 240]), 0, 0, w, 2)
