@@ -36,6 +36,8 @@ const FLIP := {
 	"nollieflip": {"roll": 360, "pitch_arc": 22},
 	"treheel": {"roll": -360, "yaw": 360},
 	"sp_underflip": {"curve": "under"},
+	"sig_kai": {"roll": 720, "body_yaw": 360, "pitch_arc": 30},
+	"sig_yuki": {"roll": 360, "yaw": 720, "body_yaw": 360, "pitch_arc": 20},
 	"sp_mctwist": {"body_pitch": 360, "hand": "f", "roll_arc": 40},
 	"sp_doublehard": {"roll": 720, "yaw": -360, "pitch_arc": 80},
 	"sp_ghettobird": {"roll": 360, "yaw": -180, "pitch_arc": 80, "body_yaw": 180},
@@ -63,6 +65,7 @@ const GRAB := {
 	"delmar": {"hand": "b", "pt": 0.0, "side": "toe", "roll": -30, "yaw": -25, "lean": -0.6, "legs": 0.8, "free": "up"},
 	"saran": {"hand": "f", "pt": 0.8, "side": "toe", "roll": 0, "spin_roll": 360, "legs": 0.7, "free": "back"},
 	"tweak": {"hand": "f", "pt": 0.15, "side": "heel", "roll": 60, "yaw": 30, "lean": 0.3, "legs": 0.9, "free": "back"},
+	"sig_bruno": {"hand": "b", "pt": 0.0, "side": "toe", "roll": 85, "christ": true, "legs": 0.05, "lean": -0.3, "spin_yaw": 360},
 	"sp_christ": {"hand": "b", "pt": 0.0, "side": "toe", "roll": 85, "christ": true, "legs": 0.05, "lean": -0.3},
 	"sp_rocketchrist": {"hand": "b", "pt": 0.9, "side": "toe", "pitch": 72, "christ": true, "legs": 0.3},
 	"sp_benivar": {"hand": "b", "pt": -0.85, "side": "toe", "spin_yaw": 360, "legs": 0.5, "bf": Vector3(-7, 4, -12), "free": "up"},
@@ -88,6 +91,7 @@ const GRIND := {
 	"railstand": {"yaw": 90, "roll": 80},
 	"sugarcane": {"yaw": 15, "roll": -30},
 	"sp_darkslide": {"yaw": 90, "roll": 180},
+	"sig_theo": {"yaw": 90, "roll": 180, "body_yaw": 90, "pitch": 12},
 	"sp_hurricane": {"yaw": 50, "roll": 20, "body_yaw": 40},
 	"sp_casper": {"yaw": 90, "roll": 180, "pitch": 30},
 }
@@ -109,5 +113,6 @@ const LIP := {
 	"gymnast": {"invert": true, "legs": 0.0, "split": true},
 	"mute_invert": {"invert": true, "legs": 0.7},
 	"sp_eggplant": {"invert": true, "legs": 0.4, "split": true},
+	"sig_mila": {"invert": true, "legs": 0.0, "split": true},
 	"sp_onefoot": {"invert": true, "legs": 0.2, "onefoot": true},
 }

@@ -19,7 +19,7 @@ class P:
 	var land_win := 0.0; var bail_t := 0.0; var board = null
 	var skip_release := false; var ollied := false
 	var safe_x := 0.0; var safe_y := 0.0; var resp_x := 0.0; var resp_y := 0.0; var resp_t := 0.0
-	var hazard := false; var land_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
+	var hazard := false; var land_t := 0.0; var land_imp := 0.0; var sketch_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
 	var trick_end_t := -9.0; var tricks_in_air := 0
 	var fakie_t := 0.0          ## wie lange schon rückwärts (Boden) → automatischer Revert
 	var queued = null           ## vorgemerkter Trick {"k": "flip"/"grab", "dir": String, "t": float}
@@ -211,6 +211,8 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	else:
 		Adv.leave()
 	active = true
+	if not online or mode != "free":
+		Stats.level_start(level.level_id if level else "?", mode)
 	if mods.has("special"):
 		special_on = true
 		spec = 1.0
@@ -781,11 +783,26 @@ func check_goals() -> void:
 			run.cash += g.cash
 			run.goals_new.append(g)
 			toast("ZIEL: " + g.text + "   +" + CC.money(g.cash))
+			_sig_unlock_check()
+			Stats.ev("goal", lid, mode, 0, {"g": g.id})
 			confetti(p.x, p.y, p.z, 30)
 			big_moment(0.0, 0.0, 0.25, Color("#3ddc97"))
 			Audio.play("goal")
 			Audio.play("cash")
 			Save.persist()
+
+
+## Signature-Trick der aktuellen Figur gerade freigeschaltet? Dann melden und in den Special-Slot legen.
+func _sig_unlock_check() -> void:
+	var tr := Data.sig_trick(Data.ch().id)
+	if tr.is_empty() or Save.total_goals() != int(tr.need):
+		return
+	var sl: Dictionary = Save.char_save(Data.ch().id).slots
+	sl["special"][tr.sub] = tr.id
+	toast("SIGNATURE-TRICK FREI: " + tr.n + "  (Special-Slot " + tr.sub.capitalize() + ")", Color("#ff9ff3"))
+	popup("SIGNATURE!", Color("#ff9ff3"), 14.0)
+	confetti(p.x, p.y, p.z, 40)
+	Audio.play("special")
 
 
 func check_gaps() -> void:
@@ -1401,6 +1418,9 @@ func land(gn: LevelGeo.Ground) -> void:
 		hazard_hit(mat)
 		return
 	var impact := -p.vz
+	p.land_imp = impact
+	# Wackelige Landung: Brett nicht ganz gerade aufgesetzt → Tempo und Combo-Punkte weg, Skater rudert
+	var sketchy := sp > 8 and int(Save.d.diff) > 0 and d > tol * 0.5 and d < PI - tol * 0.5
 	award_air()
 	# Perfekte Landung: Trick erst kurz vor dem Aufsetzen beendet und gerade gelandet
 	var late := now - p.trick_end_t
@@ -1413,9 +1433,26 @@ func land(gn: LevelGeo.Ground) -> void:
 		stars(p.x, p.y, gn.h, 10, Color("#7cf3ff"))
 		big_moment(0.05, 0.04, 0.18, Color("#7cf3ff"))
 		Audio.play("collect", 0.6)
+	elif sketchy:
+		p.sketch_t = 0.55
+		sp *= 0.72
+		if not combo.tricks.is_empty():
+			combo.base *= 0.75
+			popup("WACKELIG  −25%", Color("#ffae4a"), 10.0)
+		else:
+			popup("WACKELIG", Color("#ffae4a"), 9.0)
+		Audio.play("wallhit", 0.45, 0.8)
+		Prog.add("sketchy")
 	if impact > 230:
 		ring(p.x, p.y, gn.h, 18 + minf(24, impact / 25), Color(1, 1, 1, 0.8), 0.35)
 		shake = maxf(shake, minf(0.25, impact / 1400))
+	if impact > 330:
+		# große Landung: kurzer Stopp, mehr Staub, auf Metall Funken
+		big_moment(clampf((impact - 330) / 4000.0, 0.02, 0.06), 0.02, 0.0)
+		dust(p.x, p.y, gn.h, 10)
+		if Audio.surf(surface_mat()) == "metal":
+			for i in 8:
+				spark(p.x, p.y, gn.h, randf_range(-1, 1), randf_range(-1, 1))
 	check_gaps()
 	if p.last_spin:
 		run.max_spin = maxi(run.max_spin, p.last_spin)
@@ -1804,6 +1841,18 @@ func add_part(q: Dictionary) -> void:
 	parts.append(q)
 
 
+## Fahrtwind: helle Striche hinter dem Skater bei hohem Tempo
+func wind_fx(dt: float) -> void:
+	var v := cur_vel()
+	var sp := v.length()
+	if sp < 270 or p.st == "bail" or randf() > dt * (sp - 250) * 0.12:
+		return
+	var u := v / sp
+	var side := Vector2(-u.y, u.x) * randf_range(-10, 10)
+	parts.append({"x": p.x - u.x * 10 + side.x, "y": p.y - u.y * 10 + side.y, "z": p.z + randf_range(4, 26), "vx": -u.x * 90, "vy": -u.y * 90, "vz": 0.0,
+		"life": 0.22, "max": 0.22, "col": Color(1, 1, 1, 0.5), "g": 0.0, "s": 1, "type": "streak", "dx": u.x * 8, "dy": u.y * 8})
+
+
 func dust(x: float, y: float, z: float, n: int) -> void:
 	for i in n:
 		parts.append({"x": x + randf_range(-6, 6), "y": y + randf_range(-3, 3), "z": z, "vx": randf_range(-40, 40), "vy": randf_range(-20, 20), "vz": randf_range(10, 50), "life": randf_range(0.3, 0.6), "max": 0.6, "col": Color("#e6e0f4"), "g": 120.0, "s": 2})
@@ -1934,6 +1983,8 @@ func _sim(dt: float) -> bool:
 		if spec <= 0:
 			spec = 0
 			special_on = false
+	if p.sketch_t > 0:
+		p.sketch_t -= dt
 	if p.land_t > 0:
 		p.land_t -= dt
 	match p.st:
@@ -2157,6 +2208,7 @@ func _world(dt: float) -> void:
 	if amb != "none" and randf() < dt * (40.0 if amb == "snow" else (14.0 if amb == "sparks" else 6.0)):
 		ambient(amb)
 	_life_fx(dt)
+	wind_fx(dt)
 
 
 func clamp_cam() -> void:
@@ -2243,6 +2295,8 @@ func end_run() -> void:
 		Ghost.save_local(board, rec.encode())
 	run.prog = Prog.finish_run(self)
 	Prog.pop_notes()
+	Save.d.stats_runs = int(Save.d.get("stats_runs", 0)) + 1
+	Stats.level_end(final_score, run.goals_new.size(), true)
 	Save.persist()
 	Audio.play("goal")
 	run_ended.emit()

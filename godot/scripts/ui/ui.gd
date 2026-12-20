@@ -34,16 +34,17 @@ const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmod
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "vib", "touch", "name", "keys", "cloud", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "vib", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
 	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
-	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung"}
+	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung", "stats": "Anonyme Statistik"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
 	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
 	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen",
-	"touch": "Größe, Deckkraft und Seite der Knöpfe, Joystick-Art, Wisch-Tricks und Vibration beim Tippen"}
+	"touch": "Größe, Deckkraft und Seite der Knöpfe, Joystick-Art, Wisch-Tricks und Vibration beim Tippen",
+	"stats": "Hilft uns, das Spiel zu verbessern: welche Level gespielt werden, wie lange und welche Ziele klappen. Ohne Namen, jederzeit abschaltbar."}
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
 var ksel := 0
@@ -630,6 +631,7 @@ func opt_act(id: String) -> void:
 			main.go("cloud")
 			return
 		"window": main.cycle_window()
+		"stats": Stats.set_consent(not Stats.enabled())
 		"credits":
 			cscroll = 0
 			main.go("credits")
@@ -775,6 +777,13 @@ func ui_event(e: Dictionary) -> void:
 		elif ok or tap is int:
 			if tap is int: csel2 = tap
 			cloud_act(csel2)
+		return
+	if st == "consent":
+		if nav in ["left", "right", "up", "down"]: csel2 = 1 - csel2; Audio.play("ui")
+		elif tap is String and tap in ["c_yes", "c_no"]:
+			Stats.set_consent(tap == "c_yes"); main.go("menu")
+		elif ok:
+			Stats.set_consent(csel2 == 0); main.go("menu")
 		return
 	if st == "credits":
 		var page := 20
@@ -974,7 +983,7 @@ func _draw() -> void:
 		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"consent": 0.8, "title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
 		bg_dim(dim.get(st, 0.6))
 		ox = (VW - 480) / 2
 		match st:
@@ -988,6 +997,7 @@ func _draw() -> void:
 			"result": draw_result()
 			"options": draw_options()
 			"credits": draw_credits()
+			"consent": draw_consent()
 			"keys": draw_keys()
 			"cloud": draw_cloud()
 			"touchopts": draw_touchopts()
@@ -1337,11 +1347,13 @@ func draw_options() -> void:
 			"fx": sub = ["Aus", "Mittel", "Hoch"][int(Save.d.get("fx", 2))]
 			"name": sub = Save.d.get("name", "—")
 			"window": sub = main.window_label()
-		btn(i, OPT_LABEL[id], 16, 36 + i * 19, 262, 17, osel == i, sub)
+			"stats": sub = "An" if Stats.enabled() else "Aus"
+		var rs := 19 if ol.size() <= 12 else 17
+		btn(i, OPT_LABEL[id], 16, 36 + i * rs, 262, rs - 2, osel == i, sub)
 		if id in ["vmus", "vsfx"]:
 			var v := int(Save.d.get("vol_music" if id == "vmus" else "vol_sfx", 8))
 			for k in 10:
-				R(176 + k * 5, 36 + i * 19 + 7, 4, 4, Color("#ffd166") if k < v else Color(1, 1, 1, 0.18))
+				R(176 + k * 5, 36 + i * rs + (rs - 2) / 2 - 2, 4, 4, Color("#ffd166") if k < v else Color(1, 1, 1, 0.18))
 	panel(290, 36, 174, 116, 0.88)
 	var id2: String = ol[osel]
 	var lines: Array = []
@@ -1509,6 +1521,23 @@ func draw_cloud() -> void:
 		ut(Loc.T("Zuletzt gesichert: ") + str(c.at), 266, 150, 7, Color(1, 1, 1, 0.6), "left", 500)
 	if Net.cloud_state != "":
 		ut(Net.cloud_state, 16, 136, 9, Color("#3ddc97"), "left", 600)
+
+
+func draw_consent() -> void:
+	header("Kurze Frage")
+	panel(60, 44, 360, 200, 0.94)
+	ut("Darf das Spiel anonym mitzählen, wie gespielt wird?", 240, 56, 10, Color("#ffd166"), "center", 700)
+	var lines := ["Gezählt wird nur: welche Level und Modi du spielst, wie lange, deine Punkte und welche Ziele du schaffst.",
+		"Kein Name, kein Konto, keine Verbindung zu deinem Cloud-Spielstand – nur eine zufällige Kennung dieses Geräts.",
+		"Damit sehen wir, welche Level Spaß machen und wo Leute aufgeben. Du kannst es jederzeit in den Optionen abschalten."]
+	var yy := 76.0
+	for l in lines:
+		for part in _wrap(l, 330, 8):
+			ut(part, 76, yy, 8, Color.WHITE, "left", 600)
+			yy += 11
+		yy += 5
+	btn("c_yes", "Ja, anonym mitzählen", 84, 204, 150, 22, csel2 == 0)
+	btn("c_no", "Nein danke", 246, 204, 150, 22, csel2 == 1)
 
 
 func draw_credits() -> void:
@@ -1888,7 +1917,13 @@ func draw_tricks() -> void:
 			ut(lab[k], 30, y + 4, 8, INK if inv else Color("#7cc4ff"), "left", 600, inv)
 			var tr = Data.TRICKS.get(sl.get(k, ""), null)
 			ut(tr.n if tr else "—", 30, y + 18, 11, INK if inv else Color.WHITE, "left", 700, inv)
-		ut("Special nur bei vollem Special-Balken", 30, 244, 7, Color(1, 1, 1, 0.65), "left", 600)
+		var sg := Data.sig_trick(Data.CHARS[ci].id)
+		if not sg.is_empty():
+			var have := Save.total_goals()
+			var free: bool = have >= int(sg.need)
+			var cond := ("  (from %d goals, now %d)" if Loc.lang == "en" else "  (ab %d Zielen, jetzt %d)") % [int(sg.need), have]
+			ut(Loc.RAW + "Signature: " + Loc.T(sg.n) + (" ✓" if free else cond), 30, 234, 7, Color("#ff9ff3"), "left", 700)
+		ut("Special nur bei vollem Special-Balken", 30, 246, 7, Color(1, 1, 1, 0.65), "left", 600)
 	else:
 		var key := {"flip": "J", "grab": "K", "grind": "L", "lip": "L"}
 		for pos in 9:

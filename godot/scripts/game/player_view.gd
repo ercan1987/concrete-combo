@@ -15,7 +15,8 @@ func _ready() -> void:
 func rig_state() -> Dictionary:
 	var p = game.p
 	var st := {"hd": p.hd, "st": p.st, "speed": Vector2(p.vx, p.vy).length() if p.st == "air" else p.s, "crouch": p.crouch,
-		"land_t": p.land_t, "pushing": p.pushing, "bal": p.bal, "vz": p.vz, "bail_t": p.bail_t}
+		"land_t": p.land_t, "pushing": p.pushing, "bal": p.bal, "vz": p.vz, "bail_t": p.bail_t,
+		"air_t": game.now - p.air_at, "sketch": p.sketch_t, "land_imp": p.land_imp, "charge": p.charge}
 	if p.wr != null:
 		st.wr = p.wr.side
 	if p.st == "bail":
@@ -123,7 +124,23 @@ func _draw() -> void:
 	for i in p.trail.size():
 		var q: Vector3 = p.trail[i]
 		draw_texture(tex, Vector2(round(q.x - ox), round(q.y - q.z - oy)) - RigCanvas.ORIGIN, Color(0.6, 0.8, 1, 0.08 + i * 0.035))
-	draw_texture(tex, Vector2(sx2, sy2) - RigCanvas.ORIGIN)
+	# Squash & Stretch: gestaucht bei der Landung (je härter, desto mehr), gestreckt beim Absprung
+	var sq := Vector2.ONE
+	if p.land_t > 0 and p.st in ["ground", "manual"]:
+		var kq := clampf(p.land_t / 0.12, 0, 1)
+		var amt := clampf(p.land_imp / 520.0, 0.2, 0.6)
+		sq = Vector2(1.0 + 0.16 * amt * kq, 1.0 - 0.22 * amt * kq)
+	elif p.st == "air" and game.now - p.air_at < 0.14:
+		var e: float = 1.0 - (game.now - p.air_at) / 0.14
+		sq = Vector2(1.0 - 0.06 * e, 1.0 + 0.12 * e)
+	elif Ctl.held.get("ollie", false) and p.st == "ground" and p.charge > 0.04:
+		sq = Vector2(1.0 + 0.05 * p.charge, 1.0 - 0.08 * p.charge)
+	if sq != Vector2.ONE:
+		draw_set_transform(Vector2(sx2, sy2), 0.0, sq)
+		draw_texture(tex, -RigCanvas.ORIGIN)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_texture(tex, Vector2(sx2, sy2) - RigCanvas.ORIGIN)
 	if p.st == "grind":
 		_bal_meter(Vector2(sx2, sy2 - 60), p.bal, false)
 	elif p.st == "manual" or p.st == "lip":

@@ -261,6 +261,17 @@ func update(dt: float, st: Dictionary) -> void:
 			arms = "ride"
 			if spd < 8 and state == "ground":
 				arms = "idle"
+			# Wackelige Landung: Oberkörper rudert, Brett kippelt
+			var sk2 := float(st.get("sketch", 0.0))
+			if sk2 > 0:
+				var w2 := sk2 / 0.55
+				lean_b += sin(t * 24.0) * 0.38 * w2
+				lean_f += sin(t * 17.0) * 0.12 * w2
+				board_basis = rot(Vector3(1, 0, 0), sin(t * 24.0) * 9.0 * w2) * board_basis
+				arms = "flail"
+			# Ollie aufladen: tiefer in die Knie
+			if float(st.get("charge", 0.0)) > 0.04:
+				crouch += 0.35 * float(st.charge)
 		"air":
 			crouch = 0.55
 			arms = "air"
@@ -338,6 +349,18 @@ func update(dt: float, st: Dictionary) -> void:
 				grab_in = 0.0
 				var vz: float = st.get("vz", 0.0)
 				crouch = 0.45 + clampf(-vz / 400.0, -0.2, 0.3)
+				# Ollie: Tail schlägt auf (Nose hoch), vorderer Fuß zieht das Brett nach vorn, am Scheitel Beine anziehen
+				var at := float(st.get("air_t", 1.0))
+				if at < 0.26 and not st.has("wr"):
+					var pop := 1.0 - smooth(clampf(at / 0.26, 0, 1))
+					var pv2 := -9.0 * k
+					board_basis = rot(Vector3(0, 1, 0), -24.0 * pop)
+					board_c = Vector3(0, 0, DECK_Z) + Vector3(pv2, 0, 0) - board_basis * Vector3(pv2, 0, 0)
+					ff_free = Vector3((6.0 + 4.0 * pop) * k, 0.6, DECK_Z + 2.0 + 4.0 * pop)
+					crouch = lerpf(crouch, 0.3, pop)
+				var apex := clampf(1.0 - absf(vz) / 160.0, 0, 1)
+				crouch = lerpf(crouch, 0.82, apex * 0.7)
+				feet_lift = maxf(feet_lift, apex * 2.5)
 			# Drehen: Oberkörper führt die Drehung an, Arme öffnen sich
 			var sd2 := float(st.get("spin_dir", 0))
 			if sd2 != 0 and fl == null:

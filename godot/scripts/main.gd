@@ -73,6 +73,10 @@ func _ready() -> void:
 		var gc := Node.new()
 		gc.set_script(load("res://scripts/dev/gapcheck.gd"))
 		add_child(gc)
+	if "--feeltest" in OS.get_cmdline_user_args():
+		var ft := Node.new()
+		ft.set_script(load("res://scripts/dev/feeltest.gd"))
+		add_child(ft)
 	if "--walltest" in OS.get_cmdline_user_args():
 		var wt := Node.new()
 		wt.set_script(load("res://scripts/dev/walltest.gd"))
@@ -249,6 +253,11 @@ func apply_window() -> void:
 
 
 func go(s: String) -> void:
+	if state == "play" and s in ["menu", "levels", "title"] and game and game.run:
+		Stats.level_end(int(game.run.get("score", 0)), game.run.get("goals_new", []).size(), false)
+	# Einmalige Frage nach der anonymen Statistik – erst nach dem ersten gespielten Level
+	if s == "menu" and not Stats.asked() and int(Save.d.get("stats_runs", 0)) >= 1:
+		s = "consent"
 	state = s
 	Audio.play("ui")
 

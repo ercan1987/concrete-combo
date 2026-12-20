@@ -88,6 +88,12 @@ const TRICK_LIST := [
 	["sp_ghettobird", "special", "Late Hardflip", 1000, 2200, "hard", {"sub": "flip"}], ["sp_rocketchrist", "special", "Rocket Christ", 1000, 2200, "", {"sub": "grab", "rate": 450}],
 	["sp_benivar", "special", "Benihana Varial", 1000, 2000, "", {"sub": "grab", "rate": 400}], ["sp_hurricane", "special", "Hurricane", 1000, 2200, "", {"sub": "grind", "rate": 320}],
 	["sp_casper", "special", "Casper Slide", 950, 1800, "", {"sub": "grind", "perp": 1, "rate": 300}], ["sp_onefoot", "special", "One-Foot Invert", 1000, 2000, "", {"sub": "lip"}],
+	# Signature-Tricks: gehören genau einer Figur und werden über erreichte Ziele freigeschaltet
+	["sig_kai", "special", "Hoodie Flip", 1400, 0, "bodyflip", {"sub": "flip", "sig": "kai", "need": 6}],
+	["sig_mila", "special", "Pferdeschwanz-Invert", 1350, 0, "", {"sub": "lip", "sig": "mila", "need": 10}],
+	["sig_theo", "special", "Rucksack-Darkslide", 1350, 0, "", {"sub": "grind", "perp": 1, "rate": 340, "sig": "theo", "need": 14}],
+	["sig_yuki", "special", "Tornado Flip", 1500, 0, "tre", {"sub": "flip", "sig": "yuki", "need": 18}],
+	["sig_bruno", "special", "Baumstamm-Christ", 1450, 0, "", {"sub": "grab", "rate": 480, "sig": "bruno", "need": 22}],
 ]
 
 const DIRS := ["", "u", "d", "l", "r", "ul", "ur", "dl", "dr"]
@@ -201,7 +207,18 @@ func upgrade_cost(v: int) -> int:
 
 
 func owns_trick(id: String) -> bool:
-	return int(TRICKS[id].c) == 0 or Save.d.tricks.has(id)
+	var tr: Dictionary = TRICKS[id]
+	if tr.has("sig"):
+		return tr.sig == ch().id and Save.total_goals() >= int(tr.need)
+	return int(tr.c) == 0 or Save.d.tricks.has(id)
+
+
+## Signature-Trick einer Figur (oder {} wenn keiner)
+func sig_trick(char_id: String) -> Dictionary:
+	for id in TRICKS:
+		if TRICKS[id].get("sig", "") == char_id:
+			return TRICKS[id]
+	return {}
 
 
 func slot_trick(cat: String, key: String):
