@@ -205,6 +205,12 @@ func _url_park() -> void:
 		return
 	var r = JavaScriptBridge.eval("new URLSearchParams(location.search).get('park') || ''", true)
 	var code := str(r) if r != null else ""
+	var cp = JavaScriptBridge.eval("new URLSearchParams(location.search).get('cp') || ''", true)
+	var cps := str(cp).strip_edges().to_lower() if cp != null else ""
+	if cps.length() == 6:
+		JavaScriptBridge.eval("history.replaceState(null, '', location.pathname)", true)
+		ui.comm.play_code(cps, "free")
+		return
 	if code.begins_with("CC1-") and editor.load_code(code):
 		JavaScriptBridge.eval("history.replaceState(null, '', location.pathname)", true)
 		editor.begin()
@@ -255,6 +261,12 @@ func apply_window() -> void:
 func go(s: String) -> void:
 	if state == "play" and s in ["menu", "levels", "title"] and game and game.run:
 		Stats.level_end(int(game.run.get("score", 0)), game.run.get("goals_new", []).size(), false)
+	# Karriere-Story: Kapitel-Ende nach dem Ergebnis-Bildschirm zeigen
+	if state == "result" and s != "play" and s != "loading" and ui.story_pending != "":
+		var lid: String = ui.story_pending
+		ui.story_pending = ""
+		ui.story_open(lid, "outro", -1, s)
+		return
 	# Einmalige Frage nach der anonymen Statistik – erst nach dem ersten gespielten Level
 	if s == "menu" and not Stats.asked() and int(Save.d.get("stats_runs", 0)) >= 1:
 		s = "consent"
@@ -445,6 +457,20 @@ func _dbg(cmd: String) -> void:
 		Adv.set_hp(float(cmd.substr(3)))
 	elif cmd == "adv":
 		Adv.start()
+	elif cmd.begins_with("story:"):
+		var a := cmd.split(":")
+		ui.story_open(a[1], a[2], -1, "menu")
+		ui.story_t = 20.0
+	elif cmd.begins_with("msub:"):
+		state = "menu"; ui.msub = int(cmd.substr(5)); ui.ssub = 1
+	elif cmd == "commfake":
+		Net.parks["new"] = {"t": Time.get_ticks_msec() / 1000.0 + 99999, "rows": []}
+		var nm := ["Betonwüste", "Omas Garten", "Hubba Heaven", "Mega Funbox Mayhem", "Kleiner Spot", "Rail City", "Pool Party 2", "Treppenhaus"]
+		for i in nm.size():
+			Net.parks["new"].rows.append({"code": "k%dx7pa" % i, "name": nm[i], "author": ["Lena", "Mo", "skatefan", "Tobi_K"][i % 4], "theme": Park.THEMES[i % Park.THEMES.size()], "likes": 40 - i * 4, "plays": 300 - i * 31, "created": ""})
+		Net.parks_state["new"] = "ok"
+		ui.comm.tab = 0; ui.comm.sel = 1; ui.comm.focus = 1; ui.comm.asel = 1
+		state = "community"
 	elif cmd.begins_with("hud:"):
 		ui.visible = cmd.ends_with("1")
 	elif cmd.begins_with("tp:"):

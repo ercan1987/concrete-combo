@@ -20,17 +20,17 @@ var is_touch := false
 
 ## Hauptmenü in Gruppen (Einträge ohne "sub" starten direkt)
 const MAIN := [
-	{"id": "Karriere", "icon": "★", "desc": "10 Levels mit je 10 Zielen. Verdiene Geld, schalte Levels, Tricks und Outfits frei."},
+	{"id": "Karriere", "icon": "★", "desc": "10 Kapitel: Die Crew kämpft mit Clips gegen das Skateverbot der Stadt. Schalte Spots, Crew-Mitglieder, Tricks und Boards frei."},
 	{"id": "Adventure", "icon": "✈", "desc": "Open World: ein riesiger Flughafen mit Leuten, Aufträgen und Flugverkehr."},
 	{"id": "Schnelles Spiel", "icon": "▶", "desc": "Ohne Druck fahren oder eine Challenge für zwischendurch.", "sub": ["Free Skate", "Spielmodi", "Tages-Challenge", "Tutorial"]},
 	{"id": "Online", "icon": "◉", "desc": "Räume mit bis zu 8 Spielern, Free Skate oder Challenges, mit Chat."},
 	{"id": "Skater & Shop", "icon": "♦", "desc": "Skater wählen, Tricks belegen, Upgrades, Outfits und Boards kaufen.", "sub": ["Skater wählen", "Trickset", "Shop"]},
-	{"id": "Extras", "icon": "✚", "desc": "Eigene Parks bauen, Erfolge und Sponsoren ansehen, Musik hören.", "sub": ["Park-Editor", "Profil & Erfolge", "Jukebox"]},
+	{"id": "Extras", "icon": "✚", "desc": "Eigene Parks bauen und teilen, Parks der Community fahren, Erfolge ansehen, Musik hören.", "sub": ["Park-Editor", "Community-Parks", "Profil & Erfolge", "Jukebox"]},
 	{"id": "Optionen", "icon": "⚙", "desc": "Sprache, Schwierigkeit, Lautstärke, Tasten, Cloud-Spielstand."},
 ]
 var msub := -1     ## geöffnetes Untermenü (Index in MAIN) oder -1
 var ssub := 0      ## Auswahl im Untermenü
-const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Community-Parks", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
@@ -49,6 +49,14 @@ const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
 var ksel := 0
 var csel2 := 0
+## Story-Szene (Karriere)
+var story_pending := ""       ## Kapitel-Ende, das nach dem Ergebnis gezeigt wird
+var story_lid := ""
+var story_part := ""
+var story_i := 0
+var story_lvl := -1           ## danach dieses Level starten (-1 = nicht)
+var story_after := "levels"   ## sonst in diesen Bildschirm
+var story_t := 0.0
 var kcap := ""   ## Aktion, für die gerade eine Taste erwartet wird
 var cscroll := 0
 var _credit_lines: Array = []
@@ -59,6 +67,7 @@ var ocode := ""
 var chat_edit: LineEdit
 var onl
 var advui
+var comm
 const SHOPTABS := ["Skills", "Tricks", "Outfits", "Boards"]
 const PAUSE := ["Weiter", "Neustart", "Level-Auswahl", "Hauptmenü"]
 const RESULT := ["Nochmal", "Level-Auswahl", "Shop", "Trickset", "Hauptmenü"]
@@ -75,6 +84,7 @@ func _ready() -> void:
 	jsel = Audio.idx
 	onl = load("res://scripts/ui/online_ui.gd").new(self)
 	advui = load("res://scripts/ui/adv_ui.gd").new(self)
+	comm = load("res://scripts/ui/community_ui.gd").new(self)
 	chat_edit = LineEdit.new()
 	chat_edit.visible = false
 	chat_edit.max_length = Chat.MAX_LEN
@@ -411,7 +421,7 @@ func shop_rows() -> Array:
 		for i in Data.BOARDS.size():
 			var b: Dictionary = Data.BOARDS[i]
 			if int(b.cost) < 0 and not Save.has_int("boards", i):
-				out.append({"label": b.name, "i": i, "owned": false, "eq": false, "cost": -1, "b": b, "sponsor": true})
+				out.append({"label": b.name, "i": i, "owned": false, "eq": false, "cost": -1, "b": b, "sponsor": true, "story": b.get("lvl", "")})
 			else:
 				out.append({"label": b.name, "i": i, "owned": Save.has_int("boards", i), "eq": int(Save.d.board) == i, "cost": maxi(0, int(b.cost)), "b": b})
 	return out
@@ -454,6 +464,8 @@ func shop_buy() -> void:
 		elif pay.call(row.cost):
 			cs.skins.append(row.i); cs.skin = row.i; flash(row.label + " gekauft!")
 	else:
+		if row.get("story", "") != "":
+			flash(LD("Belohnung: alle 10 Ziele in Kapitel %d", "Reward: all 10 goals in chapter %d") % Story.CH[row.story].n); Audio.play("deny"); return
 		if row.get("sponsor", false):
 			flash("Nur über Sponsoren-Aufträge (Profil)"); Audio.play("deny"); return
 		if row.owned:
@@ -535,10 +547,11 @@ func pause_act(i: int) -> void:
 		MP.leave()
 		if i == 2: onl.open_browser()
 		else: main.go("menu")
-	elif i == 2 and main.level.level_id == "park":
+	elif i == 2 and main.level.level_id == "custom":
 		game.paused = false
 		game.stop()
-		main.editor.begin()
+		if main.last_opts.get("park", {}).has("code"): comm.open()
+		else: main.editor.begin()
 	else:
 		game.paused = false
 		game.stop()
@@ -549,7 +562,8 @@ func result_act(i: int) -> void:
 	match i:
 		0: main.restart()
 		1:
-			if main.level.level_id == "park": main.editor.begin()
+			if main.level.level_id == "custom" and main.last_opts.get("park", {}).has("code"): comm.open()
+			elif main.level.level_id == "custom": main.editor.begin()
 			else: main.go("daily" if game.mode == "daily" else "levels")
 		2: tab = 0; ssel = 0; scroll = 0; main.go("shop")
 		3: tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
@@ -587,6 +601,7 @@ func menu_act(i: int) -> void:
 		"Free Skate": pmode = "free"; main.go("levels")
 		"Online": onl.open_browser()
 		"Park-Editor": Audio.play("ui"); main.editor.begin()
+		"Community-Parks": comm.open()
 		"Skater wählen": csel = int(Save.d.char); main.go("chars")
 		"Trickset": tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
 		"Shop": tab = 0; ssel = 0; scroll = 0; main.go("shop")
@@ -778,6 +793,16 @@ func ui_event(e: Dictionary) -> void:
 			if tap is int: csel2 = tap
 			cloud_act(csel2)
 		return
+	if st == "story":
+		var full := story_t * 60.0 >= Loc.T(story_lines()[mini(story_i, story_lines().size() - 1)][1]).length()
+		if back or (tap is String and tap == "s_skip"):
+			story_next(true)
+		elif ok or (tap is String and tap == "s_next") or (tap != null and not (tap is String)):
+			if not full:
+				story_t = 999.0
+			else:
+				story_next()
+		return
 	if st == "consent":
 		if nav in ["left", "right", "up", "down"]: csel2 = 1 - csel2; Audio.play("ui")
 		elif tap is String and tap in ["c_yes", "c_no"]:
@@ -817,6 +842,10 @@ func ui_event(e: Dictionary) -> void:
 				lsel = tap; Audio.play("ui"); return
 			if level_locked(lsel):
 				flash("Gesperrt: %d Ziele nötig" % Data.UNLOCK[lsel]); Audio.play("deny"); return
+			var lid: String = Data.level_info[lsel].id
+			if pmode == "career" and Story.CH.has(lid) and not Story.seen(lid, "intro"):
+				story_open(lid, "intro", lsel)
+				return
 			main.start_level(lsel, pmode)
 		return
 	if st == "chars":
@@ -826,6 +855,8 @@ func ui_event(e: Dictionary) -> void:
 		elif ok or tap != null:
 			if tap != null and not (tap is String and tap == "go") and tap != csel:
 				csel = tap; Audio.play("ui"); return
+			if not Story.char_unlocked(csel):
+				flash(LD("Kommt ab %d Zielen in die Crew", "Joins the crew at %d goals") % Story.CHAR_NEED[csel]); Audio.play("deny"); return
 			Save.d.char = csel; Save.persist(); Audio.play("buy"); flash(Data.CHARS[csel].name + " gewählt"); main.go("menu")
 		return
 	if st == "shop":
@@ -878,6 +909,9 @@ func ui_event(e: Dictionary) -> void:
 			if nav == "up": tlist = posmod(tlist - 1, own.size()); Audio.play("ui")
 			elif nav == "down": tlist = (tlist + 1) % own.size(); Audio.play("ui")
 			elif ok: t_assign()
+		return
+	if st == "community":
+		comm.event(nav, ok, back, tap)
 		return
 	if st == "music":
 		var nt := Data.TRACKS.size()
@@ -962,7 +996,7 @@ func _draw() -> void:
 			ut("PAUSE", 24, 24, 24, Color("#ffd166"))
 			for i in PAUSE.size():
 				var plabel: String = PAUSE[i]
-				if i == 2 and main.level.level_id == "park": plabel = "Park-Editor"
+				if i == 2 and main.level.level_id == "custom": plabel = "Community-Parks" if main.last_opts.get("park", {}).has("code") else "Park-Editor"
 				if i == 1 and game.challenge: plabel = "Aufgeben"
 				if game.mode == "adv": plabel = ["Weiter", "Zum Startpunkt", "Auftrag wechseln", "Hauptmenü"][i]
 				if i == 2 and game.online: plabel = "Zum Raum" if MP.is_custom() else "Raum verlassen"
@@ -983,7 +1017,7 @@ func _draw() -> void:
 		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"consent": 0.8, "title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "result": 0.8}
+		var dim := {"story": 0.82, "consent": 0.8, "title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "community": 0.8, "result": 0.8}
 		bg_dim(dim.get(st, 0.6))
 		ox = (VW - 480) / 2
 		match st:
@@ -994,10 +1028,12 @@ func _draw() -> void:
 			"shop": draw_shop()
 			"tricks": draw_tricks()
 			"music": draw_music()
+			"community": comm.draw()
 			"result": draw_result()
 			"options": draw_options()
 			"credits": draw_credits()
 			"consent": draw_consent()
+			"story": draw_story()
 			"keys": draw_keys()
 			"cloud": draw_cloud()
 			"touchopts": draw_touchopts()
@@ -1076,7 +1112,7 @@ func hud() -> void:
 		R(x, 8, 11, 11, Color("#7cc4ff") if got else Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.7))
 		ut(ch, x + 5.5, 9.5, 9, INK if got else Color(1, 1, 1, 0.35), "center", 700, true)
 		x += 13
-	if lv.level_id != "park":
+	if lv.level_id != "custom":
 		img(Art.item_icon(lv.collect_icon), x + 3, 7, 12, 12)
 		ut("%d/5" % run.items, x + 17, 8, 9, Color("#ffd166"))
 		img(Art.item_icon("tape"), x + 40, 7, 12, 12, Rect2(), Color(1, 1, 1, 1.0 if run.tape else 0.3))
@@ -1523,6 +1559,73 @@ func draw_cloud() -> void:
 		ut(Net.cloud_state, 16, 136, 9, Color("#3ddc97"), "left", 600)
 
 
+## Kurzer Text je nach Sprache (für Texte mit Zahlen)
+func LD(de: String, en: String) -> String:
+	return Loc.RAW + (en if Loc.lang == "en" else de)
+
+
+func story_open(lid: String, part: String, lvl := -1, after := "levels") -> void:
+	story_lid = lid; story_part = part; story_i = 0; story_lvl = lvl; story_after = after; story_t = 0.0
+	main.state = "story"
+	Audio.play("ui")
+
+
+func story_lines() -> Array:
+	return Story.CH.get(story_lid, {}).get(story_part, [])
+
+
+func story_next(skip := false) -> void:
+	story_i += 1
+	story_t = 0.0
+	if skip or story_i >= story_lines().size():
+		Story.mark(story_lid, story_part)
+		if story_lvl >= 0:
+			main.start_level(story_lvl, "career")
+		else:
+			main.go(story_after)
+	else:
+		Audio.play("ui")
+
+
+func draw_story() -> void:
+	story_t += get_process_delta_time()
+	var ch: Dictionary = Story.CH[story_lid]
+	var lines := story_lines()
+	var ln: Array = lines[mini(story_i, lines.size() - 1)]
+	var sp: String = ln[0]
+	var txt: String = Loc.T(ln[1])
+	R(0, 0, VW, VH, Color(0.03, 0.02, 0.08, 0.55))
+	var lvname := ""
+	for li in Data.level_info:
+		if li.id == story_lid: lvname = li.name
+	ut(LD("Kapitel %d · ", "Chapter %d · ") % ch.n + Loc.T(ch.title), 240, 22, 15, Color("#ffd166"), "center", 800)
+	ut(Loc.RAW + Loc.T(lvname) + ("  ·  Ende" if story_part == "outro" else ""), 240, 42, 9, Color("#7cc4ff"), "center", 600)
+	var ci := Story.char_index(sp)
+	var px := 28.0
+	panel(16, 168, 448, 92, 0.94)
+	var tx := 30.0
+	if ci >= 0:
+		var cc := Color(CHAR_COL.get(sp, "#ffd166"))
+		grad(22, 92, 92, 166, cc.darkened(0.55), Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.95))
+		portrait_draw(ci, int(Save.char_save(sp).skin), px, 96, 160, "story_" + sp)
+		tx = 124
+	elif sp == "kranz":
+		grad(22, 92, 92, 166, Color("#3a3f52"), Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.95))
+		ut("§", 68, 120, 40, Color("#c9d0de"), "center", 800)
+		tx = 124
+	if Story.NAMES.get(sp, "") != "":
+		ut(Story.NAMES[sp], tx, 176, 10, Color(CHAR_COL.get(sp, "#c9d0de")), "left", 800)
+	# Text erscheint Zeichen für Zeichen
+	var shown := mini(txt.length(), int(story_t * 60.0))
+	var yy := 192.0
+	for part in _wrap(txt.substr(0, shown), 448 - (tx - 16) - 18, 9):
+		ut(Loc.RAW + part, tx, yy, 9, Color.WHITE if sp != "erz" else Color("#d8d4ec"), "left", 600)
+		yy += 12
+	ut("%d / %d" % [story_i + 1, lines.size()], 452, 248, 7, Color(1, 1, 1, 0.45), "right", 500)
+	btn("s_skip", "Überspringen", 380, 8, 84, 18, false)
+	btn("s_next", "Weiter ›" if story_i < lines.size() - 1 else ("Los geht's!" if story_lvl >= 0 else "Weiter ›"), 360, 236, 84, 18, true)
+
+
 func draw_consent() -> void:
 	header("Kurze Frage")
 	panel(60, 44, 360, 200, 0.94)
@@ -1658,6 +1761,7 @@ func _menu_sub(name: String) -> String:
 		"Profil & Erfolge": return "Lv %d" % Prog.level()
 		"Park-Editor": return "NEU" if not Save.d.has("park") else str(Save.d.park.get("p", []).size()) + " Teile"
 		"Online": return "bis 8 Spieler"
+		"Community-Parks": return "NEU" if not Save.d.get("comm_seen", false) else ""
 		"Adventure": return "NEU" if not Save.d.has("adv") else "%d Aufträge" % Adv.done_count()
 		"Karriere": return "%d/100" % Save.total_goals()
 		"Skater wählen": return Data.CHARS[int(Save.d.char)].name
@@ -1684,26 +1788,29 @@ func draw_menu() -> void:
 		var items: Array = MAIN[msub].sub
 		var sy := y0 + msub * 27 - 4
 		sy = minf(sy, 250 - items.size() * 24)
-		panel(194, sy - 4, 150, items.size() * 24 + 6, 0.94, Color("#ffd166"))
+		panel(194, sy - 4, 164, items.size() * 24 + 6, 0.94, Color("#ffd166"))
 		for k in items.size():
-			btn("ms:%d" % k, items[k], 198, sy + k * 24, 142, 20, ssub == k, _menu_sub(items[k]))
-		info_x = 352.0
+			var msb := _menu_sub(items[k])
+			if tw(Loc.T(items[k]), 12.4) + tw(Loc.T(msb), 9.6) > 132: msb = ""
+			btn("ms:%d" % k, items[k], 198, sy + k * 24, 156, 20, ssub == k, msb)
+		info_x = 364.0
 	# Info-Bereich rechts
 	var focus: String = MAIN[msub].sub[ssub] if msub >= 0 else str(MAIN[sel].id)
 	if info_x < 300:
 		_menu_info(focus, MAIN[sel])
 	else:
-		var parts := _wrap(_menu_desc(focus), 96, 7)
+		var parts := _wrap(_menu_desc(focus), 88, 7)
 		var ph := 30.0 + parts.size() * 10
 		var py := clampf(y0 + msub * 27 + ssub * 24 - 6, 46, 240 - ph)
-		panel(352, py, 112, ph, 0.92)
+		panel(364, py, 104, ph, 0.92)
 		var yy := py + 7
-		ut(focus, 360, yy, 9, Color("#ffd166"))
+		ut(focus, 371, yy, 8, Color("#ffd166"))
 		yy += 15
 		for part in parts:
-			ut(part, 360, yy, 7, Color.WHITE, "left", 500)
+			ut(part, 371, yy, 7, Color.WHITE, "left", 500)
 			yy += 10
-	now_playing_badge(200, 236)
+	if msub < 0 or msub * 27 + 46 + MAIN[msub].sub.size() * 24 < 226:
+		now_playing_badge(200, 236)
 	ut("Tippen zum Wählen" if is_touch else "↑↓ wählen · Enter bestätigen · F Vollbild", 18, 252, 7, Color(1, 1, 1, 0.55), "left", 600)
 	fs_btn()
 
@@ -1711,7 +1818,7 @@ func draw_menu() -> void:
 const SUB_DESC := {"Free Skate": "Ohne Zeitlimit üben", "Spielmodi": "Combo-Jagd, Graffiti oder Checkpoint-Rennen",
 	"Tages-Challenge": "Jeden Tag neu – gleiche Aufgabe für alle", "Tutorial": "Die Grundlagen in 3 Minuten",
 	"Skater wählen": "5 Skater mit eigenen Stärken", "Trickset": "Welche Taste welchen Trick auslöst", "Shop": "Upgrades, Tricks, Outfits und Boards",
-	"Park-Editor": "Eigene Parks bauen und als Link teilen", "Profil & Erfolge": "Skater-Level, Erfolge und Sponsoren", "Jukebox": "Alle Songs anhören und auswählen"}
+	"Park-Editor": "Eigene Parks bauen, veröffentlichen und als Link teilen", "Community-Parks": "Parks anderer Spieler fahren, liken und Bestzeiten jagen", "Profil & Erfolge": "Skater-Level, Erfolge und Sponsoren", "Jukebox": "Alle Songs anhören und auswählen"}
 
 
 func _menu_desc(name: String) -> String:
@@ -1795,6 +1902,8 @@ func draw_levels() -> void:
 			ut(l, 24, yy2, 8, Color.WHITE, "left", 600); yy2 += 11
 	var bid := Modes.board_id(pmode, lvs.id)
 	ut(lvs.name, 250, 144, 13, Color("#7cc4ff"))
+	if pmode == "career" and Story.CH.has(lvs.id):
+		ut(LD("Kapitel %d · ", "Chapter %d · ") % Story.CH[lvs.id].n + Loc.T(Story.CH[lvs.id].title), 456, 146, 7, Color("#ffd166"), "right", 700)
 	if bid != "":
 		ut("Dein Rekord: " + score_txt(int(Save.d.best.get(bid, 0)), pmode), 250, 160, 8, Color.WHITE, "left", 600)
 		leaderboard(250, 172, 206, bid, pmode, 4)
@@ -1829,6 +1938,11 @@ func draw_chars() -> void:
 		R(cx, 114, 84, 20, Color(0, 0, 0, 0.45))
 		ut(ch.name.split(" ")[0], cx + 42, 116, 9, Color("#ffd166") if on else Color.WHITE, "center", 700)
 		ut(ch.tag, cx + 42, 126, 6, cc.lightened(0.3), "center", 600)
+		if not Story.char_unlocked(i):
+			R(cx, 34, 84, 80, Color(0.04, 0.03, 0.1, 0.62))
+			RR(cx + 14, 62, 56, 22, Color(0.05, 0.04, 0.12, 0.9), 2)
+			ut(LD("GESPERRT", "LOCKED"), cx + 42, 64, 6.5, Color.WHITE, "center", 700)
+			ut(LD("ab %d Zielen", "at %d goals") % Story.CHAR_NEED[i], cx + 42, 72, 6.5, Color("#ffd166"), "center", 700)
 		rects.append({"id": i, "x": cx, "y": 34, "w": 84, "h": 100})
 	var ch2: Dictionary = Data.CHARS[csel]
 	var cs := Save.char_save(ch2.id)
@@ -1843,7 +1957,10 @@ func draw_chars() -> void:
 		var xx := 26 + col * 220
 		ut(Data.STATS[i][1], xx, yy, 8, Color.WHITE, "left", 600)
 		bars(xx + 92, yy + 2, int(ch2.stats[k]), mini(10, int(ch2.stats[k]) + int(cs.up.get(k, 0))) - int(ch2.stats[k]), 90)
-	btn("go", "Ausgewählt" if int(Save.d.char) == csel else "Diesen Skater nehmen", 262, 236, 196, 20, true)
+	if not Story.char_unlocked(csel):
+		btn("go", LD("Ab %d Zielen in der Crew", "Joins at %d goals") % Story.CHAR_NEED[csel], 262, 236, 196, 20, true)
+	else:
+		btn("go", "Ausgewählt" if int(Save.d.char) == csel else "Diesen Skater nehmen", 262, 236, 196, 20, true)
 
 
 func draw_shop() -> void:
@@ -1877,7 +1994,7 @@ func draw_shop() -> void:
 			ut("Besitzt du" if r.owned else CC.money(r.cost), 306, y + 6, 9, Color("#3ddc97") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81")), "right")
 		else:
 			ut(r.label, 26, y + 6, 9, Color.WHITE)
-			ut("Sponsor" if r.get("sponsor", false) else ("Aktiv" if r.eq else ("Besitzt du" if r.owned else CC.money(r.cost))), 306, y + 6, 9, Color("#3ddc97") if r.eq else (Color("#7cc4ff") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81"))), "right")
+			ut((LD("Kapitel %d", "Chapter %d") % Story.CH[r.story].n) if r.get("story", "") != "" else "Sponsor" if r.get("sponsor", false) else ("Aktiv" if r.eq else ("Besitzt du" if r.owned else CC.money(r.cost))), 306, y + 6, 9, Color("#3ddc97") if r.eq else (Color("#7cc4ff") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81"))), "right")
 			if tab == 3:
 				var b: Dictionary = r.b
 				R(150, y + 9, 70, 4, CC.rgb(CC.hsv2rgb(b.h, b.s, minf(1, 0.75 * b.vm))))
@@ -2012,7 +2129,10 @@ func draw_result() -> void:
 	if game.post_state != "":
 		ut(game.post_state, 196, 160 if game.mode != "career" else 252, 7, Color("#bdf5d8"), "left", 600)
 	for i in RESULT.size():
-		btn(i, RESULT[i], 24, 118 + i * 23, 150, 20, rsel == i)
+		var rl: String = RESULT[i]
+		if i == 1 and main.level and main.level.level_id == "custom":
+			rl = "Community-Parks" if main.last_opts.get("park", {}).has("code") else "Park-Editor"
+		btn(i, rl, 24, 118 + i * 23, 150, 20, rsel == i)
 	if game.mode == "career":
 		panel(196, 18, 268, 150, 0.88)
 		goals_panel(206, 26, 248, lv.level_id, lv.goals, true)

@@ -142,7 +142,7 @@ static func build(d: Dictionary) -> SkateLevel:
 	var c := clean(d)
 	var lv := SkateLevel.new()
 	lv.name = "Park"
-	lv.level_id = "park"
+	lv.level_id = "custom"
 	lv.display_name = c.name
 	lv.theme = c.theme
 	lv.size = Vector2i(c.w, c.h)

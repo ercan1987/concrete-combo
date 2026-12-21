@@ -50,6 +50,17 @@ const BOARDS := [
 	{"name": "Asphalt Wear", "cost": -1, "h": 350, "s": 0.85, "vm": 0.9},
 	{"name": "Grip Tape Riot", "cost": -1, "h": 44, "s": 1.0, "vm": 1.3},
 	{"name": "Neon Soda", "cost": -1, "h": 140, "s": 0.95, "vm": 1.3},
+	# Kapitel-Boards: Belohnung für alle 10 Ziele eines Levels
+	{"name": "Badeschluss", "cost": -2, "lvl": "freibad", "h": 195, "s": 0.85, "vm": 1.25},
+	{"name": "Hofpause", "cost": -2, "lvl": "schule", "h": 50, "s": 1.0, "vm": 1.3},
+	{"name": "Pier 4", "cost": -2, "lvl": "docks", "h": 210, "s": 0.7, "vm": 0.95},
+	{"name": "Ladenschluss", "cost": -2, "lvl": "mall", "h": 300, "s": 0.6, "vm": 1.35},
+	{"name": "Betonmischer", "cost": -2, "lvl": "park", "h": 25, "s": 0.35, "vm": 1.0},
+	{"name": "Neon Nacht", "cost": -2, "lvl": "plaza", "h": 315, "s": 1.0, "vm": 1.35},
+	{"name": "Hochwasser", "cost": -2, "lvl": "kanal", "h": 180, "s": 0.8, "vm": 1.1},
+	{"name": "Skyline", "cost": -2, "lvl": "dach", "h": 260, "s": 0.75, "vm": 1.15},
+	{"name": "Pulverschnee", "cost": -2, "lvl": "winter", "h": 200, "s": 0.25, "vm": 1.45},
+	{"name": "Gussform", "cost": -2, "lvl": "giesserei", "h": 12, "s": 1.0, "vm": 1.2},
 ]
 
 ## Benötigte Ziele zum Freischalten der Level 1–10

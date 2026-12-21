@@ -26,6 +26,7 @@ Prog="*res://scripts/autoload/prog.gd"
 MP="*res://scripts/autoload/mp.gd"
 Adv="*res://scripts/adventure/adv.gd"
 Stats="*res://scripts/autoload/stats.gd"
+Story="*res://scripts/autoload/story.gd"
 
 [display]
 

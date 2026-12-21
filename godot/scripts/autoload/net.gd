@@ -162,3 +162,77 @@ func ask_name() -> void:
 	if n.length() >= 2:
 		Save.d.name = n
 		Save.persist()
+
+
+# ---------- Community-Parks ----------
+var parks := {}          ## sort -> {"t": Zeit, "rows": Array}
+var parks_state := {}    ## sort -> "laden" / "ok" / "fehler"
+var liked := {}          ## code -> true (in dieser Sitzung)
+
+
+func _rpc(fn: String, body: Dictionary) -> Variant:
+	var res := await _req(RPC + fn, HTTPClient.METHOD_POST, JSON.stringify(body))
+	if res[0] != 200:
+		return null
+	return JSON.parse_string(res[1])
+
+
+## Park online stellen. Rückgabe: 6-stelliger Code oder "" (Fehlergrund in last_publish)
+var last_publish := ""
+
+
+func publish_park(d: Dictionary) -> String:
+	var data := Park.encode(d)
+	var r = await _rpc("publish_park", {"p_aid": ident().id, "p_name": str(d.get("name", "Park")).substr(0, 24),
+		"p_author": str(Save.d.get("name", "Skater")).substr(0, 14), "p_theme": str(d.get("theme", "park")), "p_data": data})
+	var s := str(r) if r != null else "fehler"
+	if s.length() == 6 and not s.begins_with("too") and not s.begins_with("bad"):
+		last_publish = "ok"
+		parks.clear()
+		return s
+	last_publish = s
+	return ""
+
+
+func load_parks(sort: String, force := false) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if not force and parks.has(sort) and now - parks[sort].t < 60:
+		return
+	if parks_state.get(sort, "") == "laden":
+		return
+	parks_state[sort] = "laden"
+	var r = await _rpc("list_parks", {"p_sort": sort, "p_limit": 30})
+	if r is Array:
+		parks[sort] = {"t": now, "rows": r}
+		parks_state[sort] = "ok"
+	else:
+		parks_state[sort] = "fehler"
+
+
+func park_rows(sort: String) -> Array:
+	return parks[sort].rows if parks.has(sort) else []
+
+
+## Park per Code holen (zählt als Aufruf). Rückgabe: {code,name,author,data,likes,plays} oder {}
+func get_park(code: String) -> Dictionary:
+	code = code.strip_edges().to_lower()
+	if code.length() != 6:
+		return {}
+	var r = await _rpc("get_park", {"p_code": code})
+	if r is Array and r.size() > 0 and r[0] is Dictionary:
+		return r[0]
+	return {}
+
+
+func like_park(code: String) -> int:
+	if liked.has(code):
+		return -2
+	var r = await _rpc("like_park", {"p_code": code, "p_aid": ident().id})
+	if r == null:
+		return -1
+	liked[code] = true
+	for k in parks:
+		for row in parks[k].rows:
+			if str(row.code) == code:
+				row.likes = int(r)
+	return int(r)

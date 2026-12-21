@@ -77,7 +77,7 @@ func _run() -> void:
 	var back := Park.decode(code)
 	print("PARK pieces=%d code_len=%d roundtrip=%s nodes=%d" % [ed.d.p.size(), code.length(), JSON.stringify(back.p) == JSON.stringify(Park.clean(ed.d).p), ed.nodes.size()])
 	for th in Park.THEMES:
-		ed.menu_act(5)
+		ed.menu_act(6)
 		await _wait(2)
 	ed.test("free")
 	await _wait(10)

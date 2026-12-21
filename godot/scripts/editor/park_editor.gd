@@ -19,7 +19,7 @@ var hover := false
 var cam_t := Vector2.ZERO        ## Kamera-Ziel (linke obere Ecke)
 var mouse_px := Vector2(-1, -1)
 
-const EMENU := ["Weiterbauen", "Probefahrt (Free Skate)", "Score-Lauf (2 Min.)", "Teilen-Code / Link", "Park-Code laden", "Theme wechseln", "Größe ändern", "Umbenennen", "Park leeren", "Hauptmenü"]
+const EMENU := ["Weiterbauen", "Probefahrt (Free Skate)", "Score-Lauf (2 Min.)", "Online veröffentlichen", "Teilen-Code / Link", "Park-Code laden", "Theme wechseln", "Größe ändern", "Umbenennen", "Park leeren", "Hauptmenü"]
 
 
 func begin() -> void:
@@ -203,6 +203,45 @@ func share() -> void:
 	ui.flash("Park-Link kopiert (%d Zeichen)" % link.length())
 
 
+var publishing := false
+
+
+## Park in die Community-Liste stellen – andere finden ihn unter Extras › Community-Parks
+func publish() -> void:
+	if publishing:
+		return
+	if d.p.size() < 6:
+		ui.flash("Bau erst etwas mehr – mindestens 6 Teile")
+		Audio.play("deny")
+		return
+	if str(Save.d.get("name", "")).length() < 2:
+		Net.ask_name()
+	if str(Save.d.get("name", "")).length() < 2:
+		ui.flash("Ohne Namen geht's nicht")
+		return
+	_store()
+	publishing = true
+	ui.flash("Wird veröffentlicht …")
+	var code: String = await Net.publish_park(d)
+	publishing = false
+	if code == "":
+		match Net.last_publish:
+			"limit": ui.flash("Heute schon 10 Parks veröffentlicht – morgen wieder")
+			"bad_name": ui.flash("Name des Parks passt nicht")
+			_: ui.flash("Veröffentlichen gerade nicht möglich")
+		Audio.play("deny")
+		return
+	Save.d["park_code"] = code
+	Save.persist()
+	var link := "https://ercan1987.github.io/concrete-combo/?cp=" + code
+	DisplayServer.clipboard_set(link)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.prompt(%s, %s)" % [JSON.stringify(Loc.T("Veröffentlicht! Park-Code %s – Link ist schon kopiert:") % code.to_upper()), JSON.stringify(link)], true)
+	ui.flash(Loc.T("Online! Code %s – Link kopiert") % code.to_upper())
+	ui.msg_t = 5.0
+	Audio.play("goal")
+
+
 func import_code() -> void:
 	var txt := ""
 	if OS.has_feature("web"):
@@ -236,12 +275,13 @@ func menu_act(i: int) -> void:
 		0: menu_open = false
 		1: menu_open = false; test("free")
 		2: menu_open = false; test("score")
-		3: share()
-		4: import_code()
-		5:
+		3: publish()
+		4: share()
+		5: import_code()
+		6:
 			d.theme = Park.THEMES[(Park.THEMES.find(d.theme) + 1) % Park.THEMES.size()]
 			_store(); _rebuild_level()
-		6:
+		7:
 			var si := 0
 			for k in Park.SIZES.size():
 				if int(Park.SIZES[k][0]) == int(d.w): si = k
@@ -255,12 +295,12 @@ func menu_act(i: int) -> void:
 			cur = cur.clamp(Vector2(16, 16), Vector2(d.w - 16, d.h - 16))
 			_store(); _rebuild_level()
 			ui.flash("Größe %d × %d" % [d.w, d.h])
-		7: rename()
-		8:
+		8: rename()
+		9:
 			d.p = []
 			_store(); _rebuild_level()
 			ui.flash("Park geleert")
-		9:
+		10:
 			menu_open = false
 			main.go("menu")
 	Audio.play("ui")

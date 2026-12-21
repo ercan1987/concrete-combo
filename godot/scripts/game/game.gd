@@ -128,6 +128,8 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	for k in daily.get("mods", []):
 		mods[k] = true
 	board = Modes.board_id(m, lv.level_id, daily.get("id", ""))
+	if m == "score" and opts.has("park") and str(opts.park.get("code", "")) != "":
+		board = "park-" + str(opts.park.code)
 	online = opts.has("online") and MP.in_room()
 	challenge = online and opts.get("challenge", false)
 	countdown = 4.0 if challenge else 0.0
@@ -778,7 +780,9 @@ func check_goals() -> void:
 		Save.d.goals[lid] = {}
 	for g in level.goals:
 		if g and not Save.d.goals[lid].has(g.id) and goal_done(g):
+			var before := Save.total_goals()
 			Save.d.goals[lid][g.id] = true
+			_career_unlocks(lid, before)
 			Save.d.cash += g.cash
 			run.cash += g.cash
 			run.goals_new.append(g)
@@ -790,6 +794,25 @@ func check_goals() -> void:
 			Audio.play("goal")
 			Audio.play("cash")
 			Save.persist()
+
+
+func main_ui_story(lid: String) -> void:
+	var mn := get_tree().get_first_node_in_group("main")
+	if mn and mn.ui:
+		mn.ui.story_pending = lid
+
+
+## Neue Crew-Mitglieder und Kapitel-Boards nach einem Ziel
+func _career_unlocks(lid: String, before: int) -> void:
+	var now_n := Save.total_goals()
+	for i in Story.CHAR_NEED.size():
+		if before < Story.CHAR_NEED[i] and now_n >= Story.CHAR_NEED[i]:
+			toast(Loc.RAW + Data.CHARS[i].name + (" is now in your crew!" if Loc.lang == "en" else " ist jetzt in deiner Crew!"), Color("#7cf3ff"))
+	if Save.goals_done(lid) >= level.goals.size():
+		for bi in Data.BOARDS.size():
+			if Data.BOARDS[bi].get("lvl", "") == lid and not Save.has_int("boards", bi):
+				Save.d.boards.append(bi)
+				toast(Loc.RAW + (("Chapter complete! Board “%s” unlocked" if Loc.lang == "en" else "Kapitel komplett! Board „%s“ freigeschaltet") % Loc.T(Data.BOARDS[bi].name)), Color("#ff9ff3"))
 
 
 ## Signature-Trick der aktuellen Figur gerade freigeschaltet? Dann melden und in den Special-Slot legen.
@@ -2296,6 +2319,10 @@ func end_run() -> void:
 	run.prog = Prog.finish_run(self)
 	Prog.pop_notes()
 	Save.d.stats_runs = int(Save.d.get("stats_runs", 0)) + 1
+	if mode == "career" and level and Story.CH.has(level.level_id) and not Story.seen(level.level_id, "outro"):
+		var need := 8 if level.level_id == "giesserei" else 5
+		if Save.goals_done(level.level_id) >= need:
+			main_ui_story(level.level_id)
 	Stats.level_end(final_score, run.goals_new.size(), true)
 	Save.persist()
 	Audio.play("goal")
@@ -2312,7 +2339,7 @@ func _post_online() -> void:
 		return
 	post_state = "Wird eingetragen …"
 	var gh := rec.encode() if mode == "daily" else ""
-	var ok: bool = await Net.post(board, mode if mode != "daily" else "daily", final_score, Data.CHARS[ci].id, gh, now)
+	var ok: bool = await Net.post(board, "career" if board.begins_with("park-") else mode, final_score, Data.CHARS[ci].id, gh, now)
 	if ok:
 		post_state = "In der Bestenliste eingetragen!"
 	elif Net.last_post == "implausible":
