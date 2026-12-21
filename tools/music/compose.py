@@ -291,6 +291,28 @@ def melody_line(song, chords, mode, motif, rng, center=67, leap=0.25):
                 tgt = cands[0] if cands[0] != cur or len(cands) == 1 else cands[1]
             cur = tgt
             out.append((b, st, tgt, ln))
+    # Phrasen-Logik: Takt 3 greift Takt 1 wieder auf (Wiedererkennung), letzter Ton löst auf den Grundton auf
+    if len(chords) >= 4:
+        b1 = [o for o in out if o[0] == 0]
+        b3 = [o for o in out if o[0] == 2]
+        r1 = song.root + chords[0][0]; r3 = song.root + chords[2][0]
+        shift = ((r3 - r1 + 6) % 12) - 6
+        ct3 = {(r3 + i) % 12 for i in QUAL.get(chords[2][1], QUAL["M"])}
+        sc_pc = {(song.root + x) % 12 for x in sc}
+        new3 = []
+        for (bb, st, m, ln) in b1:
+            m2 = m + shift
+            if (st % 4 == 0 and m2 % 12 not in ct3) or m2 % 12 not in sc_pc | ct3:
+                m2 = min((x for x in range(m2 - 2, m2 + 3) if x % 12 in (ct3 if st % 4 == 0 else sc_pc | ct3)), key=lambda x: abs(x - m2), default=m2)
+            new3.append((2, st, m2, ln))
+        out = [o for o in out if o[0] != 2] + new3
+        last_bar = len(chords) - 1
+        lb = [o for o in out if o[0] == last_bar]
+        if lb:
+            bb, st, m, ln = max(lb, key=lambda o: o[1])
+            tonic = min((x for x in range(m - 7, m + 8) if x % 12 == song.root % 12), key=lambda x: abs(x - m))
+            out = [o for o in out if not (o[0] == last_bar and o[1] == st)] + [(bb, st, tonic, max(ln, 16 - st))]
+        out.sort(key=lambda o: (o[0], o[1]))
     return out
 
 

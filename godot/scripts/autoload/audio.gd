@@ -27,6 +27,9 @@ const AMB := {"pool": "amb_pool", "school": "amb_school", "docks": "amb_docks", 
 	"plaza": "amb_plaza", "canal": "amb_canal", "roof": "amb_roof", "winter": "amb_winter", "foundry": "amb_foundry"}
 var ambs := {}
 var _main: Node
+var _mlp: AudioEffectLowPassFilter
+var _m_cut := 20000.0
+var _m_gain := 0.0
 
 
 func _ready() -> void:
@@ -36,6 +39,13 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bn)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	# Musik-Bus: Tiefpass für „gedämpfte“ Musik (Pause, Sturz, Ergebnis)
+	var bmi := AudioServer.get_bus_index("Music")
+	if bmi >= 0 and AudioServer.get_bus_effect_count(bmi) == 0:
+		_mlp = AudioEffectLowPassFilter.new()
+		_mlp.cutoff_hz = 20000.0
+		_mlp.resonance = 0.5
+		AudioServer.add_bus_effect(bmi, _mlp)
 	music = AudioStreamPlayer.new()
 	music.volume_db = -7.0   ## Tracks sind auf -13 LUFS gemastert → im Spiel ca. -20 LUFS unter den Effekten
 	music.bus = "Music"
@@ -164,6 +174,34 @@ func _process(d: float) -> void:
 		th = _main.level.theme
 	for k in ambs:
 		_fade(ambs[k], 0.42 if k == th else 0.0, d, 0.9)
+	_adaptive_music(d)
+
+
+## Musik reagiert aufs Spiel: in der Pause und nach Stürzen gedämpft, bei großen Combos und Special etwas voller
+func _adaptive_music(d: float) -> void:
+	var cut := 20000.0
+	var gain := 0.0
+	if _main and _main.state == "play" and _main.game:
+		var g = _main.game
+		if g.paused:
+			cut = 900.0; gain = -4.0
+		elif g.p != null and g.p.st == "bail":
+			cut = 1600.0; gain = -2.5
+		else:
+			var n: int = g.combo.tricks.size() if g.combo else 0
+			if g.special_on:
+				gain = 1.5
+			if n >= 4:
+				gain = maxf(gain, minf(2.0, 0.5 + n * 0.15))
+	elif _main and _main.state == "result":
+		cut = 3500.0
+	# weich nachführen (logarithmisch für die Frequenz)
+	var k := minf(1.0, d * (10.0 if cut < _m_cut else 3.0))
+	_m_cut = exp(lerpf(log(_m_cut), log(cut), k))
+	_m_gain = lerpf(_m_gain, gain, minf(1.0, d * 4.0))
+	if _mlp:
+		_mlp.cutoff_hz = _m_cut
+	music.volume_db = -7.0 + _m_gain
 
 
 func _fade(a: AudioStreamPlayer, target: float, d: float, tc: float) -> void:
