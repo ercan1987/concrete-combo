@@ -17,6 +17,8 @@ uniform float time_s = 0.0;
 uniform float vignette = 0.35;
 uniform float sun = 0.06;            // Helligkeitsverlauf von oben links
 uniform bool hq = true;
+uniform int cb_mode = 0;          // 0 aus · 1 Rot-Grün · 2 Blau-Gelb (Daltonisierung)
+uniform bool grade_on = true;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -61,6 +63,20 @@ void fragment() {
 	col *= mix(shadow_tint, high_tint, t);
 	// Sonne von oben links
 	col *= 1.0 + sun * (0.6 - (uv.x * 0.4 + uv.y * 0.6));
+	// Farbsehschwäche: Fehler gegenüber simulierter Wahrnehmung auf unterscheidbare Kanäle umverteilen
+	if (cb_mode > 0) {
+		vec3 lms = mat3(vec3(17.8824, 3.45565, 0.0299566), vec3(43.5161, 27.1554, 0.184309), vec3(4.11935, 3.86714, 1.46709)) * col;
+		vec3 sim;
+		if (cb_mode == 1) {
+			sim = vec3(2.02344 * lms.y - 2.52581 * lms.z, lms.y, lms.z);   // Protanopie-Simulation (deckt Rot-Grün ab)
+		} else {
+			sim = vec3(lms.x, lms.y, -0.395913 * lms.x + 0.801109 * lms.y);   // Tritanopie
+		}
+		vec3 rgb = mat3(vec3(0.0809444479, -0.0102485335, -0.000365296938), vec3(-0.130504409, 0.0540193266, -0.00412161469), vec3(0.116721066, -0.113614708, 0.693511405)) * sim;
+		vec3 err = col - rgb;
+		vec3 shift = vec3(0.0, err.r * 0.7 + err.g, err.r * 0.7 + err.b);
+		col = clamp(col + shift, 0.0, 1.0);
+	}
 	// Vignette
 	vec2 d = uv - 0.5;
 	col *= 1.0 - vignette * smoothstep(0.35, 0.85, length(d * vec2(1.0, 0.8)) * 1.25);

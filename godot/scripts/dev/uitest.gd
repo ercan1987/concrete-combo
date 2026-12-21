@@ -16,7 +16,7 @@ func _run() -> void:
 	Loc.set_lang("en")
 	Loc.log_miss = true
 	await _f(5)
-	for st in ["title", "menu", "levels", "chars", "tricks", "music", "options", "keys", "credits", "cloud", "profile", "daily", "modes"]:
+	for st in ["title", "menu", "levels", "chars", "tricks", "music", "options", "keys", "credits", "cloud", "profile", "daily", "modes", "access", "touchopts", "shop"]:
 		main.state = st
 		await _f(4)
 		if st == "shop" or st == "profile":

@@ -34,16 +34,17 @@ const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmod
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "vib", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "access", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
 	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
-	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung", "stats": "Anonyme Statistik"}
+	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung", "stats": "Anonyme Statistik", "access": "Barrierefreiheit"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
 	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
 	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen",
 	"touch": "Größe, Deckkraft und Seite der Knöpfe, Joystick-Art, Wisch-Tricks und Vibration beim Tippen",
+	"access": "Farbsehschwäche-Modus, Bildschirmwackeln, Blitze, Textgröße und Vibration",
 	"stats": "Hilft uns, das Spiel zu verbessern: welche Level gespielt werden, wie lange und welche Ziele klappen. Ohne Namen, jederzeit abschaltbar."}
 const MODELIST := ["combo", "graffiti", "race"]
 var osel := 0
@@ -640,6 +641,10 @@ func opt_act(id: String) -> void:
 			tsel = 0
 			main.go("touchopts")
 			return
+		"access":
+			asel = 0
+			main.go("access")
+			return
 		"cloud":
 			csel2 = 0
 			Net.cloud_state = ""
@@ -780,6 +785,15 @@ func ui_event(e: Dictionary) -> void:
 		return
 	if st == "keys":
 		keys_event(nav, ok, back, tap)
+		return
+	if st == "access":
+		if nav == "up": asel = posmod(asel - 1, AOPTS.size()); Audio.play("ui")
+		elif nav == "down": asel = (asel + 1) % AOPTS.size(); Audio.play("ui")
+		elif nav == "left": access_adj(AOPTS[asel], -1)
+		elif nav == "right" or ok: access_adj(AOPTS[asel], 1)
+		elif back or (tap is String and tap == "back"): main.go("options")
+		elif tap is int:
+			asel = tap; access_adj(AOPTS[tap], 1)
 		return
 	if st == "touchopts":
 		if nav == "up": tsel = posmod(tsel - 1, TOPTS.size()); Audio.play("ui")
@@ -1023,7 +1037,7 @@ func _draw() -> void:
 		var lname: String = str(main.load_req.opts.park.name) if main.load_req.opts.has("park") else (AirportData.AREAS[main.load_req.opts.adv].name if main.load_req.opts.has("adv") else Data.level_info[main.load_req.i].name)
 		ut("Lade " + lname + " …", VW / 2, VH / 2 - 8, 14, Color("#7cc4ff"), "center")
 	else:
-		var dim := {"story": 0.82, "consent": 0.8, "title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "community": 0.8, "result": 0.8}
+		var dim := {"story": 0.82, "consent": 0.8, "title": 0.5, "menu": 0.55, "profile": 0.8, "online": 0.8, "room": 0.82, "cresult": 0.84, "options": 0.7, "keys": 0.8, "credits": 0.8, "cloud": 0.8, "touchopts": 0.72, "access": 0.72, "daily": 0.74, "modes": 0.7, "levels": 0.66, "chars": 0.7, "shop": 0.74, "tricks": 0.76, "music": 0.78, "community": 0.8, "result": 0.8}
 		bg_dim(dim.get(st, 0.6))
 		ox = (VW - 480) / 2
 		match st:
@@ -1043,12 +1057,27 @@ func _draw() -> void:
 			"keys": draw_keys()
 			"cloud": draw_cloud()
 			"touchopts": draw_touchopts()
+			"access": draw_access()
 			"profile": draw_profile()
 			"online": onl.draw_browser()
 			"room": onl.draw_room()
 			"cresult": onl.draw_cresult()
 			"daily": draw_daily()
 			"modes": draw_modes()
+	# kurzer Übergang beim Bildschirmwechsel (Abdunkeln → Aufhellen)
+	if st != _last_st:
+		if _last_st != "" and not (st == "play" and _last_st == "loading"):
+			_trans_t = 0.16
+			if st != "play" and st != "loading" and _last_st != "play":
+				Audio.play("whoosh", 0.12, 1.4)
+		_last_st = st
+	if _trans_t > 0:
+		_trans_t -= get_process_delta_time()
+		var ox0 := ox
+		ox = 0
+		R(0, 0, VW, VH, Color(0.03, 0.02, 0.08, clampf(_trans_t / 0.16, 0, 1) * 0.85))
+		ox = ox0
+		queue_redraw()
 	if msg_t > 0:
 		ox = 0
 		var a := minf(1, msg_t * 2)
@@ -1095,8 +1124,9 @@ func hud() -> void:
 		ut("Nur EINE Combo!", VW - right_pad, 25, 7, Color("#ffd166"), "right", 600)
 	if game.mode == "tutorial":
 		var tt: String = game.tut_text()
-		var lines := _wrap(tt, 300, 9)
-		var ph := 14 + lines.size() * 12
+		var tz := 11.0 if int(Save.d.get("tsize", 0)) == 1 else 9.0
+		var lines := _wrap(tt, 300, tz)
+		var ph := 14 + lines.size() * (tz + 3)
 		panel(VW / 2 - 160, VH - 40 - ph, 320, ph, 0.9, Color("#3ddc97"))
 		ut("TUTORIAL  %d/%d" % [mini(game.tut.i + 1, game.TUT.size()), game.TUT.size()], VW / 2 - 152, VH - 40 - ph + 3, 7, Color("#3ddc97"), "left", 600)
 		if game.tut.i < game.TUT.size():
@@ -1106,7 +1136,7 @@ func hud() -> void:
 		R(VW / 2 - 160, VH - 40 - ph - 3, 320, 2, Color(1, 1, 1, 0.12))
 		R(VW / 2 - 160, VH - 40 - ph - 3, 320 * fr, 2, Color("#3ddc97"))
 		for li in lines.size():
-			ut(lines[li], VW / 2 - 152, VH - 40 - ph + 13 + li * 12, 9, Color.WHITE, "left", 600)
+			ut(lines[li], VW / 2 - 152, VH - 40 - ph + 13 + li * (tz + 3), tz, Color.WHITE, "left", 600)
 	var my := 56.0
 	for m in game.mods:
 		var nm: String = Modes.MODS[m].name
@@ -1515,6 +1545,52 @@ func cloud_act(i: int) -> void:
 
 
 ## Touch-Steuerung einstellen (mit Live-Vorschau der Knöpfe)
+const AOPTS := ["cb", "shake", "flash", "tsize", "vib"]
+const AOPT_LABEL := {"cb": "Farbsehschwäche", "shake": "Bildschirmwackeln", "flash": "Blitze & Lichteffekte", "tsize": "Textgröße (Hinweise, Story)", "vib": "Vibration"}
+const AOPT_HINT := {"cb": "Passt die Farben an Rot-Grün- (Protanopie/Deuteranopie) oder Blau-Gelb-Schwäche (Tritanopie) an.",
+	"shake": "Kamera wackelt bei harten Landungen und Stürzen.", "flash": "Reduziert helle Bildschirmblitze bei großen Momenten.",
+	"tsize": "Größere Schrift für Tutorial-Hinweise und Story-Texte.", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen"}
+var asel := 0
+var _last_st := ""
+var _trans_t := 0.0
+
+
+func access_adj(id: String, dirv: int) -> void:
+	match id:
+		"cb": Save.d.cb = posmod(int(Save.d.get("cb", 0)) + dirv, 3)
+		"shake": Save.d.shake = not Save.d.get("shake", true)
+		"flash": Save.d.flash = not Save.d.get("flash", true)
+		"tsize": Save.d.tsize = posmod(int(Save.d.get("tsize", 0)) + dirv, 2)
+		"vib": Save.d.vib = not Save.d.get("vib", true)
+	Save.persist()
+	Audio.play("ui")
+
+
+func draw_access() -> void:
+	header("Barrierefreiheit")
+	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
+	for i in AOPTS.size():
+		var id: String = AOPTS[i]
+		var sub := ""
+		match id:
+			"cb": sub = ["Aus", "Rot-Grün", "Blau-Gelb"][int(Save.d.get("cb", 0))]
+			"shake": sub = "An" if Save.d.get("shake", true) else "Aus"
+			"flash": sub = "Normal" if Save.d.get("flash", true) else "Reduziert"
+			"tsize": sub = ["Normal", "Groß"][int(Save.d.get("tsize", 0))]
+			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
+		btn(i, AOPT_LABEL[id], 16, 40 + i * 22, 262, 18, asel == i, sub)
+	panel(290, 40, 174, 100, 0.88)
+	var yy := 48.0
+	for part in _wrap(AOPT_HINT[AOPTS[asel]], 160, 8):
+		ut(part, 298, yy, 8, Color.WHITE, "left", 600)
+		yy += 11
+	# Farbmuster zum Prüfen des Modus
+	if AOPTS[asel] == "cb":
+		var cols := [Color("#ff6b81"), Color("#3ddc97"), Color("#ffd166"), Color("#7cc4ff"), Color("#ff4fd8"), Color("#ffae4a")]
+		for k in cols.size():
+			R(298 + k * 26, 112, 22, 14, cols[k])
+
+
 const TOPTS := ["size", "alpha", "lh", "joy", "swipe", "haptic"]
 const TOPT_LABEL := {"size": "Knopf-Größe", "alpha": "Deckkraft", "lh": "Seite der Knöpfe", "joy": "Joystick", "swipe": "Wisch-Tricks", "haptic": "Vibration beim Tippen"}
 var tsel := 0
@@ -1630,9 +1706,10 @@ func draw_story() -> void:
 	# Text erscheint Zeichen für Zeichen
 	var shown := mini(txt.length(), int(story_t * 60.0))
 	var yy := 192.0
-	for part in _wrap(txt.substr(0, shown), 448 - (tx - 16) - 18, 9):
-		ut(Loc.RAW + part, tx, yy, 9, Color.WHITE if sp != "erz" else Color("#d8d4ec"), "left", 600)
-		yy += 12
+	var sz := 10.5 if int(Save.d.get("tsize", 0)) == 1 else 9.0
+	for part in _wrap(txt.substr(0, shown), 448 - (tx - 16) - 18, sz):
+		ut(Loc.RAW + part, tx, yy, sz, Color.WHITE if sp != "erz" else Color("#d8d4ec"), "left", 600)
+		yy += sz + 3
 	ut("%d / %d" % [story_i + 1, lines.size()], 452, 248, 7, Color(1, 1, 1, 0.45), "right", 500)
 	btn("s_skip", "Überspringen", 380, 8, 84, 18, false)
 	btn("s_next", "Weiter ›" if story_i < lines.size() - 1 else ("Los geht's!" if story_lvl >= 0 else "Weiter ›"), 360, 236, 84, 18, true)

@@ -32,10 +32,13 @@ func _ready() -> void:
 
 
 func _process(_d: float) -> void:
-	var on: bool = main != null and main.level != null and Save.d.get("fx", 2) > 0
+	var cb := int(Save.d.get("cb", 0))
+	var on: bool = main != null and main.level != null and (Save.d.get("fx", 2) > 0 or cb > 0)
 	visible = on
 	if not on:
 		return
+	var m0 := material as ShaderMaterial
+	m0.set_shader_parameter("cb_mode", cb)
 	var th: String = main.level.theme
 	var g: Array = GRADE.get(th, GRADE.default)
 	var m := material as ShaderMaterial

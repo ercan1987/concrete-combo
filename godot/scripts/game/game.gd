@@ -566,7 +566,7 @@ func _start_event(force := "") -> void:
 		_scatter_cash(p.x, p.y, 10, 60, 190, 15.0, 20)
 		toast("GELDREGEN! Sammel die Scheine ein", Color("#3ddc97"))
 	Audio.play("goal")
-	flash = 0.25; flash_col = Color(1, 0.9, 0.5)
+	flash = 0.25 if Save.d.get("flash", true) else 0.06; flash_col = Color(1, 0.9, 0.5)
 
 
 func _scatter_cash(cx: float, cy: float, n: int, r0: float, r1: float, life: float, val: int) -> void:
@@ -750,6 +750,8 @@ func confetti(x: float, y: float, z: float, n: int) -> void:
 
 
 func big_moment(stop: float, zoom: float, fl: float, col := Color.WHITE) -> void:
+	if not Save.d.get("flash", true):
+		fl *= 0.25
 	hitstop = maxf(hitstop, stop)
 	zoom_kick = maxf(zoom_kick, zoom)
 	if fl > flash:

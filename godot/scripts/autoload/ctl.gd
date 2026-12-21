@@ -16,6 +16,21 @@ var ana_src := ""
 var last_dev := "key"   ## key / pad / touch – für passende Tasten-Symbole
 const REMAP := ["left", "right", "up", "down", "ollie", "flip", "grab", "grind", "spinl", "spinr", "pause"]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "↑", 12: "↓", 13: "←", 14: "→"}
+const PAD_PS := {0: "✕", 1: "○", 2: "□", 3: "△", 4: "Share", 6: "Options", 7: "L3", 8: "R3", 9: "L1", 10: "R1", 11: "↑", 12: "↓", 13: "←", 14: "→"}
+const PAD_NIN := {0: "B", 1: "A", 2: "Y", 3: "X", 4: "−", 6: "+", 7: "L-Stick", 8: "R-Stick", 9: "L", 10: "R", 11: "↑", 12: "↓", 13: "←", 14: "→"}
+
+
+## Knopf-Beschriftung passend zum angeschlossenen Controller (Xbox, PlayStation, Nintendo)
+func pad_names() -> Dictionary:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return PAD_NAMES
+	var n := Input.get_joy_name(pads[0]).to_lower()
+	if n.contains("ps3") or n.contains("ps4") or n.contains("ps5") or n.contains("dualsense") or n.contains("dualshock") or n.contains("sony") or n.contains("playstation"):
+		return PAD_PS
+	if n.contains("nintendo") or n.contains("switch") or n.contains("pro controller") or n.contains("joy-con"):
+		return PAD_NIN
+	return PAD_NAMES
 
 
 func _ready() -> void:
@@ -79,7 +94,7 @@ func key_name(a: String, pad := false) -> String:
 		return "?"
 	for ev in InputMap.action_get_events(a):
 		if pad and ev is InputEventJoypadButton:
-			return PAD_NAMES.get(ev.button_index, "B%d" % ev.button_index)
+			return pad_names().get(ev.button_index, "B%d" % ev.button_index)
 		if not pad and ev is InputEventKey:
 			var kc: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
 			var use_phys: bool = ev.physical_keycode != 0 and not OS.has_feature("web") and DisplayServer.get_name() != "headless"

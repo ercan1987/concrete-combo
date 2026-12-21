@@ -385,7 +385,7 @@ func update_cam(d: float) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	if state == "play" or state == "result":
 		var c: Vector2 = game.cam
-		if game.shake > 0:
+		if game.shake > 0 and Save.d.get("shake", true):
 			c += Vector2(randf_range(-3, 3), randf_range(-3, 3)) * game.shake * 3
 		var z: float = 1.0 + game.zoom_kick - game.zoom_out
 		# Rand: beim Herauszoomen nicht über den Levelrand hinaus zeigen
@@ -473,6 +473,9 @@ func _dbg(cmd: String) -> void:
 		state = "community"
 	elif cmd.begins_with("hud:"):
 		ui.visible = cmd.ends_with("1")
+	elif cmd.begins_with("set:"):
+		var kv := cmd.substr(4).split("=")
+		Save.d[kv[0]] = int(kv[1])
 	elif cmd == "cheer":
 		game.p.cheer_t = 1.4
 	elif cmd.begins_with("tp:"):
