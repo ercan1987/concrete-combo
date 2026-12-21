@@ -37,7 +37,7 @@ func h2() -> int:
 func _draw_shade() -> void:
 	var sh := get_node("Shade") as Node2D
 	sh.draw_set_transform(Vector2(0, -sort_add))
-	if kind == "board" or kind == "cable":
+	if kind == "board" or kind == "cable" or cast_shadows:
 		return
 	var n := maxi(absi(end.x), absi(end.y))
 	var wd := 5 if kind == "slide" else 2
@@ -153,3 +153,9 @@ func _draw() -> void:
 		# Sprungbrett: dunkle Kante unten, Halterung am Anfang
 		draw_rect(Rect2(-2, -height - 2, 6, height - post_base + 2), Color("#3f7fb8"))
 		draw_rect(Rect2(-2, -height - 2, 2, height - post_base + 2), Color("#78b4e6"))
+
+
+func _shadow_mode_changed() -> void:
+	var sh := get_node_or_null("Shade")
+	if sh:
+		sh.queue_redraw()

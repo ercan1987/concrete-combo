@@ -116,6 +116,9 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	level = lv
 	geo = lv.compile()
 	DetailLayer.build(lv, geo, 0.3 if m == "adv" else 1.0)
+	SkatePiece.cast_shadows = false
+	if int(Save.d.get("fx", 2)) >= 1:
+		ShadowMap.attach(lv)
 	mode = m
 	daily = opts.get("daily", {})
 	rule = m

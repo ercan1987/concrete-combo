@@ -80,7 +80,7 @@ func _draw_shade() -> void:
 		return
 	var w := size.x
 	var h := size.y
-	if height >= 6:
+	if height >= 6 and not cast_shadows:
 		var o := mini(18, int(round(height * 0.4)))
 		_shade.draw_rect(Rect2(3, 3, w + o - 3, h + o - 3), Color(0, 0, 0, 0.26))
 	if height >= 10:
@@ -713,3 +713,8 @@ func paint(t: Dictionary) -> Image:
 		if gx1 > gx0:
 			img.fill_rect(Rect2i(gx0, T, gx1 - gx0, Hh), Color(0, 0, 0, 0))
 	return img
+
+
+func _shadow_mode_changed() -> void:
+	if _shade:
+		_shade.queue_redraw()

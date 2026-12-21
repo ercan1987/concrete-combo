@@ -39,6 +39,14 @@ func _ready() -> void:
 	_floor.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	if not _floor.draw.is_connected(_draw_floor):
 		_floor.draw.connect(_draw_floor)
+	if not Engine.is_editor_hint() and int(Save.d.get("fx", 2)) >= 1:
+		var fm := ShaderMaterial.new()
+		fm.shader = load("res://shaders/floor.gdshader")
+		var t := th()
+		var soft: bool = t.floor in ["snow", "ice"]
+		fm.set_shader_parameter("strength", 0.04 if soft else (0.06 if t.night else 0.09))
+		fm.set_shader_parameter("grime", 0.03 if soft else 0.07)
+		_floor.material = fm
 	if Engine.is_editor_hint():
 		_overlay = Node2D.new()
 		add_child(_overlay, false, Node.INTERNAL_MODE_BACK)

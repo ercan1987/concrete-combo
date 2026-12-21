@@ -15,6 +15,8 @@ var _dirty := true
 
 ## Großkarten: Texturen erst malen, wenn das Teil in die Nähe der Kamera kommt
 static var lazy_mode := false
+## weiche Schlagschatten aus ShadowMap aktiv → eigene versetzte Schatten der Teile weglassen
+static var cast_shadows := false
 static var lazy_queue: Array = []
 static var _cells := {}
 static var _indexed := 0
