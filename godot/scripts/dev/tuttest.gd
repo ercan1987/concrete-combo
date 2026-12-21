@@ -32,4 +32,12 @@ func _run() -> void:
 	print("TUT after grab i=", g.tut.i, " text=", g.tut_text())
 	Loc.set_lang("en")
 	print("TUT en: ", g.tut_text())
+	Loc.set_lang("de")
+	# Abschluss simulieren: alle Schritte erledigt → nach kurzer Zeit weiter in die Karriere
+	g.tut.i = g.TUT.size() - 1
+	g.tut.flag["combo3"] = true
+	await _f(5)
+	print("TUT done i=", g.tut.i, " done_t=", g.tut.done_t, " cash=", Save.d.cash)
+	await _f(320)
+	print("TUT handoff state=", main.state, " story=", main.ui.story_lid, " pmode=", main.ui.pmode)
 	get_tree().quit()

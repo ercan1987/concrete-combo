@@ -523,3 +523,18 @@ func _info() -> Dictionary:
 			rv.append({"id": k, "vis": v.visible, "pos": [v.position.x, v.position.y], "inside": v.is_inside_tree(), "buf": MP.peers.get(k, {}).get("buf", []).size()})
 		d.mp = {"status": MP.status, "peers": MP.peers.size(), "views": rv}
 	return d
+
+
+## Tutorial geschafft → nahtlos ins erste Karriere-Kapitel (mit Story-Intro beim ersten Mal)
+func tut_to_career() -> void:
+	if state != "play":
+		return
+	if game and game.run:
+		Stats.level_end(int(game.run.get("score", 0)), 0, true)
+	game.stop()
+	ui.pmode = "career"
+	var lid: String = Data.level_info[0].id
+	if Story.CH.has(lid) and not Story.seen(lid, "intro"):
+		ui.story_open(lid, "intro", 0)
+	else:
+		start_level(0, "career")

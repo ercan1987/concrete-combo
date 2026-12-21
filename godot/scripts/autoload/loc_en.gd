@@ -1289,6 +1289,7 @@ const T := {
 	"Link zum Park (ist schon kopiert):": "Link to the park (already copied):",
 	"Park-Code (6 Zeichen) oder Link:": "Park code (6 characters) or link:",
 	"Online veröffentlichen": "Publish online",
+	"Überspringen: Pause": "Skip: pause",
 	"Wird veröffentlicht …": "Publishing …",
 	"Bau erst etwas mehr – mindestens 6 Teile": "Build a bit more first – at least 6 pieces",
 	"Ohne Namen geht's nicht": "A name is required",

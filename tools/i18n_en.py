@@ -729,7 +729,7 @@ EN = {
 "Park nicht gefunden": "Park not found", "Park-Daten beschädigt": "Park data damaged", "★ Danke! Jetzt %d Likes": "★ Thanks! Now %d likes",
 "Noch keine Parks – bau einen im Park-Editor und veröffentliche ihn!": "No parks yet – build one in the park editor and publish it!",
 "Link zum Park (ist schon kopiert):": "Link to the park (already copied):", "Park-Code (6 Zeichen) oder Link:": "Park code (6 characters) or link:",
-"Online veröffentlichen": "Publish online", "Wird veröffentlicht …": "Publishing …", "Bau erst etwas mehr – mindestens 6 Teile": "Build a bit more first – at least 6 pieces",
+"Online veröffentlichen": "Publish online", "Überspringen: Pause": "Skip: pause", "Wird veröffentlicht …": "Publishing …", "Bau erst etwas mehr – mindestens 6 Teile": "Build a bit more first – at least 6 pieces",
 "Ohne Namen geht's nicht": "A name is required", "Heute schon 10 Parks veröffentlicht – morgen wieder": "Already published 10 parks today – try again tomorrow",
 "Name des Parks passt nicht": "Park name not allowed", "Veröffentlichen gerade nicht möglich": "Publishing not possible right now",
 "Veröffentlicht! Park-Code %s – Link ist schon kopiert:": "Published! Park code %s – link already copied:", "Online! Code %s – Link kopiert": "Online! Code %s – link copied",

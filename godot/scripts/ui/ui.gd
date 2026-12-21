@@ -720,6 +720,12 @@ func ui_event(e: Dictionary) -> void:
 		if ok or nav == "tap":
 			if is_touch and not main.is_fs and main.fs_supported():
 				main.toggle_fullscreen()
+			# Allererster Start: direkt aufs Brett statt ins Menü – das Tutorial ist das erste Level
+			if not Save.d.get("tut_done", false) and not Save.d.get("onboarded", false) and int(Save.d.get("stats_runs", 0)) == 0:
+				Save.d.onboarded = true
+				Save.persist()
+				main.start_level(0, "tutorial")
+				return
 			main.go("menu")
 		return
 	if tap is String and tap == "fs":
@@ -1093,6 +1099,12 @@ func hud() -> void:
 		var ph := 14 + lines.size() * 12
 		panel(VW / 2 - 160, VH - 40 - ph, 320, ph, 0.9, Color("#3ddc97"))
 		ut("TUTORIAL  %d/%d" % [mini(game.tut.i + 1, game.TUT.size()), game.TUT.size()], VW / 2 - 152, VH - 40 - ph + 3, 7, Color("#3ddc97"), "left", 600)
+		if game.tut.i < game.TUT.size():
+			ut(Loc.T("Überspringen: Pause"), VW / 2 + 152, VH - 40 - ph + 3, 6, Color(1, 1, 1, 0.45), "right", 500)
+		# Fortschrittsbalken
+		var fr: float = float(game.tut.i) / game.TUT.size()
+		R(VW / 2 - 160, VH - 40 - ph - 3, 320, 2, Color(1, 1, 1, 0.12))
+		R(VW / 2 - 160, VH - 40 - ph - 3, 320 * fr, 2, Color("#3ddc97"))
 		for li in lines.size():
 			ut(lines[li], VW / 2 - 152, VH - 40 - ph + 13 + li * 12, 9, Color.WHITE, "left", 600)
 	var my := 56.0

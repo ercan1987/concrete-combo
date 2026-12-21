@@ -2159,7 +2159,16 @@ func tut_text() -> String:
 
 
 func _tut_tick(dt: float) -> void:
-	if tut.is_empty() or tut.i >= TUT.size():
+	if tut.is_empty():
+		return
+	if tut.i >= TUT.size():
+		# nach kurzem Jubel direkt weiter in die Karriere (erstes Kapitel mit Story-Intro)
+		if tut.done_t > 0:
+			tut.done_t -= dt
+			if tut.done_t <= 0:
+				var m = get_tree().get_first_node_in_group("main")
+				if m and m.has_method("tut_to_career"):
+					m.tut_to_career()
 		return
 	var ok := false
 	match TUT[tut.i][1]:
@@ -2178,13 +2187,17 @@ func _tut_tick(dt: float) -> void:
 		tut.i += 1
 		tut.flag = {}
 		Audio.play("goal")
-		popup("✓", Color("#3ddc97"), 16.0)
+		Audio.play("cash", 0.6)
+		popup("✓  +" + CC.money(25), Color("#3ddc97"), 16.0)
+		Save.d.cash += 25
+		p.cheer_t = 0.9
 		if tut.i >= TUT.size():
 			Save.d.tut_done = true
 			Save.d.cash += 200
 			Save.persist()
 			confetti(p.x, p.y, p.z, 40)
 			toast(Loc.T("Tutorial geschafft!") + "  +" + CC.money(200), Color("#3ddc97"))
+			tut.done_t = 4.5
 
 
 ## Einmal pro Bild: Welt, Kamera, Effekte
