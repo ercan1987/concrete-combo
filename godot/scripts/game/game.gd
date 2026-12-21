@@ -26,6 +26,9 @@ class P:
 	var bail_k := 0; var bail_hard := false   ## Sturz-Art (vorwärts/rückwärts/seitlich) und ob mit Überschlag
 	var wr = null               ## Wallride {"n": Vector2, "t": Vector2, "spd", "time", "e", "side"}
 	var air_ollie_t := -9.0     ## Ollie in der Luft gedrückt (für Wallplant)
+	var popped := false         ## aktueller Luftstand kam von einem Ollie (nicht vom Abrollen)
+	var coy_charge := 0.0
+	var pop_buf := -9.0         ## Ollie kurz vor der Landung losgelassen → direkt nach dem Aufsetzen springen
 
 var geo: LevelGeo
 var level: SkateLevel
@@ -1126,9 +1129,11 @@ func takeoff(vz: float, vx: float, vy: float) -> void:
 	if p.st == "grind":
 		Audio.set_grind(false)
 	p.fakie_air = is_fakie() if (p.st == "ground" or p.st == "manual") else false
+	p.coy_charge = p.charge
 	p.st = "air"; p.vz = vz; p.vx = vx; p.vy = vy; p.takeoff_x = p.x; p.takeoff_y = p.y; p.z0 = p.z; p.peak = 0
 	p.spin = 0; p.auto_spin = 0; p.flip = null; p.grab = null; p.vert_ramp = null; p.land_win = 0; p.man = null; p.gr = null; p.lip = null; p.charge = 0; p.air_at = now
 	p.wr = null
+	p.popped = false
 
 
 func place_on_ramp(r: LevelGeo.Ramp, t: float) -> void:
@@ -1183,6 +1188,7 @@ func ollie() -> void:
 				return
 			extra = minf(40, maxf(0, sa) * p.s * 0.8)
 	takeoff(PS.ollie + PS.ollieC * p.charge + extra, vx, vy)
+	p.popped = true
 	if not tut.is_empty():
 		tut.flag["ollie"] = true
 	Audio.play("pop")
@@ -1501,6 +1507,9 @@ func land(gn: LevelGeo.Ground) -> void:
 	if not combo.tricks.is_empty():
 		p.land_win = 0.15
 	check_goals()
+	if now - p.pop_buf < 0.14 and p.st == "ground" and active:
+		p.pop_buf = -9.0
+		ollie()
 
 
 func up_ground(dt: float, manual: bool) -> void:
@@ -1957,6 +1966,18 @@ func game_event(e: Dictionary) -> void:
 			return
 		if p.st in ["ground", "manual", "grind", "lip"]:
 			ollie()
+		elif p.st == "air" and p.wr == null:
+			if not p.popped and now - p.air_at < 0.13 and p.vz > -140:
+				# Kanten-Toleranz: knapp nach dem Abrollen über eine Kante zählt der Ollie noch
+				p.vz = maxf(p.vz, 0.0) + PS.ollie + PS.ollieC * p.coy_charge
+				p.popped = true
+				p.charge = 0
+				Audio.play("pop")
+				dust(p.x, p.y, p.z, 5)
+				_launch_tricks(0.25)
+			else:
+				# Eingabepuffer: kurz vor der Landung losgelassen → Ollie direkt nach dem Aufsetzen
+				p.pop_buf = now
 
 
 # ---------- Schritt ----------
