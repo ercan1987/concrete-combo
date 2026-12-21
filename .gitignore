@@ -3,3 +3,4 @@ godot/.godot/
 # lokaler Export-Ordner
 build/
 *.tmp
+dist/

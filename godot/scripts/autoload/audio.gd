@@ -124,11 +124,55 @@ func select(i: int) -> void:
 	_gap = -1.0
 	changed_at = Time.get_ticks_msec() / 1000.0
 	var p: String = Data.TRACKS[idx].file
-	if ResourceLoader.exists(p) and Save.d.music:
+	if not Save.d.music:
+		music.stop()
+		return
+	if ResourceLoader.exists(p):
 		music.stream = load(p)
 		music.play()
+	elif OS.has_feature("web"):
+		# Web: Musik liegt nicht im Spielpaket (schnellerer Start), sondern wird bei Bedarf nachgeladen
+		var want := idx
+		if _pending == want:
+			return
+		_pending = want
+		var st = await _web_track(want)
+		_pending = -1
+		if st != null and idx == want and Save.d.music:
+			music.stream = st
+			music.play()
+			_web_track(posmod(idx + 1, Data.TRACKS.size()))   # nächsten Track schon vorladen
 	else:
 		music.stop()
+
+
+var _web_cache := {}
+var _pending := -1
+var _web_busy := {}
+
+
+func _web_track(i: int):
+	if _web_cache.has(i):
+		return _web_cache[i]
+	if _web_busy.has(i):
+		while _web_busy.has(i):
+			await get_tree().process_frame
+		return _web_cache.get(i)
+	_web_busy[i] = true
+	var base := str(JavaScriptBridge.eval("location.href.split('?')[0].split('#')[0].replace(/[^/]*$/, '')", true))
+	var url := base + "music/" + str(Data.TRACKS[i].file).get_file()
+	var rq := HTTPRequest.new()
+	add_child(rq)
+	rq.request(url)
+	var res: Array = await rq.request_completed
+	rq.queue_free()
+	var st = null
+	if res[0] == HTTPRequest.RESULT_SUCCESS and res[1] == 200:
+		st = AudioStreamOggVorbis.load_from_buffer(res[3])
+		if st:
+			_web_cache[i] = st
+	_web_busy.erase(i)
+	return st
 
 
 func next() -> void:

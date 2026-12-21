@@ -1,0 +1,51 @@
+# Baut die Desktop-Versionen (Windows, Linux, macOS) für Steam bzw. zum Testen.
+# Start: von Hand unter „Actions → Desktop-Build → Run workflow“ oder automatisch bei einem Versions-Tag (v1.0 …).
+# Ergebnis: ZIP-Dateien als Download unter dem jeweiligen Lauf („Artifacts“).
+name: Desktop-Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+env:
+  GODOT_VERSION: "4.7.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot und Exportvorlagen laden
+        run: |
+          cd /tmp
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -qj Godot_v${GODOT_VERSION}-stable_export_templates.tpz 'templates/windows_release_x86_64.exe' 'templates/linux_release.x86_64' 'templates/macos.zip' 'templates/version.txt' -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+
+      - name: Exportieren
+        run: |
+          GODOT=/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          $GODOT --headless --path godot --import || true
+          mkdir -p dist/windows dist/linux dist/mac
+          $GODOT --headless --path godot --export-release "Windows" ../dist/windows/ConcreteCombo.exe
+          $GODOT --headless --path godot --export-release "Linux" ../dist/linux/ConcreteCombo.x86_64
+          $GODOT --headless --path godot --export-release "macOS" ../dist/mac/ConcreteCombo.zip
+          ls -la dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ConcreteCombo-Windows
+          path: dist/windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ConcreteCombo-Linux
+          path: dist/linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ConcreteCombo-macOS
+          path: dist/mac

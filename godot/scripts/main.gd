@@ -23,6 +23,11 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	process_priority = -200   ## Eingaben vor der Spielphysik verteilen
+	# Steam-/Desktop-Version: beim allerersten Start im Vollbild
+	if OS.has_feature("steam") and not Save.d.has("window_set"):
+		Save.d.window = 2
+		Save.d.window_set = true
+		Save.persist()
 	apply_window.call_deferred()
 	var cs := Node.new()
 	cs.name = "CamStep"
@@ -73,6 +78,10 @@ func _ready() -> void:
 		var gc := Node.new()
 		gc.set_script(load("res://scripts/dev/gapcheck.gd"))
 		add_child(gc)
+	if "--bottest" in OS.get_cmdline_user_args():
+		var bt := Node.new()
+		bt.set_script(load("res://scripts/dev/bottest.gd"))
+		add_child(bt)
 	if "--feeltest" in OS.get_cmdline_user_args():
 		var ft := Node.new()
 		ft.set_script(load("res://scripts/dev/feeltest.gd"))
@@ -242,6 +251,7 @@ func window_label() -> String:
 
 func cycle_window() -> void:
 	Save.d.window = (int(Save.d.get("window", 0)) + 1) % WINDOWS.size()
+	Save.d.window_set = true
 	apply_window()
 
 

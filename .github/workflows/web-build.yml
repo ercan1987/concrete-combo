@@ -41,10 +41,14 @@ jobs:
           mkdir -p build
           $GODOT --headless --path godot --export-release "Web" ../build/index.html
           cp build/index.* .
+          # Musik liegt im Web nicht im Spielpaket, sondern wird einzeln nachgeladen (schnellerer Start)
+          mkdir -p music
+          rm -f music/*.ogg
+          cp godot/assets/music/*.ogg music/
 
       - name: Ergebnis committen
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.*
+          git add index.* music
           git diff --cached --quiet || (git commit -m "Web-Build aktualisiert" && git push)
