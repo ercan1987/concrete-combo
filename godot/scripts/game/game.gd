@@ -19,7 +19,7 @@ class P:
 	var land_win := 0.0; var bail_t := 0.0; var board = null
 	var skip_release := false; var ollied := false
 	var safe_x := 0.0; var safe_y := 0.0; var resp_x := 0.0; var resp_y := 0.0; var resp_t := 0.0
-	var hazard := false; var land_t := 0.0; var land_imp := 0.0; var sketch_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
+	var hazard := false; var land_t := 0.0; var land_imp := 0.0; var sketch_t := 0.0; var cheer_t := 0.0; var trail: Array = []; var fakie_air := false; var last_spin := 0
 	var trick_end_t := -9.0; var tricks_in_air := 0
 	var fakie_t := 0.0          ## wie lange schon rückwärts (Boden) → automatischer Revert
 	var queued = null           ## vorgemerkter Trick {"k": "flip"/"grab", "dir": String, "t": float}
@@ -691,6 +691,7 @@ func bank_combo() -> void:
 				popup("LINIE GESCHAFFT!", Color("#7cf3ff"), 13.0)
 	if total >= 8000:
 		Audio.play("cheer", clampf(0.45 + total / 60000.0, 0.45, 1.0))
+		p.cheer_t = maxf(p.cheer_t, 1.0)
 	var was := special_on
 	spec = minf(1.0, spec + total / 4500.0)
 	if spec >= 1.0 and not was:
@@ -794,6 +795,7 @@ func check_goals() -> void:
 			Stats.ev("goal", lid, mode, 0, {"g": g.id})
 			confetti(p.x, p.y, p.z, 30)
 			big_moment(0.0, 0.0, 0.25, Color("#3ddc97"))
+			p.cheer_t = 1.4
 			Audio.play("goal")
 			Audio.play("cash")
 			Save.persist()
@@ -2009,6 +2011,8 @@ func _sim(dt: float) -> bool:
 		if spec <= 0:
 			spec = 0
 			special_on = false
+	if p.cheer_t > 0:
+		p.cheer_t -= dt
 	if p.sketch_t > 0:
 		p.sketch_t -= dt
 	if p.land_t > 0:

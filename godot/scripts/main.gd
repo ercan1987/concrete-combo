@@ -473,6 +473,8 @@ func _dbg(cmd: String) -> void:
 		state = "community"
 	elif cmd.begins_with("hud:"):
 		ui.visible = cmd.ends_with("1")
+	elif cmd == "cheer":
+		game.p.cheer_t = 1.4
 	elif cmd.begins_with("tp:"):
 		var a := cmd.substr(3).split(",")
 		game.p.x = float(a[0]); game.p.y = float(a[1]); game.p.safe_x = game.p.x; game.p.safe_y = game.p.y

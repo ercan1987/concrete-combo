@@ -16,7 +16,7 @@ func rig_state() -> Dictionary:
 	var p = game.p
 	var st := {"hd": p.hd, "st": p.st, "speed": Vector2(p.vx, p.vy).length() if p.st == "air" else p.s, "crouch": p.crouch,
 		"land_t": p.land_t, "pushing": p.pushing, "bal": p.bal, "vz": p.vz, "bail_t": p.bail_t,
-		"air_t": game.now - p.air_at, "sketch": p.sketch_t, "land_imp": p.land_imp, "charge": p.charge}
+		"air_t": game.now - p.air_at, "sketch": p.sketch_t, "land_imp": p.land_imp, "charge": p.charge, "cheer": p.cheer_t}
 	if p.wr != null:
 		st.wr = p.wr.side
 	if p.st == "bail":

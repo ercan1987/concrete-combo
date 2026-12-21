@@ -31,6 +31,11 @@ var prev_hd := 0.0
 var turn := 0.0
 var grab_in := 0.0
 var bail_rot := 0.0
+var crouch_v := 0.0       ## Feder-Geschwindigkeit der Hocke (Nachfedern nach Landungen)
+var idle_time := 0.0
+var hf_s = null           ## nachgezogene Handpositionen (Folgebewegung der Arme)
+var hb_s = null
+var _dt := 0.016
 
 # Ergebnis der Pose (Stance-Raum, vor Drehung)
 var J := {}
@@ -259,8 +264,30 @@ func update(dt: float, st: Dictionary) -> void:
 				push_amt = move_toward(push_amt, 0.0, dt * 6)
 				push_ph = 0.0
 			arms = "ride"
+			# hohes Tempo: tiefer und nach vorn gelehnt (Abfahrtshocke)
+			var tuck := clampf((spd - 240.0) / 90.0, 0.0, 1.0) * (1.0 - push_amt)
+			crouch += 0.2 * tuck
+			lean_f += 0.09 * tuck
 			if spd < 8 and state == "ground":
 				arms = "idle"
+				idle_time += dt
+			else:
+				idle_time = 0.0
+			if idle_time > 2.5 and float(st.get("cheer", 0.0)) <= 0:
+				var g := _fidget(idle_time - 2.5)
+				torso_yaw += g.get("yaw", 0.0)
+				lean_f += g.get("lean", 0.0)
+				crouch += g.get("crouch", 0.0)
+				for hk in ["f", "b"]:
+					if g.has("h" + hk):
+						hand_t[hk] = g["h" + hk]
+				if g.has("arms"):
+					arms = g.arms
+			if float(st.get("cheer", 0.0)) > 0:
+				var ch := float(st.cheer)
+				var pump := absf(sin(ch * 9.0))
+				crouch += 0.25 * pump
+				arms = "cheer"
 			# Wackelige Landung: Oberkörper rudert, Brett kippelt
 			var sk2 := float(st.get("sketch", 0.0))
 			if sk2 > 0:
@@ -347,6 +374,8 @@ func update(dt: float, st: Dictionary) -> void:
 				arms = "christ" if spec2.get("christ", false) else "grab_" + str(spec2.get("free", "up"))
 			else:
 				grab_in = 0.0
+				if float(st.get("cheer", 0.0)) > 0:
+					arms = "cheer"
 				var vz: float = st.get("vz", 0.0)
 				crouch = 0.45 + clampf(-vz / 400.0, -0.2, 0.3)
 				# Ollie: Tail schlägt auf (Nose hoch), vorderer Fuß zieht das Brett nach vorn, am Scheitel Beine anziehen
@@ -443,7 +472,12 @@ func update(dt: float, st: Dictionary) -> void:
 			ff_free = Vector3(6 * k, 3 + 4 * a, 0.5 + 3 * a)
 			bf_free = Vector3(-6 * k, -2 - 3 * a, 0.5 + 2 * a)
 
-	crouch_s = lerpf(crouch_s, clampf(crouch, 0, 1), minf(1, dt * 18))
+	# Hocke als gedämpfte Feder: Landungen federn sichtbar nach, statt hart einzurasten
+	var tgt_c := clampf(crouch, 0, 1)
+	var hdt := minf(dt, 0.033)
+	crouch_v += ((tgt_c - crouch_s) * 320.0 - crouch_v * 24.0) * hdt
+	crouch_s = clampf(crouch_s + crouch_v * hdt, -0.1, 1.15)
+	_dt = dt
 	_build(torso_yaw, deg_to_rad(body_yaw), lean_f, lean_b, arms, hand_t, ff_free, bf_free, feet_lift, spread, bal, st)
 
 
@@ -510,6 +544,10 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 		"plant":
 			hf = sh_f + lat * 6 + Vector3(0, 0, 6)
 			hb = Vector3(0, -1.5, 0.5)
+		"cheer":
+			var pm := sin(t * 11.0) * 2.0
+			hf = sh_f + lat * 3.5 + up * (11.0 * k + pm) + fwd * 1.0
+			hb = sh_b - lat * 3.5 + up * (11.0 * k - pm) + fwd * 1.0
 		_:
 			hf = sh_f + lat * 2 + fwd * 1.5 - Vector3(0, 0, 10.5 * k)
 			hb = sh_b - lat * 2 + fwd * 1.5 - Vector3(0, 0, 10.5 * k)
@@ -523,8 +561,18 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 			_: fa = lat * 8
 		hf = sh_f + fa
 		hb = sh_b + Vector3(fa.x * -1, fa.y, fa.z) if free != "" else sh_b - lat * 6
-	if hand_t.has("f"): hf = hand_t.f
-	if hand_t.has("b"): hb = hand_t.b
+	# Folgebewegung: freie Hände hängen der Zielposition minimal hinterher (Nachschwingen)
+	var lag := minf(1.0, _dt * 16.0)
+	if hand_t.has("f"):
+		hf = hand_t.f
+	elif hf_s != null and (hf_s as Vector3).distance_to(hf) < 14.0 * k:
+		hf = (hf_s as Vector3).lerp(hf, lag)
+	if hand_t.has("b"):
+		hb = hand_t.b
+	elif hb_s != null and (hb_s as Vector3).distance_to(hb) < 14.0 * k:
+		hb = (hb_s as Vector3).lerp(hb, lag)
+	hf_s = hf
+	hb_s = hb
 	var el_hint := -fwd * 0.6 - Vector3(0, 0, 0.5)
 	var el_f := ik(sh_f, hf, la, la, el_hint + lat * 0.4)
 	var el_b := ik(sh_b, hb, la, la, el_hint - lat * 0.4)
@@ -541,6 +589,49 @@ func _build(torso_yaw: float, body_yaw: float, lean_f: float, lean_b: float, arm
 				J[key] = global_basis * J[key]
 			else:
 				J[key] = global_pivot + global_basis * (J[key] - global_pivot)
+
+
+## Leerlauf-Gesten je Crew-Mitglied (nach 2,5 s Stillstand, wechseln alle ~3 s)
+func _fidget(it: float) -> Dictionary:
+	var cyc := 3.4
+	var idx := int(it / cyc) % 2
+	var ph := fmod(it, cyc) / cyc
+	var env := sin(clampf(ph / 0.85, 0, 1) * PI)   # weich rein und raus
+	var g := {}
+	match hair_style:
+		"spiky":   # Kai: nickt zur Musik / dehnt den Nacken
+			if idx == 0:
+				g.lean = sin(it * TAU * 2.0) * 0.07 * env
+				g.crouch = absf(sin(it * TAU * 2.0)) * 0.06 * env
+			else:
+				g.yaw = sin(ph * TAU) * 0.5 * env
+		"pony":    # Mila: richtet den Zopf / schaut sich um
+			if idx == 0:
+				g.hb = Vector3(-1.0 * k, 1.5, 33.0 * k) * env + Vector3(-3.0 * k, 5.0 * k, 9.0 * k) * (1.0 - env)
+				g.arms = "relaxed"
+			else:
+				g.yaw = sin(ph * TAU) * 0.6 * env
+		"locs":    # Theo: schaut sich lässig um / wippt
+			if idx == 0:
+				g.yaw = sin(ph * TAU) * 0.75 * env
+			else:
+				g.crouch = sin(it * TAU * 1.5) * 0.05 * env
+		"bob":     # Yuki: hüpft auf den Zehen / streckt sich
+			if idx == 0:
+				g.crouch = absf(sin(it * TAU * 2.6)) * 0.12 * env
+			else:
+				g.hf = Vector3(1.0 * k, -2.0, 40.0 * k) * env + Vector3(2.0 * k, -5.0 * k, 9.0 * k) * (1.0 - env)
+				g.hb = Vector3(-1.0 * k, 2.0, 40.0 * k) * env + Vector3(-2.0 * k, 5.0 * k, 9.0 * k) * (1.0 - env)
+		"cap":     # Bruno: verschränkt die Arme / dreht die Schultern
+			if idx == 0:
+				g.hf = Vector3(2.0 * k, -1.0 * k, 23.0 * k)
+				g.hb = Vector3(-2.0 * k, 1.0 * k, 23.5 * k)
+				g.crouch = -0.05
+			else:
+				g.yaw = sin(ph * TAU * 2.0) * 0.35 * env
+		_:
+			g.yaw = sin(ph * TAU) * 0.4 * env
+	return g
 
 
 ## Welt-Offset (Pixel) eines Stance-Punkts nach Drehung um den Board-Kurs
