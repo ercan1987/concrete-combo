@@ -664,6 +664,7 @@ EN = {
 "Eintrag wählen, Enter drücken, dann die neue Taste oder den Gamepad-Knopf drücken. Esc bricht ab.": "Pick an entry, press Enter, then press the new key or gamepad button. Esc cancels.",
 "Enter / E: mit %s sprechen": "Enter / E: talk to %s", "Reden: mit %s sprechen": "Talk: talk to %s", "Tippen: mit %s sprechen": "Tap: talk to %s",
 "Spiel, Level, Figuren, Musik und Soundeffekte: Ercan Bastürk (eigene Produktion).": "Game, levels, characters, music and sound effects: Ercan Bastürk (original production).",
+"Instrument-Aufnahmen in der Musik: Karoryfer Samples (Unruly Drums, Growlybass, Emilyguitar) und Jeff Learman (jRhodes3d) – CC0 1.0.": "Instrument recordings used in the music: Karoryfer Samples (Unruly Drums, Growlybass, Emilyguitar) and Jeff Learman (jRhodes3d) – CC0 1.0.",
 "Erstellt mit der Godot Engine (godotengine.org), MIT-Lizenz.": "Made with the Godot Engine (godotengine.org), MIT license.",
 "Schrift „Pixelify Sans“ – SIL Open Font License 1.1.": "Font “Pixelify Sans” – SIL Open Font License 1.1.",
 "Symbol-Schrift: Auszug aus „DejaVu Sans“ – Bitstream-Vera-Lizenz.": "Symbol font: subset of “DejaVu Sans” – Bitstream Vera license.",

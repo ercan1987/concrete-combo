@@ -6,6 +6,7 @@ const CREDITS := """Concrete Combo
 Spiel, Level, Figuren, Musik und Soundeffekte: Ercan Bastürk (eigene Produktion).
 
 Erstellt mit der Godot Engine (godotengine.org), MIT-Lizenz.
+Instrument-Aufnahmen in der Musik: Karoryfer Samples (Unruly Drums, Growlybass, Emilyguitar) und Jeff Learman (jRhodes3d) – CC0 1.0.
 Schrift „Pixelify Sans“ – SIL Open Font License 1.1.
 Symbol-Schrift: Auszug aus „DejaVu Sans“ – Bitstream-Vera-Lizenz.
 Online-Funktionen: Supabase.

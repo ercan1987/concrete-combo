@@ -13,6 +13,8 @@ var roll: AudioStreamPlayer
 var grind: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _sfx := {}
+var _var := {}            ## Effekt → Varianten
+var _last := {}           ## Effekt → zuletzt gespielte Variante
 var idx := 0
 var changed_at := 0.0
 var _gap := -1.0
@@ -35,7 +37,7 @@ func _ready() -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bn)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 	music = AudioStreamPlayer.new()
-	music.volume_db = 2.0
+	music.volume_db = -7.0   ## Tracks sind auf -13 LUFS gemastert → im Spiel ca. -20 LUFS unter den Effekten
 	music.bus = "Music"
 	add_child(music)
 	music.finished.connect(_on_finished)
@@ -43,7 +45,15 @@ func _ready() -> void:
 		var p := "res://assets/sfx/%s.wav" % n
 		if ResourceLoader.exists(p):
 			_sfx[n] = load(p)
-	for i in 10:
+			# Varianten (name_2, name_3 …) – bei jedem Abspielen zufällig eine, damit nichts mechanisch klingt
+			var vs: Array = [_sfx[n]]
+			for k in range(2, 7):
+				var pv := "res://assets/sfx/%s_%d.wav" % [n, k]
+				if ResourceLoader.exists(pv):
+					vs.append(load(pv))
+			if vs.size() > 1:
+				_var[n] = vs
+	for i in 14:
 		var a := AudioStreamPlayer.new()
 		a.bus = "SFX"
 		add_child(a)
@@ -197,14 +207,24 @@ func set_grind(on: bool) -> void:
 func play(n: String, vol: float = 1.0, pitch: float = 1.0) -> void:
 	if not Save.d.sfx or not _sfx.has(n):
 		return
+	var st: AudioStream = _sfx[n]
+	if _var.has(n):
+		var vs: Array = _var[n]
+		var k := randi() % vs.size()
+		if k == _last.get(n, -1):
+			k = (k + 1) % vs.size()
+		_last[n] = k
+		st = vs[k]
 	for a in _pool:
 		if not a.playing:
-			a.stream = _sfx[n]
+			a.stream = st
 			a.volume_db = linear_to_db(maxf(0.001, vol))
 			a.pitch_scale = pitch
 			a.play()
 			return
-	_pool[0].stream = _sfx[n]
+	_pool[0].stream = st
+	_pool[0].volume_db = linear_to_db(maxf(0.001, vol))
+	_pool[0].pitch_scale = pitch
 	_pool[0].play()
 
 
