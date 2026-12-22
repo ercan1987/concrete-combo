@@ -170,7 +170,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 		if mode == "daily":
 			_load_online_ghost()
 	run = {"score": 0, "letters": {}, "lines": {}, "items": 0, "tape": false, "gaps": {}, "grinds": {}, "lips": {}, "best_combo": 0, "max_spin": 0,
-		"max_air": 0.0, "max_manual": 0.0, "grind_time": {}, "cash": 0, "goals_new": [], "new_best": false}
+		"max_air": 0.0, "max_manual": 0.0, "grind_time": {}, "cash": 0, "goals_new": [], "new_best": false, "bails": 0, "clean": 0}
 	p = P.new()
 	p.x = geo.start.x; p.y = geo.start.y; p.m = geo.start.z; p.hd = geo.start.z
 	if opts.has("spawn"):
@@ -677,6 +677,8 @@ func bank_combo() -> void:
 	var mult: int = combo.tricks.size()
 	var total: int = int(round(combo.base)) * mult
 	run.score += total
+	if int(run.get("bails", 0)) == 0:
+		run.clean = run.score
 	run.best_combo = maxi(run.best_combo, total)
 	if rule == "combo" and total > 0:
 		_combo_over = true
@@ -778,6 +780,7 @@ func goal_done(g: SkateGoal) -> bool:
 		"air": return run.max_air >= g.value
 		"lip": return run.lips.has(g.tag)
 		"line": return run.lines.has(g.tag)
+		"clean": return int(run.get("clean", 0)) >= g.value
 	return false
 
 
@@ -1357,6 +1360,8 @@ func award_air() -> void:
 
 
 func bail() -> void:
+	if p.st != "bail":
+		run.bails = int(run.get("bails", 0)) + 1
 	if mode == "adv" and p.st != "bail":
 		Adv.on_bail(v_len() > 170)
 	p.wr = null

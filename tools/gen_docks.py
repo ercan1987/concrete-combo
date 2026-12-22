@@ -144,6 +144,7 @@ def build():
     m.goal("x0", "grindtime", "Grinde 4 Sekunden auf der Kranbrücke", 500, 4, tag="Kranbrücke")
     m.goal("x1", "gap", "Gap: Leichter-Hüpfer", 500, tag="Leichter-Hüpfer")
     m.goal("x2", "gap", "Gap: Container-Kette", 400, tag="Container-Kette")
+    m.goal("x3", "gap", "Gap: Hütten-Drop auf Steg 4", 400, tag="Hütten-Drop")
     m.goal("combo", "line", "Linie: Gangway grinden, dann Schiffs-Drop", 600, tag="Gangway+Schiffs-Drop")
 
     m.write((800, 1060, UP))

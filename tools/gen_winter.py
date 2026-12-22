@@ -98,6 +98,7 @@ def build():
     m.goal("x0", "gap", "Gap: Big Air", 600, tag="Big Air")
     m.goal("x1", "spin", "Spin 720° oder mehr", 600, 720)
     m.goal("x2", "grind", "Grinde die Rainbow Rail", 400, tag="Rainbow Rail")
+    m.goal("x3", "gap", "Gap: Spine-Box-Transfer", 400, tag="Spine-Box-Transfer")
     m.goal("combo", "line", "Linie: Big Air, dann Superpipe-Lip", 600, tag="Big Air+Superpipe")
 
     m.write((300, 520, RIGHT))

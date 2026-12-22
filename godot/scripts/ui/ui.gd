@@ -466,7 +466,7 @@ func shop_buy() -> void:
 			cs.skins.append(row.i); cs.skin = row.i; flash(row.label + " gekauft!")
 	else:
 		if row.get("story", "") != "":
-			flash(LD("Belohnung: alle 10 Ziele in Kapitel %d", "Reward: all 10 goals in chapter %d") % Story.CH[row.story].n); Audio.play("deny"); return
+			flash(LD("Belohnung: alle Ziele in Kapitel %d", "Reward: all goals in chapter %d") % Story.CH[row.story].n); Audio.play("deny"); return
 		if row.get("sponsor", false):
 			flash("Nur über Sponsoren-Aufträge (Profil)"); Audio.play("deny"); return
 		if row.owned:
@@ -976,6 +976,7 @@ func goals_panel(x: float, y: float, w: float, lid: String, goals: Array, show_c
 	var done: Dictionary = Save.d.goals.get(lid, {})
 	ut("Ziele  %d/%d" % [done.size(), goals.size()], x, y, 9, Color("#7cc4ff"))
 	y += 14
+	var rh := 10.0 if goals.size() > 10 else 11.0
 	for g in goals:
 		if g == null: continue
 		var dn := done.has(g.id)
@@ -985,7 +986,7 @@ func goals_panel(x: float, y: float, w: float, lid: String, goals: Array, show_c
 		ut(g.text, x + 10, y, 7, Color("#bdf5d8") if dn else Color.WHITE, "left", 600)
 		if show_cash:
 			ut(CC.money(g.cash), x + w, y, 7, Color(1, 209 / 255.0, 102 / 255.0, 0.5) if dn else Color("#ffd166"), "right", 600)
-		y += 11
+		y += rh
 
 
 func now_playing_badge(x: float, y: float, align := "left") -> void:
@@ -1269,7 +1270,7 @@ func draw_profile() -> void:
 		ut("%s / %s XP" % [CC.fmt(Prog.xp()), CC.fmt(Prog.xp_for(lv + 1))], 26, 82, 8, Color.WHITE, "left", 600)
 		xp_bar(26, 94, 200)
 		ut("Nächste Belohnung: " + ("Board" if (lv + 1) % 5 == 0 else ("Trick" if (lv + 1) % 2 == 0 else "Geld")) + " + " + CC.money(150 + (lv + 1) * 25), 26, 104, 7, Color("#ffd166"), "left", 600)
-		var rows := [["Erfolge", "%d / %d" % [Save.d.get("ach", {}).size(), Prog.ACH.size()]], ["Ziele", "%d / 100" % Save.total_goals()],
+		var rows := [["Erfolge", "%d / %d" % [Save.d.get("ach", {}).size(), Prog.ACH.size()]], ["Ziele", "%d / %d" % [Save.total_goals(), Data.goal_count()]],
 			["Verschiedene Tricks", str(int(Prog.stat("trick_kinds")))], ["Beste Combo", CC.fmt(Prog.stat("best_combo"))],
 			["Höchster Spin", "%d°" % int(Prog.stat("max_spin"))], ["Längster Grind", "%.1f s" % Prog.stat("max_grind")],
 			["Perfekte Landungen", str(int(Prog.stat("perfects")))], ["Gaps gefunden", str(int(Prog.stat("gaps")))],
@@ -1852,7 +1853,7 @@ func _menu_sub(name: String) -> String:
 		"Online": return "bis 8 Spieler"
 		"Community-Parks": return "NEU" if not Save.d.get("comm_seen", false) else ""
 		"Adventure": return "NEU" if not Save.d.has("adv") else "%d Aufträge" % Adv.done_count()
-		"Karriere": return "%d/100" % Save.total_goals()
+		"Karriere": return "%d/%d" % [Save.total_goals(), Data.goal_count()]
 		"Skater wählen": return Data.CHARS[int(Save.d.char)].name
 	return ""
 
@@ -1942,7 +1943,7 @@ func _menu_info(focus: String, m: Dictionary) -> void:
 		ut(Data.STATS[i][1], x, yy + i * 9, 6.5, Color(1, 1, 1, 0.85), "left", 600)
 		bars(x + 92, yy + 2 + i * 9, int(ch.stats[k]), mini(10, int(ch.stats[k]) + int(cs.up.get(k, 0))) - int(ch.stats[k]), 92)
 	ut(CC.money(Save.d.cash), 208, 194, 12, Color("#ffd166"))
-	ut("Ziele gesamt: %d/100" % Save.total_goals(), 208, 210, 7, Color("#bdf5d8"), "left", 600)
+	ut("Ziele gesamt: %d/%d" % [Save.total_goals(), Data.goal_count()], 208, 210, 7, Color("#bdf5d8"), "left", 600)
 
 
 func draw_levels() -> void:

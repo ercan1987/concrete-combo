@@ -117,6 +117,7 @@ def build():
     m.goal("x0", "grindtime", "Grinde 3 Sek. auf dem Kanalrohr", 500, 3, tag="Kanalrohr")
     m.goal("x1", "gap", "Gap: Wehr-Drop", 400, tag="Wehr-Drop")
     m.goal("x2", "gap", "Gap: Becken-Sprung", 500, tag="Becken-Sprung")
+    m.goal("x3", "gap", "Gap: Gartenhaus-Drop", 400, tag="Gartenhaus-Drop")
     m.goal("combo", "line", "Linie: Kanalrohr grinden, dann Wehr-Drop", 600, tag="Kanalrohr+Wehr-Drop")
 
     m.write((700, 60, DOWN))

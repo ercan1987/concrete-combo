@@ -120,6 +120,7 @@ def build():
     m.goal("x0", "grind", "Grinde einen Rolltreppen-Handlauf hoch", 400, tag="Rolltreppe-Handlauf")
     m.goal("x1", "gap", "Gap: Galerie-Drop", 400, tag="Galerie-Drop")
     m.goal("x2", "grindtime", "Grinde 3 Sek. am Galerie-Geländer", 500, 3, tag="Galerie-Geländer")
+    m.goal("x3", "combo", "Combo über 6.000 Punkte", 500, 6000)
     m.goal("combo", "line", "Linie: Rolltreppen-Handlauf, dann Galerie-Drop", 600, tag="Rolltreppe-Handlauf+Galerie-Drop")
 
     m.write((800, 920, UP))

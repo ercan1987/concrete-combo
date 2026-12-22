@@ -374,6 +374,7 @@ def build():
     m.goal("x0", "grindtime", "Grinde die ganze Rutsche runter (3 Sek.)", 500, 3, tag="Rutsche")
     m.goal("x1", "gap", "Gap: Turmsprung", 500, tag="Turmsprung")
     m.goal("x2", "lip", "Lip Trick am tiefen Ende", 400, tag="Tiefes Ende")
+    m.goal("x3", "gap", "Gap: Picknick-Sprung auf der Liegewiese", 400, tag="Picknick-Sprung")
     m.goal("combo", "line", "Linie: Beckenrand grinden, dann Deck-Drop", 600, tag="Beckenrand+Deck-Drop")
 
     m.write((960, 730, -math.pi / 2), (W, H))

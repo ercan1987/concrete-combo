@@ -106,6 +106,7 @@ def build():
     m.goal("x0", "combo", "Combo über 8.000 Punkte", 600, 8000)
     m.goal("x1", "grind", "Grinde eine Granit-Ledge", 300, tag="Granit-Ledge")
     m.goal("x2", "gap", "Gap: Taxi-Hopping", 400, tag="Taxi-Hopping")
+    m.goal("x3", "clean", "Sauberer Lauf: 25.000 Punkte ohne Sturz", 600, 25000)
     m.goal("combo", "line", "Linie: Arkaden-Hubba, dann Pyramiden-Drop", 600, tag="Arkaden-Handlauf+Pyramiden-Drop")
 
     m.write((900, 320, UP + 3.14159))

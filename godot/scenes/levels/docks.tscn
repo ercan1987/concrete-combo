@@ -97,6 +97,15 @@ cash = 400
 
 [sub_resource type="Resource" id="goal_10"]
 script = ExtResource("goal")
+id = "x3"
+type = "gap"
+value = 0
+tag = "Hütten-Drop"
+text = "Gap: Hütten-Drop auf Steg 4"
+cash = 400
+
+[sub_resource type="Resource" id="goal_11"]
+script = ExtResource("goal")
 id = "combo"
 type = "line"
 value = 0
@@ -114,7 +123,7 @@ wall_text = "PIER 4"
 wall_text_x = 300
 collect_name = "Rettungsringe"
 collect_icon = "ring"
-goals = Array[ExtResource("goal")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3"), SubResource("goal_4"), SubResource("goal_5"), SubResource("goal_6"), SubResource("goal_7"), SubResource("goal_8"), SubResource("goal_9"), SubResource("goal_10")])
+goals = Array[ExtResource("goal")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3"), SubResource("goal_4"), SubResource("goal_5"), SubResource("goal_6"), SubResource("goal_7"), SubResource("goal_8"), SubResource("goal_9"), SubResource("goal_10"), SubResource("goal_11")])
 
 [node name="Start" type="Marker2D" parent="."]
 position = Vector2(800, 1060)

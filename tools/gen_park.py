@@ -125,6 +125,7 @@ def build():
     m.goal("x0", "air", "Air: 90 px hoch", 500, 90)
     m.goal("x1", "gap", "Gap: Spine-Transfer", 400, tag="Spine-Transfer")
     m.goal("x2", "lip", "Lip Trick auf der Mega-Rampe", 400, tag="Mega-Rampe")
+    m.goal("x3", "grind", "Grinde die Kinked Rail auf der Wiesen-Plaza", 400, tag="Kinked Rail")
     m.goal("combo", "line", "Linie: Bowl-Drop, dann Bowl-Coping grinden", 600, tag="Bowl-Drop+Bowl")
 
     m.write((900, 400, UP))

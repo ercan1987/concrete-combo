@@ -125,6 +125,7 @@ def build():
     m.goal("x0", "grind", "Rutsch die Seilrutsche runter", 500, tag="Seilrutsche")
     m.goal("x1", "gap", "Gap: Häuserschlucht", 500, tag="Häuserschlucht")
     m.goal("x2", "gap", "Gap: Hochsprung", 400, tag="Hochsprung")
+    m.goal("x3", "grind", "Grinde eine Dach-Rail", 400, tag="Dach-Rail")
     m.goal("combo", "line", "Linie: Planke grinden, dann Dachsprung", 600, tag="Planke+Dachsprung")
 
     m.write((240, 1060, UP))

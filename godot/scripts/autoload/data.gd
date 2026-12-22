@@ -172,6 +172,14 @@ const LEVELS := [
 ## Name + Kurzinfo für die Level-Auswahl (ohne die Szene laden zu müssen)
 var level_info: Array = []
 
+
+## Anzahl aller Karriere-Ziele über alle Level
+func goal_count() -> int:
+	var n := 0
+	for li in level_info:
+		n += li.goals.size()
+	return n
+
 var TRICKS: Dictionary = {}
 
 

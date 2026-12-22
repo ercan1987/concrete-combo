@@ -2,7 +2,7 @@ class_name Modes
 ## Spielmodi, Tages-Challenge und Modifikatoren.
 
 const INFO := {
-	"career": {"name": "Karriere", "desc": "2 Minuten, 10 Ziele pro Level, Geld verdienen"},
+	"career": {"name": "Karriere", "desc": "2 Minuten, 11 Ziele pro Level, Geld verdienen"},
 	"free": {"name": "Free Skate", "desc": "Ohne Zeitlimit üben"},
 	"tutorial": {"name": "Tutorial", "desc": "Die Grundlagen in 3 Minuten"},
 	"score": {"name": "Highscore", "desc": "2 Minuten – die meisten Punkte gewinnen"},

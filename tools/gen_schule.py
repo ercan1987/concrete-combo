@@ -158,6 +158,7 @@ def build():
     m.goal("x0", "grind", "Grinde die Große Hubba", 400, tag="Große Hubba")
     m.goal("x1", "gap", "Gap: Große Treppe", 500, tag="Große Treppe")
     m.goal("x2", "manual", "Manual 4 Sekunden (Manual-Kette!)", 400, 4)
+    m.goal("x3", "clean", "Sauberer Lauf: 15.000 Punkte ohne Sturz", 500, 15000)
     m.goal("combo", "line", "Linie: Altbautreppe-Handlauf, dann Pausenmauer", 600, tag="Altbautreppe-Handlauf+Pausenmauer")
 
     m.write((850, 400, UP))

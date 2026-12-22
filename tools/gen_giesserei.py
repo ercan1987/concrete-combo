@@ -100,6 +100,7 @@ def build():
     m.goal("x0", "gap", "Gap: Lava-Sprung", 500, tag="Lava-Sprung")
     m.goal("x1", "grindtime", "Grinde 3 Sek. über den Laufsteg-Träger", 500, 3, tag="Laufsteg-Träger")
     m.goal("x2", "grind", "Grinde eine Rinnen-Rail über die Lava", 400, tag="Rinnen-Rail")
+    m.goal("x3", "clean", "Sauberer Lauf: 35.000 Punkte ohne Sturz", 700, 35000)
     m.goal("combo", "line", "Linie: Catwalk-Geländer, dann Laufsteg-Träger", 600, tag="Catwalk-Geländer+Laufsteg-Träger")
 
     m.write((950, 900, UP))
