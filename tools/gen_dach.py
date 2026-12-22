@@ -48,6 +48,18 @@ def build():
     for (roof, x, y, w) in [("Altbau", 560, 1220, 320), ("Werkstatt", 970, 780, 370), ("Garage", 60, 780, 300)]:
         m.rail(x, y, w, 0, R[roof][0] + 12, "pipe", "Dachgeländer", post_base=R[roof][0], sort_add=R[roof][1] - y + 1)
 
+    # ===== Street-Spots auf den Dächern: Ledges, Manual-Pads, Flat-Rails =====
+    for (roof, x, y, w, h, up, tg) in [
+        ("Startdach", 110, 1040, 170, 24, 10, "Dach-Ledge"), ("Altbau", 610, 1010, 170, 24, 10, "Dach-Ledge"),
+        ("Bürodach", 1030, 1010, 150, 32, 6, "Manual-Pad"), ("Garage", 100, 610, 160, 24, 10, "Dach-Ledge"),
+        ("Werkstatt", 1000, 620, 170, 24, 10, "Dach-Ledge"), ("Turmdach", 1080, 200, 150, 32, 6, "Manual-Pad"),
+        ("Hochhaus", 1470, 820, 180, 24, 12, "Dach-Ledge"), ("Lagerdach", 700, 640, 140, 32, 6, "Manual-Pad"),
+    ]:
+        m.box_on(x, y, w, h, up, "ledge", on=R[roof], tag=tg)
+    for (roof, x, y, w) in [("Startdach", 230, 960, 170), ("Bürodach", 1180, 1070, 150), ("Lagerdach", 480, 600, 170),
+                            ("Werbedach", 600, 270, 200), ("Hochhaus", 1480, 960, 220)]:
+        m.rail(x, y, w, 0, R[roof][0] + 12, "rail", "Dach-Rail", post_base=R[roof][0], sort_add=R[roof][1] - y + 1)
+
     # Parkdeck mit Autos, Werbedach mit Plakatwand, Hochhaus mit Wasserturm
     for i, x in enumerate((90, 200, 310)):
         m.box_on(x, 100, 70, 110, 22, "car", on=R["Parkdeck"], tag="Auto", color=i + 1)

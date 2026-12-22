@@ -75,6 +75,23 @@ def build():
     m.gap("Leichter-Hüpfer", 500, (1420, 410, 60, 90), (1536, 420, 70, 64))
     m.gap("Leichter-Hüpfer", 500, (1536, 420, 70, 64), (1640, 340, 144, 200))
 
+    # ===== 4b) Stege bekommen eigene Spots =====
+    # Steg 1: langes Geländer und Fischkisten
+    m.rail(180, 360, 0, 280, 10, "rail", "Steg-Geländer")
+    m.box(120, 720, 120, 28, 12, "crate", tag="Fischkisten")
+    m.box(130, 860, 60, 40, 22, "crate", tag="Netzkiste")
+    # Steg 2: Netzrolle, Poller-Ledge, Manual-Pad
+    m.box(740, 360, 70, 40, 18, "crate", tag="Netzrolle")
+    m.box(745, 700, 110, 20, 8, "ledge", tag="Poller-Ledge")
+    m.box(760, 820, 80, 40, 6, "ledge", tag="Manual-Pad")
+    # Steg 3: Rail über die halbe Länge, Kistenstapel
+    m.rail(1400, 600, 0, 300, 12, "rail", "Steg-Rail")
+    m.box(1340, 340, 120, 30, 12, "crate", tag="Kistenreihe")
+    # Steg 4: Fischerhütte mit Bank
+    m.box(1660, 640, 104, 70, 30, "cabin", tag="Fischerhütte")
+    m.ramp(1660, 710, 104, 46, 30, N, "bank", mat="wood", tag="Hütten-Bank")
+    m.gap("Hütten-Drop", 300, (1660, 640, 104, 70), (1640, 360, 144, 280))
+
     # ===== 5) Frachter mit Gangway =====
     m.box(330, 760, 320, 180, 48, "ship", tag="Frachter", label="MS BETON")
     m.ramp(650, 860, 70, 50, 48, W, "bank", mat="metal", tag="Gangway")
@@ -99,6 +116,11 @@ def build():
     m.box(1580, 1060, 60, 40, 30, "crate")
     m.box(1700, 1120, 60, 50, 24, "crate")
     m.ramp(1720, 1030, 64, 70, 30, W, "quarter", mat="metal", tag="Kühlhaus-Quarter")
+    # Südkai: Kaimauer-Rail und Bänke am Wasser
+    m.rail(40, 1024, 200, 0, 12, "pipe", "Kaigeländer")
+    m.rail(740, 1024, 120, 0, 12, "pipe", "Kaigeländer")
+    m.box(60, 1110, 140, 22, 12, "bench", tag="Hafenbank")
+    m.box(760, 1100, 120, 22, 12, "bench", tag="Hafenbank")
     for (x, y) in [(120, 1060), (760, 1150), (1380, 1050), (1440, 1150)]:
         m.decor(x, y, "lamp")
     for (x, y, v) in [(200, 1140, 0), (220, 1150, 2), (1400, 1100, 1)]:

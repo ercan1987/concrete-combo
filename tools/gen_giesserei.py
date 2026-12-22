@@ -47,8 +47,8 @@ def build():
     m.rail(1100, 540, 420, 0, 14, "rail", "Kranschiene")
     m.ramp(1120, 330, 70, 110, 28, E, "bank", mat="steel", tag="Schlackenhügel")
     m.ramp(1190, 330, 70, 110, 28, W, "bank", mat="steel", tag="Schlackenhügel")
-    m.gap("Schlacken-Transfer", 350, (1140, 330, 50, 110), (1192, 300, 160, 170))
-    m.gap("Schlacken-Transfer", 350, (1190, 330, 50, 110), (1040, 300, 152, 170))
+    m.gap("Schlacken-Transfer", 350, (1140, 330, 50, 110), (1192, 300, 330, 170))
+    m.gap("Schlacken-Transfer", 350, (1190, 330, 50, 110), (990, 300, 202, 170))
 
     # ===== 3) Laufstege (70) mit Geländer und Stahlträger-Steg =====
     m.box(100, 90, 600, 70, CW, "catwalk", tag="Laufsteg", open_front=[(100, 180)])

@@ -396,7 +396,7 @@ script = ExtResource("gap")
 gap_name = "Schlacken-Transfer"
 points = 350
 takeoff = Rect2i(1140, 330, 50, 110)
-landing = Rect2i(1192, 300, 160, 170)
+landing = Rect2i(1192, 300, 330, 170)
 both_ways = false
 
 [node name="Gap4" type="Node2D" parent="Gaps"]
@@ -404,7 +404,7 @@ script = ExtResource("gap")
 gap_name = "Schlacken-Transfer"
 points = 350
 takeoff = Rect2i(1190, 330, 50, 110)
-landing = Rect2i(1040, 300, 152, 170)
+landing = Rect2i(990, 300, 202, 170)
 both_ways = false
 
 [node name="Catwalk4" type="Node2D" parent="Objects"]

@@ -550,6 +550,136 @@ sort_add = 21
 tag = "Dachgeländer"
 post_base = 30
 
+[node name="Ledge1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(110, 1040)
+size = Vector2i(170, 24)
+height = 50
+kind = "ledge"
+tag = "Dach-Ledge"
+base_h = 40
+sort_add = 176.3
+
+[node name="Ledge2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(610, 1010)
+size = Vector2i(170, 24)
+height = 70
+kind = "ledge"
+tag = "Dach-Ledge"
+base_h = 60
+sort_add = 206.3
+
+[node name="Ledge3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1030, 1010)
+size = Vector2i(150, 32)
+height = 90
+kind = "ledge"
+tag = "Manual-Pad"
+base_h = 84
+sort_add = 198.3
+
+[node name="Ledge4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(100, 610)
+size = Vector2i(160, 24)
+height = 40
+kind = "ledge"
+tag = "Dach-Ledge"
+base_h = 30
+sort_add = 166.3
+
+[node name="Ledge5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1000, 620)
+size = Vector2i(170, 24)
+height = 74
+kind = "ledge"
+tag = "Dach-Ledge"
+base_h = 64
+sort_add = 156.3
+
+[node name="Ledge6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1080, 200)
+size = Vector2i(150, 32)
+height = 102
+kind = "ledge"
+tag = "Manual-Pad"
+base_h = 96
+sort_add = 188.3
+
+[node name="Ledge7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1470, 820)
+size = Vector2i(180, 24)
+height = 132
+kind = "ledge"
+tag = "Dach-Ledge"
+base_h = 120
+sort_add = 396.3
+
+[node name="Ledge8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(700, 640)
+size = Vector2i(140, 32)
+height = 54
+kind = "ledge"
+tag = "Manual-Pad"
+base_h = 48
+sort_add = 128.3
+
+[node name="Rail4" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(230, 1241)
+end = Vector2i(170, 0)
+height = 52
+kind = "rail"
+sort_add = 281
+tag = "Dach-Rail"
+post_base = 40
+
+[node name="Rail5" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1180, 1241)
+end = Vector2i(150, 0)
+height = 96
+kind = "rail"
+sort_add = 171
+tag = "Dach-Rail"
+post_base = 84
+
+[node name="Rail6" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(480, 801)
+end = Vector2i(170, 0)
+height = 60
+kind = "rail"
+sort_add = 201
+tag = "Dach-Rail"
+post_base = 48
+
+[node name="Rail7" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(600, 421)
+end = Vector2i(200, 0)
+height = 84
+kind = "rail"
+sort_add = 151
+tag = "Dach-Rail"
+post_base = 72
+
+[node name="Rail8" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1480, 1241)
+end = Vector2i(220, 0)
+height = 132
+kind = "rail"
+sort_add = 281
+tag = "Dach-Rail"
+post_base = 120
+
 [node name="Car1" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(90, 100)
@@ -719,7 +849,7 @@ tag = "Feuertreppe"
 sort_add = 90.2
 base_h = 60
 
-[node name="Rail4" type="Node2D" parent="Objects"]
+[node name="Rail9" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(1448, 471)
 end = Vector2i(254, 0)
@@ -729,7 +859,7 @@ sort_add = 95
 tag = "Feuertreppe-Handlauf"
 height2 = 132
 
-[node name="Rail5" type="Node2D" parent="Objects"]
+[node name="Rail10" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(880, 650)
 end = Vector2i(70, 0)
@@ -738,7 +868,7 @@ kind = "board"
 tag = "Planke"
 height2 = 66
 
-[node name="Rail6" type="Node2D" parent="Objects"]
+[node name="Rail11" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(380, 640)
 end = Vector2i(70, 0)
@@ -747,7 +877,7 @@ kind = "board"
 tag = "Planke"
 height2 = 50
 
-[node name="Rail7" type="Node2D" parent="Objects"]
+[node name="Rail12" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(700, 1171)
 end = Vector2i(0, 70)
@@ -757,7 +887,7 @@ sort_add = 371
 tag = "Planke"
 height2 = 62
 
-[node name="Rail8" type="Node2D" parent="Objects"]
+[node name="Rail13" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(1440, 1241)
 end = Vector2i(-570, 40)

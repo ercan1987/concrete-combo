@@ -6,6 +6,8 @@ const CASES := [
 	[1, "Tribünen-Drop", Vector2(1440, 200), 36.0, 90.0, 180.0, "y", 226.0, "down"],
 	[4, "Spine-Transfer", Vector2(640, 590), 0.0, 0.0, 280.0, "x", 806.0, "right"],
 	[4, "Spine-Transfer", Vector2(1000, 590), 0.0, 180.0, 280.0, "x", -834.0, "left"],
+	[2, "Hütten-Drop", Vector2(1712, 700), 30.0, 270.0, 200.0, "y", -652.0, "up"],
+	[9, "Schlacken-Transfer", Vector2(1060, 385), 0.0, 0.0, 260.0, "x", 1150.0, "right"],
 ]
 func _ready() -> void:
 	_run.call_deferred()
