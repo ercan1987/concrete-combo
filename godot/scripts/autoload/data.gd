@@ -148,19 +148,19 @@ const TRACKS := [
 ## Level-Themes: Boden, Wandstil, Rampenmaterial, Farbtönung, Nacht, Ambient-Partikel
 const THEMES := {
 	"hangar": {"floor": "concrete", "wall": "metal", "ramp": "wood", "tint": [0.95, 0.97, 1.04], "night": false, "amb": "dust", "side": "#2a2540"},
-	"school": {"floor": "asphalt", "wall": "brick", "ramp": "wood", "tint": [1, 1, 1.02], "night": false, "amb": "leaves", "side": "#6a4034"},
+	"school": {"floor": "asphalt", "wall": "brick", "ramp": "wood", "tint": [1.16, 1.15, 1.14], "night": false, "amb": "leaves", "side": "#6a4034"},
 	"docks": {"floor": "concrete", "wall": "warehouse", "ramp": "wood", "tint": [1.04, 0.96, 0.94], "night": false, "amb": "none", "side": "#2c3e50"},
 	"mall": {"floor": "tiles", "wall": "glass", "ramp": "metal", "tint": [0.98, 1, 1.04], "night": false, "amb": "none", "side": "#3a3f5a"},
 	"pool": {"floor": "pavers", "wall": "fence", "ramp": "concrete", "tint": [1.02, 1.0, 0.97], "night": false, "amb": "leaves", "side": "#4a5a3a"},
 	"park": {"floor": "smooth", "wall": "fence", "ramp": "concrete", "tint": [0.98, 1, 1.03], "night": false, "amb": "leaves", "side": "#4a5a3a"},
 	"plaza": {"floor": "pavers", "wall": "building", "ramp": "concrete", "tint": [0.9, 0.86, 1.05], "night": true, "amb": "none", "side": "#1c1830"},
 	"canal": {"floor": "smooth", "wall": "concrete", "ramp": "concrete", "tint": [0.92, 0.96, 1.05], "night": false, "amb": "none", "side": "#4a4e5a"},
-	"roof": {"floor": "gravel", "wall": "parapet", "ramp": "wood", "tint": [1.02, 0.92, 0.98], "night": false, "amb": "none", "side": "#3a2e40"},
+	"roof": {"floor": "gravel", "wall": "parapet", "ramp": "wood", "tint": [1.3, 1.2, 1.14], "night": false, "amb": "none", "side": "#3a2e40"},
 	"winter": {"floor": "snow", "wall": "cabin", "ramp": "wood", "tint": [0.97, 1, 1.05], "night": false, "amb": "snow", "side": "#5a4636"},
 	"airport": {"floor": "tiles", "wall": "glass", "ramp": "metal", "tint": [1.02, 1.02, 1.05], "night": false, "amb": "none", "side": "#3a4058"},
 	"apron": {"floor": "asphalt", "wall": "fence", "ramp": "concrete", "tint": [1.0, 1.0, 1.03], "night": false, "amb": "none", "side": "#4a5060"},
 	"garage": {"floor": "concrete", "wall": "parapet", "ramp": "concrete", "tint": [0.96, 0.97, 1.02], "night": false, "amb": "none", "side": "#3a3a48"},
-	"foundry": {"floor": "metal", "wall": "furnace", "ramp": "metal", "tint": [1.0, 0.86, 0.78], "night": true, "amb": "sparks", "side": "#24181a"},
+	"foundry": {"floor": "metal", "wall": "furnace", "ramp": "metal", "tint": [1.22, 1.02, 0.9], "night": true, "amb": "sparks", "side": "#24181a"},
 }
 
 ## Reihenfolge der Level in Karriere / Free Skate
