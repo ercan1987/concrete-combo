@@ -1202,6 +1202,11 @@ func hud() -> void:
 		var lc: Dictionary = game.last_combo
 		var a := minf(1, lc.t * 2)
 		ut(lc.text, VW / 2, cy0 + 2, 17, Color(Color("#ff6b81") if lc.bad else Color("#ffd166"), a), "center")
+		var rt: String = lc.get("rating", "")
+		if rt != "" and not lc.bad:
+			var pulse := 1.0 + 0.25 * maxf(0.0, lc.t - 2.0) / 0.4
+			var rc := Color("#ff6b81") if rt == "LEGENDÄR!" else (Color("#b28dff") if rt == "KRANK!" else Color("#7cf3ff"))
+			ut(rt, VW / 2, cy0 - 13, 10 * pulse, Color(rc, a), "center")
 		var sub: String = lc.get("sub", "")
 		if not lc.bad:
 			var names2: Array = lc.tricks.map(func(q): return q.name)

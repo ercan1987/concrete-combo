@@ -330,7 +330,7 @@ EN = {
 # ---------------- Spiel (Popups) ----------------
 "BAIL!": "BAIL!", "ABSTURZ!": "WIPEOUT!", "PERFEKT!": "PERFECT!", "Perfekte Landung": "Perfect Landing", "Revert": "Revert",
 "PASSANT!": "PEDESTRIAN!", "HÜRDENLAUF!": "HURDLE!", "Hürdenlauf": "Hurdle", "VORSICHT!": "WATCH OUT!", "PLATSCH!": "SPLASH!",
-"ZEIT!": "TIME!", "LOS!": "GO!", "SPECIAL!": "SPECIAL!", "NEUER TRICK!": "NEW TRICK!", "GAP: ": "GAP: ", "ZIEL: ": "GOAL: ",
+"ZEIT!": "TIME!", "LOS!": "GO!", "SPECIAL!": "SPECIAL!", "NEUER TRICK!": "NEW TRICK!", "LEGENDÄR!": "LEGENDARY!", "KRANK!": "SICK!", "STARK!": "NICE!", "NEUER COMBO-REKORD!": "NEW COMBO RECORD!", "GAP: ": "GAP: ", "ZIEL: ": "GOAL: ",
 "GOLDENES KUGELLAGER!": "GOLDEN BEARING!", "GOLD-KANTE!": "GOLD LEDGE!", "Gold-Kante": "Gold ledge",
 "GOLD-KANTE! Grinde die goldene Kante: +1.500": "GOLD LEDGE! Grind the golden ledge: +1,500",
 "Gold-Kante verschwunden": "Gold ledge gone", "DOPPELTE PUNKTE für 15 Sekunden!": "DOUBLE POINTS for 15 seconds!",

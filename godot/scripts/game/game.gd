@@ -682,7 +682,18 @@ func bank_combo() -> void:
 	run.best_combo = maxi(run.best_combo, total)
 	if rule == "combo" and total > 0:
 		_combo_over = true
-	last_combo = {"text": "+" + CC.fmt(total), "tricks": combo.tricks, "t": 2.4, "bad": false, "sub": ""}
+	var rating := ""
+	if total >= 40000:
+		rating = "LEGENDÄR!"
+	elif total >= 15000:
+		rating = "KRANK!"
+	elif total >= 5000:
+		rating = "STARK!"
+	var prev_best := int(Prog.stat("best_combo"))
+	last_combo = {"text": "+" + CC.fmt(total), "tricks": combo.tricks, "t": 2.4, "bad": false, "sub": "", "rating": rating}
+	if total > prev_best and prev_best >= 1500 and tut.is_empty():
+		toast("NEUER COMBO-REKORD!", Color("#7cf3ff"))
+		Audio.play("special", 0.6)
 	if not tut.is_empty() and mult >= 3:
 		tut.flag["combo3"] = true
 	for g in level.goals:
