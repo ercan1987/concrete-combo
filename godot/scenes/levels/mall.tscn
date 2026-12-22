@@ -809,6 +809,36 @@ tag = "Galerie-Ledge"
 base_h = 60
 sort_add = 260.3
 
+[node name="Kiosk2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(740, 40)
+size = Vector2i(100, 50)
+height = 82
+kind = "kiosk"
+tag = "Galerie-Kiosk"
+base_h = 60
+sort_add = 170.3
+
+[node name="Vending1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(24, 600)
+size = Vector2i(56, 30)
+height = 82
+kind = "vending"
+tag = "Getränkeautomat"
+base_h = 60
+sort_add = 70.3
+
+[node name="Vending2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1520, 560)
+size = Vector2i(56, 30)
+height = 82
+kind = "vending"
+tag = "Getränkeautomat"
+base_h = 60
+sort_add = 110.3
+
 [node name="Plant3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(120, 260.3)

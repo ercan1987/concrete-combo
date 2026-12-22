@@ -692,6 +692,25 @@ kind = "quarter"
 mat = "wood"
 tag = "Kammer-Quarter"
 
+[node name="Deko1" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1000, 1200)
+kind = "graffiti"
+text = "SCHICHT 3"
+color = 1
+scale_px = 3
+length = 150
+
+[node name="Deko2" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(280, 1180)
+kind = "grate"
+
+[node name="Deko3" type="Node2D" parent="Ground"]
+script = ExtResource("decal")
+position = Vector2(1300, 760)
+kind = "grate"
+
 [node name="Buchstabe1" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")
 position = Vector2(870, 590)

@@ -85,6 +85,11 @@ def build():
     m.zone(1520, 1080, 364, 204, "planks")
     m.ramp(1520, 1080, 60, 204, 36, W, "quarter", mat="wood", tag="Kammer-Quarter")
 
+    # Bodendetails
+    m.decal(1000, 1200, "graffiti", text="SCHICHT 3", color=1, scale_px=3, length=150)
+    m.decal(280, 1180, "grate")
+    m.decal(1300, 760, "grate")
+
     # ===== Sammelobjekte =====
     m.letters([(870, 590, 50), (900, 124, 82), (880, 340, 70), (500, 900, 28), (50, 900, 92)])
     m.collectibles([(150, 120, 80), (1750, 120, 80), (700, 630, 24), (1200, 1180, 20), (1840, 800, 70)])

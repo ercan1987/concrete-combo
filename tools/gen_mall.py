@@ -97,6 +97,11 @@ def build():
     m.box_on(60, 400, 120, 40, 12, "ledge", on=(GH, 700), tag="Galerie-Ledge")
     m.box_on(1420, 400, 120, 40, 12, "ledge", on=(GH, 700), tag="Galerie-Ledge")
 
+    # Galerie-Ausstattung: Kiosk oben, Getränkeautomaten in den Flügeln (alles abgrindbar)
+    m.box_on(740, 40, 100, 50, 22, "kiosk", on=(GH, 260), tag="Galerie-Kiosk")
+    m.box_on(24, 600, 56, 30, 22, "vending", on=(GH, 700), tag="Getränkeautomat")
+    m.box_on(1520, 560, 56, 30, 22, "vending", on=(GH, 700), tag="Getränkeautomat")
+
     # Deko im Obergeschoss
     for (x, y) in [(120, 120), (420, 80), (1150, 80), (1460, 140), (150, 500), (1450, 480)]:
         m.decor(x, y, "plant", on=(GH, 260 if y < 260 else 700))

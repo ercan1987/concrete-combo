@@ -362,6 +362,16 @@ func paint(t: Dictionary) -> Image:
 				Pix.disc(img, bx, by + 1, r, Color("#1c3626")); Pix.disc(img, bx, by, r, C.call([52, 96, 66]))
 				Pix.disc(img, bx - 1, by - 1, maxi(1, r - 2), C.call([84, 140, 86])); F.call(C.call([132, 186, 112]), bx - 2, by - r + 1, 2, 1)
 			front.call([120, 128, 146]); F.call(C.call([150, 158, 176]), 0, T, w, 2)
+		"table" when tag == "Tischtennisplatte":
+			F.call(C.call([34, 104, 78]), 0, 0, w, T)
+			F.call(C.call([46, 128, 96]), 1, 1, w - 2, 2)
+			F.call(Color("#f2f2ec"), 0, 0, w, 1); F.call(Color("#f2f2ec"), 0, T - 1, w, 1)
+			F.call(Color("#f2f2ec"), 0, 0, 1, T); F.call(Color("#f2f2ec"), w - 1, 0, 1, T)
+			F.call(Color("#e8e8e0"), 1, T / 2, w - 2, 1)
+			F.call(C.call([30, 30, 36]), w / 2 - 1, 0, 2, T); F.call(Color("#f8f8f4"), w / 2 - 1, 0, 2, 1)
+			F.call(C.call([22, 76, 58]), 0, T, w, 2)
+			F.call(C.call([60, 62, 72]), 4, T + 2, 3, Hh - 2); F.call(C.call([60, 62, 72]), w - 7, T + 2, 3, Hh - 2)
+			F.call(C.call([60, 62, 72]), w / 2 - 2, T + 2, 4, Hh - 2)
 		"bench", "table":
 			var wc: Array = [176, 120, 70] if k == "bench" else [188, 134, 82]
 			F.call(C.call(wc), 0, 0, w, T)

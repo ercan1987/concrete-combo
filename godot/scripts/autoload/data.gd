@@ -150,7 +150,7 @@ const THEMES := {
 	"hangar": {"floor": "concrete", "wall": "metal", "ramp": "wood", "tint": [0.95, 0.97, 1.04], "night": false, "amb": "dust", "side": "#2a2540"},
 	"school": {"floor": "asphalt", "wall": "brick", "ramp": "wood", "tint": [1.16, 1.15, 1.14], "night": false, "amb": "leaves", "side": "#6a4034"},
 	"docks": {"floor": "concrete", "wall": "warehouse", "ramp": "wood", "tint": [1.04, 0.96, 0.94], "night": false, "amb": "none", "side": "#2c3e50"},
-	"mall": {"floor": "tiles", "wall": "glass", "ramp": "metal", "tint": [0.98, 1, 1.04], "night": false, "amb": "none", "side": "#3a3f5a"},
+	"mall": {"floor": "tiles", "wall": "glass", "ramp": "metal", "tint": [0.9, 0.92, 0.98], "night": false, "amb": "none", "side": "#3a3f5a"},
 	"pool": {"floor": "pavers", "wall": "fence", "ramp": "concrete", "tint": [1.02, 1.0, 0.97], "night": false, "amb": "leaves", "side": "#4a5a3a"},
 	"park": {"floor": "smooth", "wall": "fence", "ramp": "concrete", "tint": [0.98, 1, 1.03], "night": false, "amb": "leaves", "side": "#4a5a3a"},
 	"plaza": {"floor": "pavers", "wall": "building", "ramp": "concrete", "tint": [0.9, 0.86, 1.05], "night": true, "amb": "none", "side": "#1c1830"},
