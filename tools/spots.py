@@ -7,6 +7,7 @@ Alle Vorlagen melden ihre Grundfläche an (claim); Überschneidungen brechen den
 """
 
 N, S, E, W = "N", "S", "E", "W"
+FILL_MARGIN = 0     # Abstand zwischen Hindernissen verschiedener Spots (beim Auffüllen größer)
 VEC = {N: (0, -1), S: (0, 1), E: (1, 0), W: (-1, 0)}
 
 
@@ -17,13 +18,22 @@ def _dir_of(v):
     raise ValueError(v)
 
 
-def claim(m, x, y, w, h, name, margin=0):
+def claim(m, x, y, w, h, name, margin=0, kind="solid", owner=None):
+    """Fläche anmelden. kind "solid" = Hindernis, "clear" = Lande-/Auslauffläche (darf sich mit anderen Landeflächen
+    überschneiden, aber nicht mit Hindernissen). Teile mit gleichem owner dürfen sich überlappen."""
     occ = m.__dict__.setdefault("occ", [])
     x0, y0, w0, h0 = x - margin, y - margin, w + 2 * margin, h + 2 * margin
-    for (ox, oy, ow, oh, on) in occ:
+    for e in occ:
+        ox, oy, ow, oh, on = e[:5]
+        ok = e[5] if len(e) > 5 else "solid"
+        oo = e[6] if len(e) > 6 else None
+        if owner is not None and oo == owner:
+            continue
+        if kind == "clear" and ok == "clear":
+            continue
         if x0 < ox + ow and ox < x0 + w0 and y0 < oy + oh and oy < y0 + h0:
             raise SystemExit("ÜBERLAPPUNG: %s %s mit %s %s" % (name, (x, y, w, h), on, (ox, oy, ow, oh)))
-    occ.append((x, y, w, h, name))
+    occ.append((x, y, w, h, name, kind, owner))
 
 
 def free(m, x, y, w, h, name="frei"):
@@ -52,11 +62,28 @@ def steps(m, x0, y0, x1, y1, n, look="wall", corner="SE", face=True):
 class T:
     """Lokaler Rahmen (LW x LH) an Weltposition (x, y), gedreht nach orient (lokal +y zeigt in diese Richtung)."""
 
+    _ids = 0
+
     def __init__(self, m, x, y, LW, LH, orient=S, name="Spot", do_claim=True):
         self.m, self.x, self.y, self.LW, self.LH, self.o = m, x, y, LW, LH, orient
-        if do_claim:
-            wx, wy, ww, wh = self.rect(0, 0, LW, LH)
-            claim(m, wx, wy, ww, wh, name)
+        T._ids += 1
+        self.owner = "%s#%d" % (name, T._ids)
+        self.name = name
+        self.do_claim = do_claim
+        WD, HT = m.size
+        wx, wy, ww, wh = self.rect(0, 0, LW, LH)
+        if wx < 16 or wy < 16 or wx + ww > WD - 16 or wy + wh > HT - 16:
+            raise SystemExit("AUSSERHALB: %s %s" % (name, (wx, wy, ww, wh)))
+
+    def _solid(self, r, margin=None):
+        if self.do_claim:
+            claim(self.m, r[0], r[1], r[2], r[3], self.name, margin=FILL_MARGIN if margin is None else min(margin, FILL_MARGIN), owner=self.owner)
+
+    def clear(self, lx, ly, lw, lh):
+        """Lande-/Auslauffläche dieses Spots freihalten."""
+        if self.do_claim:
+            r = self.rect(lx, ly, lw, lh)
+            claim(self.m, r[0], r[1], r[2], r[3], self.name, kind="clear", owner=self.owner)
 
     def rect(self, lx, ly, lw, lh):
         x, y, LW, LH, o = self.x, self.y, self.LW, self.LH, self.o
@@ -83,17 +110,20 @@ class T:
     # --- Bausteine im lokalen Rahmen ---
     def box(self, lx, ly, lw, lh, H, kind, front_open=(), **kw):
         x, y, w, h = self.rect(lx, ly, lw, lh)
+        self._solid((x, y, w, h))
         if front_open and self.o == S:
             kw["open_front"] = [(x + a, x + b) for (a, b) in front_open]
         self.m.box(x, y, w, h, H, kind, **kw)
 
     def ramp(self, lx, ly, lw, lh, H, ld, kind="bank", **kw):
         x, y, w, h = self.rect(lx, ly, lw, lh)
+        self._solid((x, y, w, h))
         self.m.ramp(x, y, w, h, H, self.d(ld), kind, **kw)
 
     def rail(self, lx0, ly0, lx1, ly1, z0, kind="rail", tag="", z1=None, **kw):
         x0, y0 = self.pt(lx0, ly0)
         x1, y1 = self.pt(lx1, ly1)
+        self._solid((min(x0, x1) - 6, min(y0, y1) - 6, abs(x1 - x0) + 12, abs(y1 - y0) + 12))
         if z1 is not None and z1 != z0:
             kw["height2"] = z1
         self.m.rail(x0, y0, x1 - x0, y1 - y0, z0, kind, tag, **kw)
@@ -118,6 +148,9 @@ class T:
                 self.rail(rx, ly + lh + 2, rx, ly - 2, rail_h, rail_kind, tag + "-Handlauf", z1=H + rail_h)
 
     def gap(self, name, pts, a, b, both=False):
+        self.clear(*b)
+        if both:
+            self.clear(*a)
         self.m.gap(name, pts, self.rect(*a), self.rect(*b), both)
 
     def zone(self, lx, ly, lw, lh, surface):
@@ -125,6 +158,7 @@ class T:
 
     def decor(self, lx, ly, kind, **kw):
         x, y = self.pt(lx, ly)
+        self._solid((x - 10, y - 20, 20, 24), margin=2)
         self.m.decor(x, y, kind, **kw)
 
 
@@ -203,6 +237,7 @@ def quarter_wall(m, x, y, tag, orient=S, L=300, H=40, mat="wood", deck="deck", d
     t = T(m, x, y, L, LH, orient, tag)
     t.box(0, 0, L, 30, H, deck, tag=tag + "-Deck")
     t.ramp(0, 30, L, depth, H, N, "quarter", mat=mat, tag=tag)
+    t.clear(0, 30 + depth, L, 120)
     return t
 
 
@@ -312,6 +347,7 @@ def wall_ride(m, x, y, tag, orient=S, L=220, H=56, kind="wall"):
     """Wand zum Wallriden mit Bank davor. Lokal L x 140."""
     t = T(m, x, y, L, 140, orient, tag)
     t.box(0, 0, L, 16, H, kind, ledge=False, tag=tag)
+    t.clear(0, 16, L, 54)
     t.ramp(20, 70, L - 40, 40, 14, N, "bank", mat="concrete", tag=tag + "-Bank")
     return t
 
@@ -343,8 +379,11 @@ def lamps(m, pts, kind="lamp", light=None):
             m.light(x, y - 30, 150, light)
 
 
-def _free_at(m, x, y, w, h, margin):
-    for (ox, oy, ow, oh, on) in m.__dict__.get("occ", []):
+def _free_at(m, x, y, w, h, margin, solid_only=False):
+    for e in m.__dict__.get("occ", []):
+        ox, oy, ow, oh = e[:4]
+        if solid_only and len(e) > 5 and e[5] == "clear":
+            continue
         if x - margin < ox + ow and ox < x + w + margin and y - margin < oy + oh and oy < y + h + margin:
             return False
     return True
@@ -382,3 +421,246 @@ def scatter(m, x0, y0, x1, y1, n, items, seed=1, margin=34):
 
 STREET = [("decor", "lamp"), ("decor", "bin"), ("decor", "tree"), ("box", "bench", 70, 22, 10, "Bank"),
           ("box", "planter", 64, 64, 14, "Pflanzkübel"), ("decor", "bollard"), ("box", "ledge", 110, 22, 12, "Bordstein-Ledge")]
+
+
+# ======================= Kleine Spots (für das Auffüllen) =======================
+
+def a_frame(m, x, y, tag, orient=S, L=160, H=24, mat="concrete", pts=250):
+    """A-Frame: zwei Bänke Rücken an Rücken mit Rail auf dem Grat. Lokal L x 300."""
+    t = T(m, x, y, L, 300, orient, tag)
+    t.ramp(0, 100, L, 50, H, S, "bank", mat=mat, tag=tag)
+    t.ramp(0, 150, L, 50, H, N, "bank", mat=mat, tag=tag)
+    t.rail(10, 150, L - 10, 150, H + 10, "rail", tag + "-Rail")
+    t.gap(tag + "-Sprung", pts, (0, 105, L, 40), (0, 205, L, 90))
+    return t
+
+
+def ledge_set(m, x, y, tag, orient=S, L=260, kind="ledge"):
+    """Drei parallele Ledges in verschiedenen Höhen. Lokal L x 200."""
+    t = T(m, x, y, L, 200, orient, tag)
+    for k, (yy, hh) in enumerate([(20, 8), (85, 14), (150, 20)]):
+        t.box(0, yy, L - k * 30, 24, hh, kind, tag=tag)
+    return t
+
+
+def bump_to_bar(m, x, y, tag, orient=S, L=140, H=18, mat="concrete"):
+    """Bank mit Rail über die Kante (Bump to Bar). Lokal 120 x (L+120)."""
+    t = T(m, x, y, 120, L + 120, orient, tag)
+    t.ramp(20, 0, 80, 60, H, S, "bank", mat=mat, tag=tag + "-Bank")
+    t.rail(60, 10, 60, L + 60, H + 8, "rail", tag + "-Rail", z1=10)
+    t.clear(20, L + 66, 80, 54)
+    return t
+
+
+def mini_ramp(m, x, y, tag, orient=S, L=160, H=28, mat="wood"):
+    """Mini-Halfpipe (zwei Quarter ohne Decks). Lokal L x 230."""
+    t = T(m, x, y, L, 230, orient, tag)
+    t.ramp(0, 0, L, 50, H, N, "quarter", mat=mat, tag=tag)
+    t.ramp(0, 180, L, 50, H, S, "quarter", mat=mat, tag=tag)
+    t.clear(0, 50, L, 130)
+    t.zone(0, 50, L, 130, "wood" if mat == "wood" else "concrete")
+    return t
+
+
+def picnic(m, x, y, tag, orient=S, kind="table", bench="bench"):
+    """Picknick-Ecke: Tisch mit zwei Bänken (alles grindbar). Lokal 140 x 120."""
+    t = T(m, x, y, 140, 120, orient, tag)
+    t.box(10, 40, 120, 40, 14, kind, tag=tag)
+    t.box(10, 10, 120, 20, 9, bench, tag="Bank")
+    t.box(10, 90, 120, 20, 9, bench, tag="Bank")
+    return t
+
+
+def planter_gap(m, x, y, tag, orient=S, kind="planter", H=16, pts=250):
+    """Zwei Pflanzkübel mit Lücke: von Kübel zu Kübel springen. Lokal 100 x 300."""
+    t = T(m, x, y, 100, 300, orient, tag)
+    t.box(10, 20, 80, 80, H, kind, tag=tag)
+    t.box(10, 200, 80, 80, H, kind, tag=tag)
+    t.gap(tag + "-Gap", pts, (10, 20, 80, 80), (10, 200, 80, 80), both=True)
+    return t
+
+
+def wedge(m, x, y, tag, orient=S, L=160, H=18, kind="ledge", mat="concrete"):
+    """Bank, die auf einen Block führt (Wedge to Ledge). Lokal L x 190."""
+    t = T(m, x, y, L, 190, orient, tag)
+    t.ramp(0, 0, L, 70, H, S, "bank", mat=mat, tag=tag + "-Bank")
+    t.box(0, 70, L, 60, H, kind, tag=tag)
+    return t
+
+
+def c_rail(m, x, y, tag, orient=S, R=110, H=12, kind="rail"):
+    """Halbrund gebogene Rail. Lokal (2R+40) x (R+60)."""
+    import math
+    t = T(m, x, y, 2 * R + 40, R + 60, orient, tag)
+    pts = []
+    for k in range(7):
+        a = math.pi * k / 6
+        pts.append(t.pt(20 + R - math.cos(a) * R, 30 + math.sin(a) * R) + (H,))
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+    t._solid((min(xs) - 6, min(ys) - 6, max(xs) - min(xs) + 12, max(ys) - min(ys) + 12))
+    m.path(pts, kind=kind, tag=tag)
+    return t
+
+
+def kinked(m, x, y, tag, orient=S, L=260, H=14, drop=10):
+    """Kinked Rail auf einer kleinen Treppe (oben flach, dann runter). Lokal 90 x L."""
+    t = T(m, x, y, 90, L, orient, tag)
+    t.box(0, 0, 90, L // 3, drop, "platform", tag=tag + "-Podest")
+    t.ramp(0, L // 3, 90, L // 3, drop, N, "stairs", tag=tag + "-Treppe")
+    t.rail(45, 10, 45, L // 3, H + drop, "rail", tag, z1=H + drop)
+    t.rail(45, L // 3, 45, 2 * L // 3, H + drop, "rail", tag, z1=H)
+    t.rail(45, 2 * L // 3, 45, L - 10, H, "rail", tag, z1=H)
+    return t
+
+
+def launch(m, x, y, tag, orient=S, w=100, H=14, mat="wood", over=None):
+    """Einzelner Kicker mit freier Landefläche. Lokal w x 260."""
+    t = T(m, x, y, w, 260, orient, tag)
+    t.ramp(0, 0, w, 40, H, S, "kicker", mat=mat, tag=tag)
+    t.clear(0, 40, w, 220)
+    if over:
+        t.decor(w / 2, 120, over)
+    return t
+
+
+def flat_bar(m, x, y, tag, orient=S, L=300, H=12, kind="rail"):
+    """Lange Flat Bar mit Anfahrt. Lokal 60 x L."""
+    t = T(m, x, y, 60, L, orient, tag)
+    t.rail(30, 10, 30, L - 10, H, kind, tag)
+    return t
+
+
+def hubba_block(m, x, y, tag, orient=S, H=24):
+    """Kleine Treppe mit Hubba-Ledges links und rechts. Lokal 150 x 230."""
+    t = T(m, x, y, 150, 230, orient, tag)
+    t.box(0, 0, 150, 60, H, "platform", tag=tag + "-Podest")
+    t.ramp(20, 60, 110, 50, H, N, "stairs", tag=tag)
+    t.rail(10, 112, 10, 58, 8, "hubba", tag + "-Hubba", z1=H + 8)
+    t.rail(140, 112, 140, 58, 8, "hubba", tag + "-Hubba", z1=H + 8)
+    t.gap(tag + "-Gap", 300, (20, 30, 110, 30), (0, 120, 150, 110))
+    return t
+
+
+def bank_pair(m, x, y, tag, orient=S, L=200, H=20, mat="concrete", pts=250):
+    """Bank-to-Bank: zwei Bänke gegenüber mit Lücke. Lokal L x 320."""
+    t = T(m, x, y, L, 320, orient, tag)
+    t.ramp(0, 0, L, 60, H, N, "bank", mat=mat, tag=tag)
+    t.ramp(0, 260, L, 60, H, S, "bank", mat=mat, tag=tag)
+    t.gap(tag + "-Transfer", pts, (0, 0, L, 50), (0, 260, L, 60), both=True)
+    return t
+
+
+# ======================= Auffüllen =======================
+
+FILL = [
+    ("funbox", 3), ("kicker_gap", 3), ("a_frame", 3), ("ledge_set", 3), ("bump_to_bar", 2), ("mini_ramp", 2),
+    ("picnic", 2), ("planter_gap", 2), ("wedge", 3), ("c_rail", 2), ("kinked", 2), ("launch", 2), ("flat_bar", 3),
+    ("hubba_block", 2), ("bank_pair", 2), ("manual_pads", 2), ("stairs_gap", 2), ("drop", 1), ("spine", 1),
+    ("rail_garden", 1), ("platform_transfer", 1), ("quarter_wall", 1), ("wall_ride", 1),
+]
+NAMES = {"funbox": "Box", "kicker_gap": "Kicker", "a_frame": "A-Frame", "ledge_set": "Ledges", "bump_to_bar": "Bump",
+         "mini_ramp": "Mini", "picnic": "Picknick", "planter_gap": "Kübel", "wedge": "Wedge", "c_rail": "C-Rail",
+         "kinked": "Kinked", "launch": "Launch", "flat_bar": "Flat Bar", "hubba_block": "Hubba", "bank_pair": "Bank",
+         "manual_pads": "Pads", "stairs_gap": "Treppe", "drop": "Drop", "spine": "Spine", "rail_garden": "Rails",
+         "platform_transfer": "Transfer", "quarter_wall": "Quarter", "wall_ride": "Wand"}
+
+
+def _hazards_claimed(m):
+    if m.__dict__.get("_haz_done"):
+        return
+    m._haz_done = True
+    occ = m.__dict__.setdefault("occ", [])
+    # alles, was schon steht (auch ohne Anmeldung gesetzte Bänke, Laternen, Rails), als Hindernis eintragen
+    for (parent, name, script, props) in m.nodes:
+        if "position" not in props:
+            continue
+        x, y = props["position"][1], props["position"][2]
+        if script in ("box", "ramp") and "size" in props:
+            if script == "ramp" and props.get("sort_add"):
+                y -= props["sort_add"]
+            occ.append((x, y, props["size"][1], props["size"][2], "Bestand", "solid", None))
+        elif script == "decor":
+            occ.append((x - 14, y - 24, 28, 30, "Bestand", "solid", None))
+        elif script == "rail" and "end" in props:
+            y0 = y - props.get("sort_add", 0)
+            ex, ey = props["end"][1], props["end"][2]
+            occ.append((min(x, x + ex) - 6, min(y0, y0 + ey) - 6, abs(ex) + 12, abs(ey) + 12, "Bestand", "solid", None))
+    for (parent, name, script, props) in m.nodes:
+        if script == "zone" and props.get("surface") in ("water", "lava", "void", "ice"):
+            x, y = props["position"][1], props["position"][2]
+            w, h = props["size"][1], props["size"][2]
+            WD, HT = m.size
+            if w * h > WD * HT * 0.5:
+                continue
+            m.__dict__.setdefault("occ", []).append((x - 10, y - 10, w + 20, h + 20, "Gefahr"))
+
+
+def autofill(m, x0, y0, x1, y1, prefix, seed=1, n=40, kit=None, tries=6000, margin=18, weights=None):
+    """Füllt das Rechteck mit zufälligen Spots (zufällige Lage und Drehung), bis n gesetzt oder kein Platz mehr ist."""
+    import random
+    kit = kit or {}
+    rnd = random.Random(seed)
+    _hazards_claimed(m)
+    pool = []
+    for (k, w) in (weights or FILL):
+        pool += [k] * w
+    mat = kit.get("mat", "concrete")
+    ledge = kit.get("ledge", "ledge")
+    plat = kit.get("plat", "platform")
+    count = {}
+    placed = 0
+    global FILL_MARGIN
+    FILL_MARGIN = 16
+    for _ in range(tries):
+        if placed >= n:
+            break
+        k = rnd.choice(pool)
+        o = rnd.choice([S, N, E, W])
+        x = rnd.randint(int(x0), int(x1)); y = rnd.randint(int(y0), int(y1))
+        count[k] = count.get(k, 0) + 1
+        tag = "%s-%s-%d" % (prefix, NAMES[k], count[k])
+        before = len(m.nodes)
+        occ = m.__dict__.setdefault("occ", [])
+        nocc = len(occ)
+        # Platz mit Rand vorher prüfen (Probe-Rechteck)
+        probe = {"funbox": (330, 220), "kicker_gap": (120, 400), "a_frame": (180, 300), "ledge_set": (260, 200),
+                 "bump_to_bar": (120, 260), "mini_ramp": (160, 230), "picnic": (140, 120), "planter_gap": (100, 300),
+                 "wedge": (160, 190), "c_rail": (260, 170), "kinked": (90, 260), "launch": (100, 260), "flat_bar": (60, 300),
+                 "hubba_block": (150, 230), "bank_pair": (200, 320), "manual_pads": (140, 330), "stairs_gap": (230, 330),
+                 "drop": (200, 470), "spine": (200, 480), "rail_garden": (420, 300), "platform_transfer": (160, 470),
+                 "quarter_wall": (260, 194), "wall_ride": (220, 140)}[k]
+        pw, ph = probe if o in (S, N) else (probe[1], probe[0])
+        if x + pw > x1 or y + ph > y1:
+            continue
+        if not _free_at(m, x, y, pw, ph, margin, solid_only=True):
+            continue
+        try:
+            if k == "funbox": funbox(m, x, y, tag, orient=o, L=rnd.choice([150, 180, 210]), H=rnd.choice([18, 22, 26]), mat=mat, kind=kit.get("box", "funbox"))
+            elif k == "kicker_gap": kicker_gap(m, x, y, tag, orient=o, w=120, dist=rnd.choice([130, 150, 170]), H=rnd.choice([14, 16, 18]), mat=kit.get("wood", "wood"), over=rnd.choice([None, "cones", "barrels", "hydrant"]))
+            elif k == "a_frame": a_frame(m, x, y, tag, orient=o, L=rnd.choice([140, 180]), H=rnd.choice([20, 24]), mat=mat)
+            elif k == "ledge_set": ledge_set(m, x, y, tag, orient=o, L=260, kind=ledge)
+            elif k == "bump_to_bar": bump_to_bar(m, x, y, tag, orient=o, L=140, mat=mat)
+            elif k == "mini_ramp": mini_ramp(m, x, y, tag, orient=o, L=160, H=rnd.choice([24, 28, 32]), mat=kit.get("wood", "wood"))
+            elif k == "picnic": picnic(m, x, y, tag, orient=o, kind=kit.get("table", "table"))
+            elif k == "planter_gap": planter_gap(m, x, y, tag, orient=o, kind=kit.get("planter", "planter"))
+            elif k == "wedge": wedge(m, x, y, tag, orient=o, L=160, kind=ledge, mat=mat)
+            elif k == "c_rail": c_rail(m, x, y, tag, orient=o, R=110)
+            elif k == "kinked": kinked(m, x, y, tag, orient=o, L=260)
+            elif k == "launch": launch(m, x, y, tag, orient=o, mat=kit.get("wood", "wood"), over=rnd.choice([None, "cone", "barrel"]))
+            elif k == "flat_bar": flat_bar(m, x, y, tag, orient=o, L=300, kind=rnd.choice(["rail", "pipe", "rail"]))
+            elif k == "hubba_block": hubba_block(m, x, y, tag, orient=o)
+            elif k == "bank_pair": bank_pair(m, x, y, tag, orient=o, mat=mat)
+            elif k == "manual_pads": manual_pads(m, x, y, tag, n=3, orient=o, kind=ledge)
+            elif k == "stairs_gap": stairs_gap(m, x, y, tag, orient=o, H=rnd.choice([28, 32]), mat=mat, plat=plat, hubba=rnd.random() < 0.3)
+            elif k == "drop": drop(m, x, y, tag, orient=o, L=200, H=rnd.choice([40, 44]), plat=plat, mat=mat)
+            elif k == "spine": spine(m, x, y, tag, orient=o, L=200, H=28, mat=mat)
+            elif k == "rail_garden": rail_garden(m, x, y, tag, orient=o, L=420, mat=mat)
+            elif k == "platform_transfer": platform_transfer(m, x, y, tag, orient=o, w=160, gapl=110, H=32, plat=plat, mat=mat)
+            elif k == "quarter_wall": quarter_wall(m, x, y, tag, orient=o, L=260, H=36, mat=kit.get("wood", "wood"), deck=kit.get("deck", "deck"))
+            elif k == "wall_ride": wall_ride(m, x, y, tag, orient=o, L=220, kind=kit.get("wall", "wall"))
+            placed += 1
+        except SystemExit:
+            del m.nodes[before:]
+            del occ[nocc:]
+    FILL_MARGIN = 0
+    return placed

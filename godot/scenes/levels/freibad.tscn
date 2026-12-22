@@ -3671,6 +3671,11 @@ script = ExtResource("decor")
 position = Vector2(739, 2516)
 kind = "lounger"
 
+[node name="Palm7" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(662, 1988)
+kind = "palm"
+
 [node name="Shower6" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(660, 2432)
@@ -3688,20 +3693,35 @@ kind = "lounger"
 
 [node name="Bin5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
+position = Vector2(1160, 1382)
+kind = "bin"
+
+[node name="Bin6" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
 position = Vector2(977, 2491)
 kind = "bin"
 
 [node name="Lounger12" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
+position = Vector2(735, 2059)
+kind = "lounger"
+
+[node name="Lounger13" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
 position = Vector2(141, 1577)
 kind = "lounger"
+
+[node name="Shower7" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(735, 1985)
+kind = "shower"
 
 [node name="Lamp8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1215, 2392)
 kind = "lamp"
 
-[node name="Shower7" type="Node2D" parent="Objects"]
+[node name="Shower8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1271, 2211)
 kind = "shower"
@@ -3711,57 +3731,37 @@ script = ExtResource("decor")
 position = Vector2(468, 1311)
 kind = "lamp"
 
-[node name="Shower8" type="Node2D" parent="Objects"]
+[node name="Shower9" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1264, 564)
 kind = "shower"
 
-[node name="Palm7" type="Node2D" parent="Objects"]
+[node name="Palm8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(765, 2325)
 kind = "palm"
 
-[node name="Shower9" type="Node2D" parent="Objects"]
+[node name="Shower10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1244, 1237)
 kind = "shower"
-
-[node name="Shower10" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1336, 2056)
-kind = "shower"
-
-[node name="Lamp10" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(259, 2468)
-kind = "lamp"
-
-[node name="Palm8" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(657, 2295)
-kind = "palm"
-
-[node name="Bin6" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(712, 1598)
-kind = "bin"
 
 [node name="Umbrella10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(4255, 1554)
 kind = "umbrella"
 
-[node name="Lounger13" type="Node2D" parent="Objects"]
+[node name="Lounger14" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3619, 2138)
 kind = "lounger"
 
-[node name="Lamp11" type="Node2D" parent="Objects"]
+[node name="Lamp10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(4445, 2239)
 kind = "lamp"
 
-[node name="Lounger14" type="Node2D" parent="Objects"]
+[node name="Lounger15" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3967, 2101)
 kind = "lounger"
@@ -3771,7 +3771,7 @@ script = ExtResource("decor")
 position = Vector2(4155, 1372)
 kind = "shower"
 
-[node name="Lamp12" type="Node2D" parent="Objects"]
+[node name="Lamp11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3845, 1843)
 kind = "lamp"
@@ -3786,12 +3786,12 @@ script = ExtResource("decor")
 position = Vector2(3443, 1957)
 kind = "umbrella"
 
-[node name="Lamp13" type="Node2D" parent="Objects"]
+[node name="Lamp12" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3410, 2240)
 kind = "lamp"
 
-[node name="Lounger15" type="Node2D" parent="Objects"]
+[node name="Lounger16" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3405, 1899)
 kind = "lounger"
@@ -3814,15 +3814,20 @@ script = ExtResource("decor")
 position = Vector2(3749, 1880)
 kind = "shower"
 
-[node name="Lamp14" type="Node2D" parent="Objects"]
+[node name="Lamp13" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(4160, 1941)
 kind = "lamp"
 
-[node name="Lamp15" type="Node2D" parent="Objects"]
+[node name="Lamp14" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2995, 1410)
 kind = "lamp"
+
+[node name="Palm10" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1981, 1513)
+kind = "palm"
 
 [node name="Shower14" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
@@ -3847,7 +3852,7 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
-[node name="Lamp16" type="Node2D" parent="Objects"]
+[node name="Lamp15" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2869, 1470)
 kind = "lamp"
@@ -3857,17 +3862,17 @@ script = ExtResource("decor")
 position = Vector2(1546, 1950)
 kind = "umbrella"
 
-[node name="Lamp17" type="Node2D" parent="Objects"]
+[node name="Lamp16" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1392, 1506)
 kind = "lamp"
 
-[node name="Lounger16" type="Node2D" parent="Objects"]
+[node name="Lounger17" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3022, 1596)
 kind = "lounger"
 
-[node name="Lounger17" type="Node2D" parent="Objects"]
+[node name="Lounger18" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2803, 1829)
 kind = "lounger"
@@ -3882,27 +3887,35 @@ script = ExtResource("decor")
 position = Vector2(2329, 1933)
 kind = "umbrella"
 
-[node name="Palm10" type="Node2D" parent="Objects"]
+[node name="Palm11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3008, 1486)
 kind = "palm"
-
-[node name="Bin7" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1694, 1922)
-kind = "bin"
 
 [node name="Bollard1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2273, 3175)
 kind = "bollard"
 
-[node name="Bin8" type="Node2D" parent="Objects"]
+[node name="Bollard2" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2416, 3093)
+kind = "bollard"
+
+[node name="Ledge18" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2602, 2843)
+size = Vector2i(110, 22)
+height = 12
+kind = "ledge"
+tag = "Bordstein-Ledge"
+
+[node name="Bin7" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3343, 3014)
 kind = "bin"
 
-[node name="Bin9" type="Node2D" parent="Objects"]
+[node name="Bin8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1627, 2916)
 kind = "bin"
@@ -3915,24 +3928,14 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
+[node name="Lamp17" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3158, 2781)
+kind = "lamp"
+
 [node name="Lamp18" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1160, 2487)
-kind = "lamp"
-
-[node name="Bin10" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2842, 2378)
-kind = "bin"
-
-[node name="Tree7" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1573, 2518)
-kind = "tree"
-
-[node name="Lamp19" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1530, 2797)
 kind = "lamp"
 
 [node name="Deko10" type="Node2D" parent="Ground"]

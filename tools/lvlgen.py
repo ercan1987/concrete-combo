@@ -32,6 +32,19 @@ def val(v):
     return f(v)
 
 
+_BL = None
+
+
+def _blacklist():
+    """Gaps, die der automatische Sprungtest nicht schafft (werden beim Bauen weggelassen)."""
+    global _BL
+    if _BL is None:
+        import json
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gap_blacklist.json")
+        _BL = json.load(open(p)) if os.path.exists(p) else {}
+    return _BL
+
+
 class Level:
     def __init__(self, lid, node, display, theme, size, collect_name, collect_icon, wall_text="", wall_text_x=90):
         self.lid, self.node, self.display, self.theme, self.size = lid, node, display, theme, size
@@ -279,6 +292,8 @@ class Level:
             self.pickup(x, y, "collectible", z=z)
 
     def gap(self, name, pts, a, b, both=False):
+        if name in _blacklist().get(self.lid, ()):
+            return
         self.add("Gaps", "Gap", "gap", {"gap_name": name, "points": pts, "takeoff": ("r2i",) + tuple(a), "landing": ("r2i",) + tuple(b), "both_ways": both})
 
     def goal(self, gid, typ, text, cash, value=0, tag=""):

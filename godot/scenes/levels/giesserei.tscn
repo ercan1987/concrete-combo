@@ -2461,20 +2461,20 @@ script = ExtResource("decor")
 position = Vector2(2696, 463)
 kind = "barrel"
 
+[node name="Barrel20" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2334, 1314)
+kind = "barrel"
+
+[node name="Forklift4" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2515, 1317)
+kind = "forklift"
+
 [node name="Cone8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2648, 1136)
 kind = "cone"
-
-[node name="Cone9" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3425, 754)
-kind = "cone"
-
-[node name="Forklift4" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(4225, 1723)
-kind = "forklift"
 
 [node name="Crate14" type="Node2D" parent="Objects"]
 script = ExtResource("box")
@@ -2484,12 +2484,12 @@ height = 18
 kind = "crate"
 tag = "Kiste"
 
-[node name="Cone10" type="Node2D" parent="Objects"]
+[node name="Cone9" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(397, 1927)
 kind = "cone"
 
-[node name="Barrel20" type="Node2D" parent="Objects"]
+[node name="Barrel21" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(496, 1894)
 kind = "barrel"
@@ -2499,27 +2499,27 @@ script = ExtResource("decor")
 position = Vector2(128, 2650)
 kind = "forklift"
 
-[node name="Cone11" type="Node2D" parent="Objects"]
+[node name="Cone10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(832, 1930)
 kind = "cone"
 
-[node name="Barrel21" type="Node2D" parent="Objects"]
+[node name="Barrel22" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1236, 2503)
 kind = "barrel"
 
-[node name="Cone12" type="Node2D" parent="Objects"]
+[node name="Cone11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(29, 1917)
 kind = "cone"
 
-[node name="Barrel22" type="Node2D" parent="Objects"]
+[node name="Barrel23" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(130, 2249)
 kind = "barrel"
 
-[node name="Cone13" type="Node2D" parent="Objects"]
+[node name="Cone12" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(4163, 2406)
 kind = "cone"
@@ -2532,12 +2532,12 @@ height = 40
 kind = "container"
 tag = "Container"
 
-[node name="Barrel23" type="Node2D" parent="Objects"]
+[node name="Barrel24" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3695, 2318)
 kind = "barrel"
 
-[node name="Barrel24" type="Node2D" parent="Objects"]
+[node name="Barrel25" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(4451, 2300)
 kind = "barrel"
@@ -2547,7 +2547,7 @@ script = ExtResource("decor")
 position = Vector2(4122, 1870)
 kind = "forklift"
 
-[node name="Barrel25" type="Node2D" parent="Objects"]
+[node name="Barrel26" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3672, 2211)
 kind = "barrel"
@@ -2557,7 +2557,7 @@ script = ExtResource("decor")
 position = Vector2(4388, 2376)
 kind = "forklift"
 
-[node name="Barrel26" type="Node2D" parent="Objects"]
+[node name="Barrel27" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(4108, 2343)
 kind = "barrel"

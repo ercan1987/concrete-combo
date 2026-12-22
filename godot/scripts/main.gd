@@ -459,10 +459,12 @@ func update_cam(d: float) -> void:
 	SkatePiece.cull_update(SkatePiece.view.grow(320))
 	# große Welten: wartende Teile rund um die Kamera nachmalen (Zeitbudget je Bild)
 	if not SkatePiece.lazy_queue.is_empty() and level and (game == null or game.mode != "adv"):
+		# zuerst alles rund um die Kamera, danach im Hintergrund den Rest der Welt (kein Aufpoppen später)
 		var lc := SkatePiece.view.get_center()
-		if _lazy_more or lc.distance_to(_lazy_at) > 96:
-			_lazy_at = lc
-			_lazy_more = SkatePiece.lazy_pump(Rect2(lc - Vector2(1000, 720), Vector2(2000, 1440)), 3000)
+		_lazy_at = lc
+		_lazy_more = SkatePiece.lazy_pump(Rect2(lc - Vector2(1100, 800), Vector2(2200, 1600)), 6000)
+		if not _lazy_more:
+			SkatePiece.lazy_pump(Rect2(level.global_position - Vector2(200, 300), Vector2(level.size) + Vector2(400, 600)), 3000)
 
 
 # ---------- Test-Hooks im Browser (window.cc.start(i), window.cc.info()) ----------

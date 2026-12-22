@@ -2996,6 +2996,11 @@ position = Vector2(1964, 2285)
 radius = 170
 color = Color(1, 0.8392, 0.549, 1)
 
+[node name="Lamp52" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2330, 2330)
+kind = "lamp"
+
 [node name="Licht79" type="Node2D" parent="Lights"]
 script = ExtResource("light")
 position = Vector2(2330, 2300)
@@ -3038,7 +3043,7 @@ position = Vector2(1584, 2589)
 radius = 170
 color = Color(1, 0.8392, 0.549, 1)
 
-[node name="Lamp52" type="Node2D" parent="Objects"]
+[node name="Lamp53" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1861, 2652)
 kind = "lamp"
@@ -3210,15 +3215,18 @@ height = 22
 kind = "vending"
 tag = "Automat"
 
-[node name="Bin3" type="Node2D" parent="Objects"]
+[node name="Bollard1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1137, 1054)
-kind = "bin"
+position = Vector2(693, 405)
+kind = "bollard"
 
-[node name="Lamp53" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2182, 440)
-kind = "lamp"
+[node name="Vending2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(935, 333)
+size = Vector2i(50, 30)
+height = 22
+kind = "vending"
+tag = "Automat"
 
 [node name="Bench4" type="Node2D" parent="Objects"]
 script = ExtResource("box")
@@ -3257,7 +3265,7 @@ height = 12
 kind = "ledge"
 tag = "Bordstein-Ledge"
 
-[node name="Vending2" type="Node2D" parent="Objects"]
+[node name="Vending3" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(2808, 1460)
 size = Vector2i(50, 30)
@@ -3270,7 +3278,7 @@ script = ExtResource("decor")
 position = Vector2(2987, 1315)
 kind = "hydrant"
 
-[node name="Bin4" type="Node2D" parent="Objects"]
+[node name="Bin3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3862, 1140)
 kind = "bin"
@@ -3280,12 +3288,12 @@ script = ExtResource("decor")
 position = Vector2(1829, 1941)
 kind = "hydrant"
 
-[node name="Bollard1" type="Node2D" parent="Objects"]
+[node name="Bollard2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(793, 2837)
 kind = "bollard"
 
-[node name="Bin5" type="Node2D" parent="Objects"]
+[node name="Bin4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(663, 2775)
 kind = "bin"
@@ -3294,6 +3302,14 @@ kind = "bin"
 script = ExtResource("decor")
 position = Vector2(1414, 1842)
 kind = "lamp"
+
+[node name="Ledge35" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2377, 2406)
+size = Vector2i(22, 110)
+height = 12
+kind = "ledge"
+tag = "Bordstein-Ledge"
 
 [node name="Bench7" type="Node2D" parent="Objects"]
 script = ExtResource("box")
@@ -3316,7 +3332,7 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
-[node name="Bollard2" type="Node2D" parent="Objects"]
+[node name="Bollard3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1300, 2031)
 kind = "bollard"
@@ -3338,14 +3354,6 @@ kind = "tree"
 script = ExtResource("decor")
 position = Vector2(369, 2142)
 kind = "lamp"
-
-[node name="Bench9" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(523, 2428)
-size = Vector2i(22, 70)
-height = 10
-kind = "bench"
-tag = "Bank"
 
 [node name="Buchstabe1" type="Node2D" parent="Pickups"]
 script = ExtResource("pickup")

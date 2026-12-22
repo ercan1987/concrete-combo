@@ -2414,6 +2414,14 @@ script = ExtResource("decor")
 position = Vector2(2820, 610)
 kind = "bin"
 
+[node name="Bench10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2356, 669)
+size = Vector2i(22, 70)
+height = 10
+kind = "bench"
+tag = "Bank"
+
 [node name="Hydrant1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2476, 656)
@@ -2427,23 +2435,12 @@ height = 14
 kind = "planter"
 tag = "Pflanzkübel"
 
-[node name="Bench10" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2504, 695)
-size = Vector2i(22, 70)
-height = 10
-kind = "bench"
-tag = "Bank"
-
-[node name="Bench11" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2571, 592)
-size = Vector2i(70, 22)
-height = 10
-kind = "bench"
-tag = "Bank"
-
 [node name="Tree1" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2353, 603)
+kind = "tree"
+
+[node name="Tree2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(519, 1656)
 kind = "tree"
@@ -2453,7 +2450,7 @@ script = ExtResource("decor")
 position = Vector2(110, 845)
 kind = "lamp"
 
-[node name="Tree2" type="Node2D" parent="Objects"]
+[node name="Tree3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1074, 1316)
 kind = "tree"
@@ -2484,7 +2481,15 @@ script = ExtResource("decor")
 position = Vector2(990, 1274)
 kind = "bin"
 
-[node name="Tree3" type="Node2D" parent="Objects"]
+[node name="Planter8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(632, 1784)
+size = Vector2i(64, 64)
+height = 14
+kind = "planter"
+tag = "Pflanzkübel"
+
+[node name="Tree4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(193, 1139)
 kind = "tree"
@@ -2494,27 +2499,22 @@ script = ExtResource("decor")
 position = Vector2(159, 910)
 kind = "lamp"
 
-[node name="Bollard2" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(702, 1378)
-kind = "bollard"
+[node name="Car11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3361, 1680)
+size = Vector2i(110, 50)
+height = 24
+kind = "car"
+tag = "Auto"
 
 [node name="Hydrant2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3320, 1531)
 kind = "hydrant"
 
-[node name="Planter8" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3466, 744)
-size = Vector2i(64, 64)
-height = 14
-kind = "planter"
-tag = "Pflanzkübel"
-
 [node name="Planter9" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3346, 1616)
+position = Vector2(3466, 744)
 size = Vector2i(64, 64)
 height = 14
 kind = "planter"
@@ -2525,7 +2525,7 @@ script = ExtResource("decor")
 position = Vector2(3611, 2015)
 kind = "hydrant"
 
-[node name="Bench12" type="Node2D" parent="Objects"]
+[node name="Bench11" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(2873, 1253)
 size = Vector2i(22, 70)
@@ -2533,10 +2533,15 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
-[node name="Bollard3" type="Node2D" parent="Objects"]
+[node name="Bollard2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3616, 1117)
 kind = "bollard"
+
+[node name="Lamp5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3190, 1694)
+kind = "lamp"
 
 [node name="Bin4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
@@ -2548,7 +2553,7 @@ script = ExtResource("decor")
 position = Vector2(3700, 873)
 kind = "hydrant"
 
-[node name="Car11" type="Node2D" parent="Objects"]
+[node name="Car12" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(3534, 934)
 size = Vector2i(110, 50)
@@ -2556,17 +2561,12 @@ height = 24
 kind = "car"
 tag = "Auto"
 
-[node name="Bin5" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3524, 2201)
-kind = "bin"
-
 [node name="Hydrant5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2390, 2679)
 kind = "hydrant"
 
-[node name="Lamp5" type="Node2D" parent="Objects"]
+[node name="Lamp6" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1867, 2110)
 kind = "lamp"
@@ -2579,7 +2579,12 @@ height = 14
 kind = "planter"
 tag = "Pflanzkübel"
 
-[node name="Bench13" type="Node2D" parent="Objects"]
+[node name="Hydrant6" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1662, 2701)
+kind = "hydrant"
+
+[node name="Bench12" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(1374, 2654)
 size = Vector2i(70, 22)
@@ -2587,7 +2592,7 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
-[node name="Tree4" type="Node2D" parent="Objects"]
+[node name="Tree5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1885, 2240)
 kind = "tree"
@@ -2600,28 +2605,20 @@ height = 14
 kind = "planter"
 tag = "Pflanzkübel"
 
-[node name="Bin6" type="Node2D" parent="Objects"]
+[node name="Bin5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3076, 2384)
 kind = "bin"
 
-[node name="Bollard4" type="Node2D" parent="Objects"]
+[node name="Bollard3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2902, 2452)
 kind = "bollard"
 
-[node name="Hydrant6" type="Node2D" parent="Objects"]
+[node name="Hydrant7" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1164, 2244)
 kind = "hydrant"
-
-[node name="Planter12" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1992, 2146)
-size = Vector2i(64, 64)
-height = 14
-kind = "planter"
-tag = "Pflanzkübel"
 
 [node name="Deko1" type="Node2D" parent="Ground"]
 script = ExtResource("decal")
