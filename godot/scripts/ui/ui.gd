@@ -2001,6 +2001,9 @@ func draw_levels() -> void:
 		ut(LD("Kapitel %d · ", "Chapter %d · ") % Story.CH[lvs.id].n + Loc.T(Story.CH[lvs.id].title), 456, 146, 7, Color("#ffd166"), "right", 700)
 	if bid != "":
 		ut("Dein Rekord: " + score_txt(int(Save.d.best.get(bid, 0)), pmode), 250, 160, 8, Color.WHITE, "left", 600)
+		var gfd := Data.gaps_found(lvs.id)
+		if gfd.y > 0:
+			ut(LD("Gaps %d/%d", "Gaps %d/%d") % [gfd.x, gfd.y], 456, 160, 8, Color("#ffd166") if gfd.x == gfd.y else Color("#7cf3ff"), "right", 600)
 		leaderboard(250, 172, 206, bid, pmode, 4)
 	else:
 		ut("Schwierigkeit: " + Data.DF().name, 250, 162, 8, Color("#bdf5d8"), "left", 600)

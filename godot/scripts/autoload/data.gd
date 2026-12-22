@@ -195,10 +195,16 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	for path in LEVELS:
-		var info := {"id": path.get_file().get_basename(), "name": path.get_file().get_basename().capitalize(), "goals": []}
+		var info := {"id": path.get_file().get_basename(), "name": path.get_file().get_basename().capitalize(), "goals": [], "gaps": []}
 		var ps: PackedScene = load(path)
 		if ps:
 			var st := ps.get_state()
+			for ni in st.get_node_count():
+				for k in st.get_node_property_count(ni):
+					if st.get_node_property_name(ni, k) == "gap_name":
+						var gn := str(st.get_node_property_value(ni, k))
+						if not info.gaps.has(gn):
+							info.gaps.append(gn)
 			for i in st.get_node_property_count(0):
 				var pn := st.get_node_property_name(0, i)
 				var pv = st.get_node_property_value(0, i)
@@ -207,6 +213,20 @@ func _ready() -> void:
 				elif pn == "goals": info.goals = pv
 				elif pn == "theme": info.theme = pv
 		level_info.append(info)
+
+
+## Gefundene Gaps eines Levels (über alle Läufe) und Gesamtzahl
+func gaps_found(lid: String) -> Vector2i:
+	var info: Dictionary = {}
+	for li in level_info:
+		if li.id == lid:
+			info = li
+	var found: Array = Prog.st().get("gap_names", [])
+	var n := 0
+	for g in info.get("gaps", []):
+		if found.has(lid + ":" + g):
+			n += 1
+	return Vector2i(n, info.get("gaps", []).size())
 
 
 func ch() -> Dictionary:

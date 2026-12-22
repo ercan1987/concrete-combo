@@ -859,8 +859,19 @@ func check_gaps() -> void:
 			combo.tags[gp.name] = true
 			if mode == "adv":
 				Adv.on_gap(gp.name)
-			Prog.add_unique("gap_names", level.level_id + ":" + gp.name)
-			if not run.gaps.has(gp.name):
+			var first_ever := Prog.add_unique("gap_names", level.level_id + ":" + gp.name)
+			if first_ever and tut.is_empty():
+				run.gaps[gp.name] = true
+				var gf := Data.gaps_found(level.level_id)
+				popup("NEUER GAP!", Color("#7cf3ff"), 13.0)
+				toast(Loc.T("Gap entdeckt: ") + Loc.T(gp.name) + "  (%d/%d)" % [gf.x, gf.y], Color("#7cf3ff"))
+				stars(p.x, p.y, p.z, 12, Color("#7cf3ff"))
+				Audio.play("special", 0.5)
+				if gf.y > 0 and gf.x == gf.y:
+					popup("ALLE GAPS!", Color("#ffd166"), 15.0)
+					confetti(p.x, p.y, p.z, 50)
+					big_moment(0.07, 0.06, 0.35, Color("#7cf3ff"))
+			elif not run.gaps.has(gp.name):
 				run.gaps[gp.name] = true
 				popup("GAP: " + gp.name, Color("#ffd166"))
 			else:
