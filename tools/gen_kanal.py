@@ -223,6 +223,11 @@ def expand(m, W0, H0):
     m.zone(900, 2900, 2300, 80, "grass")
 
     KN = sp.STREET + [("decor", "barrel"), ("decor", "cone"), ("box", "crate", 40, 40, 18, "Kiste")]
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'concrete', 'wood': 'wood'}
+    sp.autofill3(m, 16, 16, 1400, 1700, "Garten", seed=519, kit=K)
+    sp.autofill3(m, 2800, 16, 4184, 1700, "Brache", seed=520, kit=K)
+    sp.autofill3(m, 16, 1700, 4184, 3384, "Unterkanal", seed=521, kit=K)
     sp.scatter(m, 20, 340, 1380, 1690, 10, sp.STREET, seed=51)
     sp.scatter(m, 2816, 16, 4180, 1700, 12, KN, seed=52)
     sp.scatter(m, 20, 1720, 4180, 2880, 18, KN, seed=53)

@@ -433,6 +433,12 @@ def expand(m, W0, H0):
     sp.manual_pads(m, 1500, 1700, "Terrassen-Pads", n=4, orient=E)
     FB = [("decor", "palm"), ("decor", "umbrella"), ("decor", "lounger"), ("decor", "lamp"), ("decor", "bin"),
           ("box", "bench", 70, 22, 10, "Bank"), ("decor", "shower")]
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'pool', 'wood': 'wood', 'box': 'pooldeck', 'plat': 'pooldeck', 'deck': 'pooldeck'}
+    sp.autofill3(m, 16, 16, 1380, 2600, "Sportbad", seed=557, kit=K)
+    sp.autofill3(m, 3220, 16, 4584, 2500, "Liegewiese", seed=558, kit=K)
+    sp.autofill3(m, 1100, 1280, 3300, 2220, "Badmitte", seed=559, kit=K)
+    sp.autofill3(m, 1100, 2220, 3800, 3184, "Badparkplatz", seed=560, kit=K)
     sp.scatter(m, 20, 400, 1360, 2580, 18, FB, seed=81)
     sp.scatter(m, 3240, 500, 4580, 2480, 14, FB, seed=82)
     sp.scatter(m, 1100, 1300, 3230, 1970, 14, FB, seed=83)

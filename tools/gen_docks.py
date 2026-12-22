@@ -274,10 +274,16 @@ def expand(m, W0, H0):
     # Möbel und Deko
     DK = [("decor", "bollard"), ("decor", "barrel"), ("decor", "lamp"), ("box", "crate", 40, 40, 18, "Kiste"),
           ("box", "container", 160, 60, 40, "Container"), ("decor", "cone"), ("box", "bench", 70, 22, 10, "Bank")]
+    m.decor(2620, 250, "crane"); m.decor(1150, 2300, "forklift"); m.decor(3700, 2450, "forklift")
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'wood', 'box': 'crate', 'table': 'crate', 'planter': 'crate', 'wall': 'container', 'deck': 'deck'}
+    sp.autofill3(m, 16, 16, 1300, 1240, "Fischmarkt", seed=775, kit=K)
+    sp.autofill3(m, 1300, 16, 2700, 1240, "Westkai", seed=776, kit=K)
+    sp.autofill3(m, 16, 1240, 2700, 2984, "Terminal", seed=777, kit=K)
+    sp.autofill3(m, 2700, 1220, 4484, 2984, "Werft", seed=778, kit=K)
     sp.scatter(m, 20, 520, 1290, 1240, 8, DK, seed=21)
     sp.scatter(m, 330, 1400, 2690, 2390, 16, DK, seed=22)
     sp.scatter(m, 2730, 1250, 4480, 2550, 10, DK, seed=23)
-    m.decor(2620, 250, "crane"); m.decor(1150, 2300, "forklift"); m.decor(3700, 2450, "forklift")
     for (x, y) in [(600, 1500), (2300, 2300), (3500, 2450), (1300, 1100)]:
         m.decal(x, y, "manhole")
     m.decal(1700, 2300, "graffiti", text="TERMINAL", color=1, scale_px=3, length=160)

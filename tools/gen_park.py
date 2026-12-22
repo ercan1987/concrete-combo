@@ -242,9 +242,9 @@ def expand(m, W0, H0):
 
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
     K = {"mat": "concrete", "wood": "wood"}
-    sp.autofill(m, 1816, 16, 3700, 1200, "Kieswerk", seed=401, n=90, kit=K)
-    sp.autofill(m, 16, 1216, 1800, 2984, "Ufer", seed=402, n=90, kit=K)
-    sp.autofill(m, 1816, 1216, 4484, 2984, "Contest", seed=403, n=110, kit=K)
+    sp.autofill3(m, 1816, 16, 3700, 1200, "Kieswerk", seed=401, kit=K)
+    sp.autofill3(m, 16, 1216, 1800, 2984, "Ufer", seed=402, kit=K)
+    sp.autofill3(m, 1816, 1216, 4484, 2984, "Contest", seed=403, kit=K)
     # Straßenmöbel auf freie Flächen
     PARK = sp.STREET + [("decor", "barrel"), ("decor", "cone"), ("box", "crate", 40, 40, 18, "Kiste")]
     sp.scatter(m, 1830, 30, 3690, 1190, 22, PARK, seed=4)

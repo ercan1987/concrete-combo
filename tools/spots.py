@@ -550,6 +550,48 @@ def bank_pair(m, x, y, tag, orient=S, L=200, H=20, mat="concrete", pts=250):
     return t
 
 
+def roof_spot(m, x, y, tag, orient=S, L=340, D=240, H=40, plat="platform", mat="concrete", pts=400):
+    """Kleines Gebäude mit Auffahrt aufs Dach, Rail und Lüfter oben, Drop über die Vorderkante. Lokal L x (90+D+220)."""
+    LH = 90 + D + 220
+    t = T(m, x, y, L, LH, orient, tag)
+    t.ramp(0, 0, 140, 90, H, S, "bank", mat=mat, tag=tag + "-Auffahrt")
+    t.box(0, 90, L, D, H, plat, tag=tag)
+    bx, by, bw, bh = t.rect(0, 90, L, D)
+    t.rail_on(170, 130, L - 30, 130, H, 14, "rail", tag + "-Dachrail", box_bottom_l=(0, 90, L, D))
+    ax, ay, aw, ah = t.rect(40, 170, 80, 50)
+    m.box_on(ax, ay, aw, ah, 16, "ac", on=(H, by + bh), tag="Lüfter")
+    lx, ly, lw, lh = t.rect(170, 200, L - 200, 26)
+    m.box_on(lx, ly, lw, lh, 10, "ledge", on=(H, by + bh), tag=tag + "-Dachledge")
+    t.gap(tag + "-Drop", pts, (0, 90 + D - 34, L, 34), (-10, 90 + D + 8, L + 20, 210))
+    return t
+
+
+def double_set(m, x, y, tag, orient=S, Wd=200, pts=450, rail_kind="rail"):
+    """Doppel-Treppe mit Zwischenpodest und Handläufen; Gap über beide Sets. Lokal Wd x 420."""
+    t = T(m, x, y, Wd, 420, orient, tag)
+    t.box(0, 0, Wd, 70, 40, "platform", tag=tag + "-Podest", front_open=[(30, 150)])
+    t.ramp(30, 70, 120, 50, 40, N, "stairs", tag=tag, base=20)
+    t.box(0, 120, Wd, 60, 20, "platform", tag=tag + "-Zwischenpodest", front_open=[(30, 150)])
+    t.ramp(30, 180, 120, 40, 20, N, "stairs", tag=tag)
+    for rx in (26, 154):
+        t.rail(rx, 222, rx, 178, 12, rail_kind, tag + "-Handlauf", z1=32)
+        t.rail(rx, 122, rx, 68, 32, rail_kind, tag + "-Handlauf", z1=52)
+    t.gap(tag + "-Doppelset", pts, (30, 40, 120, 30), (0, 230, Wd, 180))
+    return t
+
+
+def mini_bowl(m, x, y, tag, orient=S, w=300, h=240, H=32, mat="concrete"):
+    """Kleiner Bowl mit drei Wänden (vorne offen). Lokal w x h."""
+    t = T(m, x, y, w, h, orient, tag)
+    q = 44
+    t.ramp(0, 0, w, q, H, N, "quarter", mat=mat, tag=tag)
+    t.ramp(0, q, q, h - q, H, W, "quarter", mat=mat, tag=tag)
+    t.ramp(w - q, q, q, h - q, H, E, "quarter", mat=mat, tag=tag)
+    t.zone(q, q, w - 2 * q, h - q, "concrete")
+    t.clear(q, q, w - 2 * q, h - q)
+    return t
+
+
 # ======================= Auffüllen =======================
 
 FILL = [
@@ -558,7 +600,7 @@ FILL = [
     ("hubba_block", 2), ("bank_pair", 2), ("manual_pads", 2), ("stairs_gap", 2), ("drop", 1), ("spine", 1),
     ("rail_garden", 1), ("platform_transfer", 1), ("quarter_wall", 1), ("wall_ride", 1),
 ]
-NAMES = {"funbox": "Box", "kicker_gap": "Kicker", "a_frame": "A-Frame", "ledge_set": "Ledges", "bump_to_bar": "Bump",
+NAMES = {"roof_spot": "Dachhaus", "double_set": "Doppelset", "mini_bowl": "Bowl", "funbox": "Box", "kicker_gap": "Kicker", "a_frame": "A-Frame", "ledge_set": "Ledges", "bump_to_bar": "Bump",
          "mini_ramp": "Mini", "picnic": "Picknick", "planter_gap": "Kübel", "wedge": "Wedge", "c_rail": "C-Rail",
          "kinked": "Kinked", "launch": "Launch", "flat_bar": "Flat Bar", "hubba_block": "Hubba", "bank_pair": "Bank",
          "manual_pads": "Pads", "stairs_gap": "Treppe", "drop": "Drop", "spine": "Spine", "rail_garden": "Rails",
@@ -595,6 +637,19 @@ def _hazards_claimed(m):
             m.__dict__.setdefault("occ", []).append((x - 10, y - 10, w + 20, h + 20, "Gefahr"))
 
 
+BIG = [("roof_spot", 3), ("double_set", 2), ("mini_bowl", 2), ("rail_garden", 1), ("drop", 1), ("spine", 1)]
+SMALL = [("flat_bar", 3), ("picnic", 2), ("ledge_set", 2), ("wedge", 2), ("c_rail", 2), ("launch", 2), ("planter_gap", 2),
+         ("manual_pads", 1), ("bump_to_bar", 2), ("kinked", 2), ("hubba_block", 2), ("a_frame", 1)]
+
+
+def autofill3(m, x0, y0, x1, y1, prefix, seed=1, kit=None, big=8):
+    """Drei Durchgänge: erst große Signature-Spots, dann die normale Mischung, zuletzt kleine Spots in die Lücken."""
+    a = autofill(m, x0, y0, x1, y1, prefix, seed=seed, n=big, kit=kit, weights=BIG, tries=3000, margin=24)
+    b = autofill(m, x0, y0, x1, y1, prefix, seed=seed + 1, n=90, kit=kit)
+    c = autofill(m, x0, y0, x1, y1, prefix, seed=seed + 2, n=90, kit=kit, weights=SMALL, tries=6000, margin=12)
+    return a + b + c
+
+
 def autofill(m, x0, y0, x1, y1, prefix, seed=1, n=40, kit=None, tries=6000, margin=18, weights=None):
     """Füllt das Rechteck mit zufälligen Spots (zufällige Lage und Drehung), bis n gesetzt oder kein Platz mehr ist."""
     import random
@@ -623,7 +678,7 @@ def autofill(m, x0, y0, x1, y1, prefix, seed=1, n=40, kit=None, tries=6000, marg
         occ = m.__dict__.setdefault("occ", [])
         nocc = len(occ)
         # Platz mit Rand vorher prüfen (Probe-Rechteck)
-        probe = {"funbox": (330, 220), "kicker_gap": (120, 400), "a_frame": (180, 300), "ledge_set": (260, 200),
+        probe = {"roof_spot": (340, 550), "double_set": (200, 420), "mini_bowl": (300, 240), "funbox": (330, 220), "kicker_gap": (120, 400), "a_frame": (180, 300), "ledge_set": (260, 200),
                  "bump_to_bar": (120, 260), "mini_ramp": (160, 230), "picnic": (140, 120), "planter_gap": (100, 300),
                  "wedge": (160, 190), "c_rail": (260, 170), "kinked": (90, 260), "launch": (100, 260), "flat_bar": (60, 300),
                  "hubba_block": (150, 230), "bank_pair": (200, 320), "manual_pads": (140, 330), "stairs_gap": (230, 330),
@@ -635,7 +690,10 @@ def autofill(m, x0, y0, x1, y1, prefix, seed=1, n=40, kit=None, tries=6000, marg
         if not _free_at(m, x, y, pw, ph, margin, solid_only=True):
             continue
         try:
-            if k == "funbox": funbox(m, x, y, tag, orient=o, L=rnd.choice([150, 180, 210]), H=rnd.choice([18, 22, 26]), mat=mat, kind=kit.get("box", "funbox"))
+            if k == "roof_spot": roof_spot(m, x, y, tag, orient=o, L=rnd.choice([300, 340, 380]), D=rnd.choice([200, 240]), H=rnd.choice([36, 40, 44]), plat=plat, mat=mat)
+            elif k == "double_set": double_set(m, x, y, tag, orient=o)
+            elif k == "mini_bowl": mini_bowl(m, x, y, tag, orient=o, H=rnd.choice([28, 32, 36]), mat=mat)
+            elif k == "funbox": funbox(m, x, y, tag, orient=o, L=rnd.choice([150, 180, 210]), H=rnd.choice([18, 22, 26]), mat=mat, kind=kit.get("box", "funbox"))
             elif k == "kicker_gap": kicker_gap(m, x, y, tag, orient=o, w=120, dist=rnd.choice([130, 150, 170]), H=rnd.choice([14, 16, 18]), mat=kit.get("wood", "wood"), over=rnd.choice([None, "cones", "barrels", "hydrant"]))
             elif k == "a_frame": a_frame(m, x, y, tag, orient=o, L=rnd.choice([140, 180]), H=rnd.choice([20, 24]), mat=mat)
             elif k == "ledge_set": ledge_set(m, x, y, tag, orient=o, L=260, kind=ledge)

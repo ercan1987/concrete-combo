@@ -233,24 +233,37 @@ def connect(m, rnd, roofs, gaps_out, drop_p=0.3):
                     m.ramp(px, y0, 70, g, aH, N, "bank", base=bH, mat="metal", tag="Dachrampe")
 
 
-def furnish(m, rnd, roofs, skip=(), taken=None):
-    """Auf jedes Dach 1–3 Street-Spots: Ledges, Rails, Lüfter, Oberlichter, Manual-Pads."""
+def furnish(m, rnd, roofs, skip=(), taken=None, dense=False):
+    """Auf jedes Dach Street-Spots: Ledges, Rails (quer und längs), Lüfter, Oberlichter, Manual-Pads, Kicker, Funboxen.
+    dense=True (Erweiterung): Anzahl nach Dachfläche, 3–7 pro Dach."""
     taken = taken or {}
     for key, (a, c, w, h, H) in roofs.items():
         if key in skip or w < 200 or h < 200:
             continue
         on = (H, c + h)
-        n = rnd.randint(1, 3)
+        n = rnd.randint(1, 3) if not dense else max(3, min(7, (w * h) // 30000))
         used = list(taken.get(key, []))
+        kinds = ["ledge", "rail", "ac", "skylight", "pad", "rail"]
+        if dense:
+            kinds += ["vrail", "kicker", "funbox", "ledge", "vrail", "kicker"]
         for k in range(n):
-            kind = rnd.choice(["ledge", "rail", "ac", "skylight", "pad", "rail"])
-            for _ in range(10):
+            kind = rnd.choice(kinds)
+            for _ in range(14):
                 if kind in ("ledge", "pad", "rail"):
                     ww = rnd.randint(120, min(220, w - 80)); hh = 24 if kind != "pad" else 34
+                elif kind == "vrail":
+                    ww, hh = 24, rnd.randint(100, max(100, min(200, h - 110)))
+                elif kind == "kicker":
+                    ww, hh = 70, 60
+                elif kind == "funbox":
+                    ww, hh = 150, 140
                 else:
                     ww, hh = (60, 40) if kind == "ac" else (100, 40)
+                if a + w - ww - 40 <= a + 40 or c + h - hh - 50 <= c + 40:
+                    break
                 x = rnd.randint(a + 40, a + w - ww - 40); y = rnd.randint(c + 40, c + h - hh - 50)
-                if any(x < ux + uw + 30 and ux < x + ww + 30 and y < uy + uh + 30 and uy < y + hh + 30 for (ux, uy, uw, uh) in used):
+                pad = 30 if not dense else 26
+                if any(x < ux + uw + pad and ux < x + ww + pad and y < uy + uh + pad and uy < y + hh + pad for (ux, uy, uw, uh) in used):
                     continue
                 used.append((x, y, ww, hh))
                 if kind == "ledge":
@@ -259,6 +272,17 @@ def furnish(m, rnd, roofs, skip=(), taken=None):
                     m.box_on(x, y, ww, hh, 6, "ledge", on=on, tag="Manual-Pad")
                 elif kind == "rail":
                     m.rail(x, y + 12, ww, 0, H + 12, "rail", "Dach-Rail", post_base=H, sort_add=c + h - y - 11)
+                elif kind == "vrail":
+                    m.rail(x + 12, y, 0, hh, H + 12, rnd.choice(["rail", "pipe"]), "Dach-Rail", post_base=H, sort_add=c + h - (y + hh) - 1)
+                elif kind == "kicker":
+                    # immer zur Dachmitte hin abspringen, nie Richtung Kante/Abgrund
+                    dx = (a + w / 2) - (x + ww / 2); dy = (c + h / 2) - (y + hh / 2)
+                    d = (E if dx > 0 else W) if abs(dx) > abs(dy) else (S if dy > 0 else N)
+                    m.ramp(x, y, ww, hh, H + 16, d, "bank", on=on, mat="metal", tag="Dach-Kicker")
+                elif kind == "funbox":
+                    # Funbox mit Kicker davor (Süden) und Ledge-Kante
+                    m.box_on(x, y, ww, 80, 16, "funbox", on=on, tag="Dach-Box")
+                    m.ramp(x + 40, y + 80, 70, 50, H + 16, N, "bank", on=on, mat="metal", tag="Dach-Box")
                 elif kind == "ac":
                     m.box_on(x, y, ww, hh, 18, "ac", on=on, tag="Ac")
                 else:
@@ -287,7 +311,7 @@ def expand(m, W0, H0):
     place_roofs(m, north, rnd, taken); place_roofs(m, east, rnd, taken)
     gaps = []
     connect(m, rnd, north, gaps, drop_p=0.4); connect(m, rnd, east, gaps, drop_p=0.4)
-    furnish(m, rnd, north, taken=taken); furnish(m, rnd, east, taken=taken)
+    furnish(m, rnd, north, taken=taken, dense=True); furnish(m, rnd, east, taken=taken, dense=True)
     # Verbindungen Altbereich ↔ neue Dächer (Stege nach Norden und Osten)
     old_top = [(40, 470, 50), (540, 960, 72), (1030, 1360, 96), (1430, 1760, 60)]
     for ci, (x0, x1, Ho) in enumerate(old_top):

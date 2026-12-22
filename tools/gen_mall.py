@@ -228,6 +228,12 @@ def expand(m, W0, H0):
     sp.rail_garden(m, 1520, 2460, "Busbahnhof", orient=S, L=500)
 
     MK = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant"), ("box", "vending", 50, 30, 22, "Automat")]
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'concrete', 'wood': 'metal'}
+    sp.autofill3(m, 16, 16, 3984, 840, "Parkhaus", seed=568, kit=K)
+    sp.autofill3(m, 16, 600, 1190, 2784, "Kinoplatz", seed=569, kit=K)
+    sp.autofill3(m, 2810, 600, 3984, 2784, "Lieferzone", seed=570, kit=K)
+    sp.autofill3(m, 900, 1960, 3300, 2784, "Busbahnhof", seed=571, kit=K)
     sp.scatter(m, 820, 520, 3390, 840, 10, MK, seed=31)
     sp.scatter(m, 20, 620, 1180, 2190, 10, sp.STREET, seed=32)
     sp.scatter(m, 2816, 600, 3780, 2290, 10, MK, seed=33)

@@ -199,6 +199,11 @@ def expand(m, W0, H0):
 
     WN = [("decor", "pine"), ("decor", "pine"), ("decor", "snowman"), ("box", "snowbox", 80, 40, 16, "Schneehaufen"),
           ("decor", "lamp"), ("box", "bench", 70, 22, 10, "Bank")]
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'wood', 'wood': 'wood', 'box': 'snowbox', 'ledge': 'snowbox', 'plat': 'snowbox', 'planter': 'snowbox', 'deck': 'snowbox'}
+    sp.autofill3(m, 16, 16, 1250, 2300, "Bergwald", seed=891, kit=K)
+    sp.autofill3(m, 2950, 16, 4234, 2400, "Slope", seed=892, kit=K)
+    sp.autofill3(m, 16, 1200, 4234, 2984, "Tal", seed=893, kit=K)
     sp.scatter(m, 20, 560, 1230, 2280, 22, WN, seed=61)
     sp.scatter(m, 2960, 1650, 4230, 2390, 10, WN, seed=62)
     sp.scatter(m, 1000, 2000, 3290, 2980, 16, WN, seed=63)

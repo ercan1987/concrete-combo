@@ -232,6 +232,11 @@ def expand(m, W0, H0):
         m.decor(x, y, "neon", text=t, neon_color=("col", NEON[k % len(NEON)]))
         m.light(x, y + 20, 140, NEON[k % len(NEON)])
     PL = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant"), ("box", "vending", 50, 30, 22, "Automat")]
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'concrete', 'wood': 'wood'}
+    sp.autofill3(m, 16, 16, 2700, 1190, "Kunstplatz", seed=842, kit=K)
+    sp.autofill3(m, 2700, 16, 4484, 1790, "Rathausplatz", seed=843, kit=K)
+    sp.autofill3(m, 16, 1580, 2700, 2984, "Hinterhof", seed=844, kit=K)
     sp.scatter(m, 620, 20, 2690, 1170, 10, PL, seed=41)
     sp.scatter(m, 2720, 520, 4480, 1780, 8, PL, seed=42)
     sp.scatter(m, 20, 1580, 2690, 2980, 12, PL, seed=43)

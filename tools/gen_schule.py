@@ -275,6 +275,11 @@ def expand(m, W0, H0):
 
     # Straßenmöbel
     SCH = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant")]
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'concrete', 'wood': 'wood'}
+    sp.autofill3(m, 16, 16, 1880, 1740, "Sportplatz", seed=694, kit=K)
+    sp.autofill3(m, 1880, 16, 4234, 1740, "Neubau", seed=695, kit=K)
+    sp.autofill3(m, 1716, 1750, 4234, 2884, "Schulstraße", seed=696, kit=K)
     sp.scatter(m, 1890, 20, 3290, 1740, 26, sp.STREET, seed=11)
     sp.scatter(m, 3300, 930, 3790, 1740, 6, sp.STREET, seed=12)
     sp.scatter(m, 1716, 1770, 3800, 2280, 14, SCH, seed=13)

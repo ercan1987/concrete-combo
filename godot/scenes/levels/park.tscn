@@ -3049,60 +3049,97 @@ color = 0
 scale_px = 3
 length = 150
 
-[node name="Ledge27" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2310, 926)
-size = Vector2i(260, 24)
-height = 8
-kind = "ledge"
-tag = "Kieswerk-Ledges-6"
-
-[node name="Ledge28" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2340, 861)
-size = Vector2i(230, 24)
-height = 14
-kind = "ledge"
-tag = "Kieswerk-Ledges-6"
-
-[node name="Ledge29" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2370, 796)
-size = Vector2i(200, 24)
-height = 20
-kind = "ledge"
-tag = "Kieswerk-Ledges-6"
-
 [node name="Bank76" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(3087, 634)
-size = Vector2i(60, 80)
+position = Vector2(2759, 643)
+size = Vector2i(200, 90)
+dir = "N"
+height = 40
+kind = "bank"
+mat = "concrete"
+tag = "Kieswerk-Drop-115-Auffahrt"
+
+[node name="Platform27" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2759, 563)
+size = Vector2i(200, 80)
+height = 40
+kind = "platform"
+tag = "Kieswerk-Drop-115"
+
+[node name="Gap28" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Kieswerk-Drop-115-Drop"
+points = 350
+takeoff = Rect2i(2759, 563, 200, 30)
+landing = Rect2i(2749, 267, 220, 290)
+both_ways = false
+
+[node name="Quarter21" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2280, 964)
+size = Vector2i(300, 44)
+dir = "S"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Kieswerk-Bowl-323"
+
+[node name="Quarter22" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2536, 768)
+size = Vector2i(44, 196)
+dir = "E"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Kieswerk-Bowl-323"
+
+[node name="Quarter23" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2280, 768)
+size = Vector2i(44, 196)
 dir = "W"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Kieswerk-Bowl-323"
+
+[node name="Zone_concrete7" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(2324, 768)
+size = Vector2i(212, 196)
+surface = "concrete"
+
+[node name="Bank77" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3294, 42)
+size = Vector2i(70, 160)
+dir = "E"
 height = 18
 kind = "bank"
 mat = "concrete"
-tag = "Kieswerk-Bump-7-Bank"
+tag = "Kieswerk-Wedge-13-Bank"
 
-[node name="Rail43" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(3137, 674)
-end = Vector2i(-190, 0)
-height = 26
-kind = "rail"
-tag = "Kieswerk-Bump-7-Rail"
-height2 = 10
+[node name="Ledge27" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3364, 42)
+size = Vector2i(60, 160)
+height = 18
+kind = "ledge"
+tag = "Kieswerk-Wedge-13"
 
 [node name="Table1" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2105, 531)
+position = Vector2(2999, 558)
 size = Vector2i(120, 40)
 height = 14
 kind = "table"
-tag = "Kieswerk-Picknick-6"
+tag = "Kieswerk-Picknick-36"
 
 [node name="Bench7" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2105, 581)
+position = Vector2(2999, 608)
 size = Vector2i(120, 20)
 height = 9
 kind = "bench"
@@ -3110,23 +3147,49 @@ tag = "Bank"
 
 [node name="Bench8" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2105, 501)
+position = Vector2(2999, 528)
 size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
+[node name="Bank78" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2075, 544)
+size = Vector2i(160, 70)
+dir = "S"
+height = 18
+kind = "bank"
+mat = "concrete"
+tag = "Kieswerk-Wedge-46-Bank"
+
+[node name="Ledge28" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2075, 614)
+size = Vector2i(160, 60)
+height = 18
+kind = "ledge"
+tag = "Kieswerk-Wedge-46"
+
+[node name="Rail44" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(2204, 1034)
+end = Vector2i(-280, 0)
+height = 12
+kind = "rail"
+tag = "Kieswerk-Flat Bar-110"
+
 [node name="Table2" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2241, 999)
+position = Vector2(1925, 593)
 size = Vector2i(40, 120)
 height = 14
 kind = "table"
-tag = "Kieswerk-Picknick-11"
+tag = "Kieswerk-Picknick-69"
 
 [node name="Bench9" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2291, 999)
+position = Vector2(1975, 593)
 size = Vector2i(20, 120)
 height = 9
 kind = "bench"
@@ -3134,322 +3197,131 @@ tag = "Bank"
 
 [node name="Bench10" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2211, 999)
+position = Vector2(1895, 593)
 size = Vector2i(20, 120)
 height = 9
 kind = "bench"
 tag = "Bank"
 
+[node name="Deck10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2251, 264)
+size = Vector2i(30, 260)
+height = 36
+kind = "deck"
+tag = "Kieswerk-Quarter-44-Deck"
+
+[node name="Quarter24" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2207, 264)
+size = Vector2i(44, 260)
+dir = "E"
+height = 36
+kind = "quarter"
+mat = "wood"
+tag = "Kieswerk-Quarter-44"
+
+[node name="Kicker5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3142, 616)
+size = Vector2i(100, 40)
+dir = "N"
+height = 14
+kind = "kicker"
+mat = "wood"
+tag = "Kieswerk-Launch-86"
+
+[node name="Rail45" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(3209, 1147)
+end = Vector2i(280, 0)
+height = 12
+kind = "rail"
+tag = "Kieswerk-Flat Bar-191"
+
 [node name="Table3" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2682, 68)
-size = Vector2i(40, 120)
+position = Vector2(2097, 1114)
+size = Vector2i(120, 40)
 height = 14
 kind = "table"
-tag = "Kieswerk-Picknick-22"
+tag = "Kieswerk-Picknick-191"
 
 [node name="Bench11" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2652, 68)
-size = Vector2i(20, 120)
+position = Vector2(2097, 1164)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
 [node name="Bench12" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2732, 68)
-size = Vector2i(20, 120)
+position = Vector2(2097, 1084)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
-[node name="Kicker4" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3160, 542)
-size = Vector2i(100, 40)
-dir = "N"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Kieswerk-Launch-28"
-
-[node name="Cone5" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3210, 462)
-kind = "cone"
-
-[node name="Rail44" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(2787, 547)
-end = Vector2i(-280, 0)
-height = 12
-kind = "rail"
-tag = "Kieswerk-Flat Bar-46"
-
-[node name="Bank77" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3329, 111)
-size = Vector2i(70, 160)
-dir = "E"
-height = 18
-kind = "bank"
-mat = "concrete"
-tag = "Kieswerk-Wedge-47-Bank"
-
-[node name="Ledge30" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3399, 111)
-size = Vector2i(60, 160)
-height = 18
-kind = "ledge"
-tag = "Kieswerk-Wedge-47"
-
-[node name="Kicker5" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(2624, 327)
-size = Vector2i(40, 100)
-dir = "E"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Kieswerk-Launch-136"
-
-[node name="Barrel8" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2744, 377)
-kind = "barrel"
-
 [node name="Table4" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1943, 612)
-size = Vector2i(40, 120)
+position = Vector2(2599, 378)
+size = Vector2i(120, 40)
 height = 14
 kind = "table"
-tag = "Kieswerk-Picknick-167"
+tag = "Kieswerk-Picknick-213"
 
 [node name="Bench13" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1993, 612)
-size = Vector2i(20, 120)
+position = Vector2(2599, 428)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
 [node name="Bench14" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1913, 612)
-size = Vector2i(20, 120)
+position = Vector2(2599, 348)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
-[node name="Rail45" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(3125, 562)
-end = Vector2i(-280, 0)
-height = 12
-kind = "rail"
-tag = "Kieswerk-Flat Bar-249"
-
-[node name="Rail46" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(3252, 1131)
-end = Vector2i(280, 0)
-height = 12
-kind = "pipe"
-tag = "Kieswerk-Flat Bar-282"
-
-[node name="Rail47" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(1407, 1989)
-end = Vector2i(280, 0)
-height = 12
-kind = "rail"
-tag = "Ufer-Flat Bar-11"
-
-[node name="Bank78" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(1140, 2804)
-size = Vector2i(160, 70)
-dir = "N"
-height = 18
-kind = "bank"
-mat = "concrete"
-tag = "Ufer-Wedge-3-Bank"
-
-[node name="Ledge31" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1140, 2744)
-size = Vector2i(160, 60)
-height = 18
-kind = "ledge"
-tag = "Ufer-Wedge-3"
-
-[node name="Bank79" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(1325, 2627)
-size = Vector2i(160, 70)
-dir = "S"
-height = 18
-kind = "bank"
-mat = "concrete"
-tag = "Ufer-Wedge-7-Bank"
-
-[node name="Ledge32" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1325, 2697)
-size = Vector2i(160, 60)
-height = 18
-kind = "ledge"
-tag = "Ufer-Wedge-7"
-
-[node name="Bank80" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(990, 2710)
-size = Vector2i(80, 60)
-dir = "S"
-height = 18
-kind = "bank"
-mat = "concrete"
-tag = "Ufer-Bump-5-Bank"
-
-[node name="Rail48" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(1030, 2720)
-end = Vector2i(0, 190)
-height = 26
-kind = "rail"
-tag = "Ufer-Bump-5-Rail"
-height2 = 10
-
-[node name="Platform27" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(822, 2664)
-size = Vector2i(90, 86)
-height = 10
-kind = "platform"
-tag = "Ufer-Kinked-19-Podest"
-
-[node name="Stairs7" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(822, 2750)
-size = Vector2i(90, 86)
-dir = "N"
-height = 10
-kind = "stairs"
-tag = "Ufer-Kinked-19-Treppe"
-
-[node name="Rail49" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(867, 2674)
-end = Vector2i(0, 76)
-height = 24
-kind = "rail"
-tag = "Ufer-Kinked-19"
-
-[node name="Rail50" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(867, 2750)
-end = Vector2i(0, 87)
-height = 24
-kind = "rail"
-tag = "Ufer-Kinked-19"
-height2 = 14
-
-[node name="Rail51" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(867, 2837)
-end = Vector2i(0, 77)
-height = 14
-kind = "rail"
-tag = "Ufer-Kinked-19"
-
-[node name="Rail52" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(1322, 2430)
-end = Vector2i(-280, 0)
-height = 12
-kind = "rail"
-tag = "Ufer-Flat Bar-47"
-
 [node name="Table5" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1196, 1979)
-size = Vector2i(40, 120)
+position = Vector2(2343, 508)
+size = Vector2i(120, 40)
 height = 14
 kind = "table"
-tag = "Ufer-Picknick-33"
+tag = "Kieswerk-Picknick-380"
 
 [node name="Bench15" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1166, 1979)
-size = Vector2i(20, 120)
+position = Vector2(2343, 478)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
 [node name="Bench16" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1246, 1979)
-size = Vector2i(20, 120)
+position = Vector2(2343, 558)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
-[node name="Platform28" type="Node2D" parent="Objects"]
+[node name="Table6" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1678, 1878)
-size = Vector2i(90, 86)
-height = 10
-kind = "platform"
-tag = "Ufer-Kinked-55-Podest"
-
-[node name="Stairs8" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(1678, 1792)
-size = Vector2i(90, 86)
-dir = "S"
-height = 10
-kind = "stairs"
-tag = "Ufer-Kinked-55-Treppe"
-
-[node name="Rail53" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(1723, 1954)
-end = Vector2i(0, -76)
-height = 24
-kind = "rail"
-tag = "Ufer-Kinked-55"
-
-[node name="Rail54" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(1723, 1878)
-end = Vector2i(0, -87)
-height = 24
-kind = "rail"
-tag = "Ufer-Kinked-55"
-height2 = 14
-
-[node name="Rail55" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(1723, 1791)
-end = Vector2i(0, -77)
-height = 14
-kind = "rail"
-tag = "Ufer-Kinked-55"
-
-[node name="Table7" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1378, 2829)
+position = Vector2(2639, 28)
 size = Vector2i(40, 120)
 height = 14
 kind = "table"
-tag = "Ufer-Picknick-88"
+tag = "Kieswerk-Picknick-407"
 
 [node name="Bench17" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1348, 2829)
+position = Vector2(2689, 28)
 size = Vector2i(20, 120)
 height = 9
 kind = "bench"
@@ -3457,431 +3329,231 @@ tag = "Bank"
 
 [node name="Bench18" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(1428, 2829)
+position = Vector2(2609, 28)
 size = Vector2i(20, 120)
 height = 9
 kind = "bench"
 tag = "Bank"
 
-[node name="Kicker8" type="Node2D" parent="Ramps"]
+[node name="Quarter25" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(1534, 2724)
-size = Vector2i(40, 100)
+position = Vector2(747, 2927)
+size = Vector2i(300, 44)
+dir = "S"
+height = 36
+kind = "quarter"
+mat = "concrete"
+tag = "Ufer-Bowl-6"
+
+[node name="Quarter26" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1003, 2731)
+size = Vector2i(44, 196)
 dir = "E"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Ufer-Launch-78"
+height = 36
+kind = "quarter"
+mat = "concrete"
+tag = "Ufer-Bowl-6"
 
-[node name="Barrel9" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1654, 2774)
-kind = "barrel"
+[node name="Quarter27" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(747, 2731)
+size = Vector2i(44, 196)
+dir = "W"
+height = 36
+kind = "quarter"
+mat = "concrete"
+tag = "Ufer-Bowl-6"
 
-[node name="Rail56" type="Node2D" parent="Objects"]
+[node name="Zone_concrete8" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(791, 2731)
+size = Vector2i(212, 196)
+surface = "concrete"
+
+[node name="Quarter28" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1140, 2880)
+size = Vector2i(300, 44)
+dir = "S"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Ufer-Bowl-20"
+
+[node name="Quarter29" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1396, 2684)
+size = Vector2i(44, 196)
+dir = "E"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Ufer-Bowl-20"
+
+[node name="Quarter30" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1140, 2684)
+size = Vector2i(44, 196)
+dir = "W"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Ufer-Bowl-20"
+
+[node name="Zone_concrete9" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(1184, 2684)
+size = Vector2i(212, 196)
+surface = "concrete"
+
+[node name="Rail46" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(1493, 1632)
-end = Vector2i(280, 0)
+position = Vector2(1600, 1980)
+end = Vector2i(-280, 0)
 height = 12
-kind = "rail"
-tag = "Ufer-Flat Bar-332"
-
-[node name="Ledge33" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3693, 1697)
-size = Vector2i(260, 24)
-height = 8
-kind = "ledge"
-tag = "Contest-Ledges-3"
-
-[node name="Ledge34" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3723, 1632)
-size = Vector2i(230, 24)
-height = 14
-kind = "ledge"
-tag = "Contest-Ledges-3"
-
-[node name="Ledge35" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3753, 1567)
-size = Vector2i(200, 24)
-height = 20
-kind = "ledge"
-tag = "Contest-Ledges-3"
+kind = "pipe"
+tag = "Ufer-Flat Bar-46"
 
 [node name="Bank81" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(3914, 1278)
-size = Vector2i(60, 80)
-dir = "W"
+position = Vector2(1692, 1573)
+size = Vector2i(80, 60)
+dir = "S"
 height = 18
 kind = "bank"
 mat = "concrete"
-tag = "Contest-Bump-1-Bank"
+tag = "Ufer-Bump-66-Bank"
 
-[node name="Rail57" type="Node2D" parent="Objects"]
+[node name="Rail47" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3964, 1318)
-end = Vector2i(-190, 0)
+position = Vector2(1732, 1583)
+end = Vector2i(0, 190)
 height = 26
 kind = "rail"
-tag = "Contest-Bump-1-Rail"
+tag = "Ufer-Bump-66-Rail"
 height2 = 10
-
-[node name="Platform29" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3989, 2034)
-size = Vector2i(90, 86)
-height = 10
-kind = "platform"
-tag = "Contest-Kinked-1-Podest"
-
-[node name="Stairs9" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3989, 2120)
-size = Vector2i(90, 86)
-dir = "N"
-height = 10
-kind = "stairs"
-tag = "Contest-Kinked-1-Treppe"
-
-[node name="Rail58" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(4034, 2044)
-end = Vector2i(0, 76)
-height = 24
-kind = "rail"
-tag = "Contest-Kinked-1"
-
-[node name="Rail59" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(4034, 2120)
-end = Vector2i(0, 87)
-height = 24
-kind = "rail"
-tag = "Contest-Kinked-1"
-height2 = 14
-
-[node name="Rail60" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(4034, 2207)
-end = Vector2i(0, 77)
-height = 14
-kind = "rail"
-tag = "Contest-Kinked-1"
-
-[node name="Rail61" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(3900, 2372)
-end = Vector2i(280, 0)
-height = 12
-kind = "rail"
-tag = "Contest-Flat Bar-12"
-
-[node name="Quarter21" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3476, 1582)
-size = Vector2i(160, 50)
-dir = "S"
-height = 32
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Mini-5"
-
-[node name="Quarter22" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3476, 1402)
-size = Vector2i(160, 50)
-dir = "N"
-height = 32
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Mini-5"
-
-[node name="Zone_wood4" type="Node2D" parent="Ground"]
-script = ExtResource("zone")
-position = Vector2(3476, 1452)
-size = Vector2i(160, 130)
-surface = "wood"
-
-[node name="Planter2" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1840, 1719)
-size = Vector2i(80, 80)
-height = 16
-kind = "planter"
-tag = "Contest-Kübel-14"
-
-[node name="Planter3" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2020, 1719)
-size = Vector2i(80, 80)
-height = 16
-kind = "planter"
-tag = "Contest-Kübel-14"
-
-[node name="Gap28" type="Node2D" parent="Gaps"]
-script = ExtResource("gap")
-gap_name = "Contest-Kübel-14-Gap"
-points = 250
-takeoff = Rect2i(1840, 1719, 80, 80)
-landing = Rect2i(2020, 1719, 80, 80)
-both_ways = true
-
-[node name="Kicker11" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(4331, 2641)
-size = Vector2i(100, 40)
-dir = "N"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Contest-Launch-8"
-
-[node name="Cone6" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(4381, 2561)
-kind = "cone"
 
 [node name="Bank82" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(3061, 2682)
-size = Vector2i(60, 80)
+position = Vector2(1493, 2639)
+size = Vector2i(70, 160)
 dir = "E"
 height = 18
 kind = "bank"
 mat = "concrete"
-tag = "Contest-Bump-18-Bank"
+tag = "Ufer-Wedge-82-Bank"
 
-[node name="Rail62" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(3071, 2722)
-end = Vector2i(190, 0)
-height = 26
-kind = "rail"
-tag = "Contest-Bump-18-Rail"
-height2 = 10
-
-[node name="Kicker12" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(4082, 1880)
-size = Vector2i(40, 100)
-dir = "W"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Contest-Launch-12"
-
-[node name="Bank83" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3360, 1986)
-size = Vector2i(70, 160)
-dir = "W"
-height = 18
-kind = "bank"
-mat = "concrete"
-tag = "Contest-Wedge-29-Bank"
-
-[node name="Ledge38" type="Node2D" parent="Objects"]
+[node name="Ledge29" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3300, 1986)
+position = Vector2(1563, 2639)
 size = Vector2i(60, 160)
 height = 18
 kind = "ledge"
-tag = "Contest-Wedge-29"
+tag = "Ufer-Wedge-82"
 
-[node name="Rail63" type="Node2D" parent="Objects"]
+[node name="Rail48" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3362, 1290)
+position = Vector2(1686, 2460)
 end = Vector2i(0, 280)
 height = 12
 kind = "rail"
-tag = "Contest-Flat Bar-37"
+tag = "Ufer-Flat Bar-140"
 
-[node name="Planter4" type="Node2D" parent="Objects"]
+[node name="Planter2" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3187, 2455)
+position = Vector2(778, 2025)
 size = Vector2i(80, 80)
 height = 16
 kind = "planter"
-tag = "Contest-Kübel-25"
+tag = "Ufer-Kübel-231"
 
-[node name="Planter5" type="Node2D" parent="Objects"]
+[node name="Planter3" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3367, 2455)
+position = Vector2(958, 2025)
 size = Vector2i(80, 80)
 height = 16
 kind = "planter"
-tag = "Contest-Kübel-25"
+tag = "Ufer-Kübel-231"
 
 [node name="Gap29" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
-gap_name = "Contest-Kübel-25-Gap"
+gap_name = "Ufer-Kübel-231-Gap"
 points = 250
-takeoff = Rect2i(3187, 2455, 80, 80)
-landing = Rect2i(3367, 2455, 80, 80)
+takeoff = Rect2i(778, 2025, 80, 80)
+landing = Rect2i(958, 2025, 80, 80)
 both_ways = true
 
-[node name="Quarter23" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(2911, 1506)
-size = Vector2i(50, 160)
-dir = "E"
-height = 24
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Mini-32"
-
-[node name="Quarter24" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(2731, 1506)
-size = Vector2i(50, 160)
-dir = "W"
-height = 24
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Mini-32"
-
-[node name="Zone_wood5" type="Node2D" parent="Ground"]
-script = ExtResource("zone")
-position = Vector2(2781, 1506)
-size = Vector2i(130, 160)
-surface = "wood"
-
-[node name="Kicker14" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3863, 2435)
-size = Vector2i(40, 100)
-dir = "E"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Contest-Launch-22"
-
-[node name="Cone7" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3983, 2485)
-kind = "cone"
-
-[node name="Platform30" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(4117, 2262)
-size = Vector2i(90, 86)
-height = 10
-kind = "platform"
-tag = "Contest-Kinked-30-Podest"
-
-[node name="Stairs10" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(4117, 2176)
-size = Vector2i(90, 86)
-dir = "S"
-height = 10
-kind = "stairs"
-tag = "Contest-Kinked-30-Treppe"
-
-[node name="Rail64" type="Node2D" parent="Objects"]
+[node name="Rail49" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(4162, 2338)
-end = Vector2i(0, -76)
-height = 24
-kind = "rail"
-tag = "Contest-Kinked-30"
-
-[node name="Rail65" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(4162, 2262)
-end = Vector2i(0, -87)
-height = 24
-kind = "rail"
-tag = "Contest-Kinked-30"
-height2 = 14
-
-[node name="Rail66" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(4162, 2175)
-end = Vector2i(0, -77)
-height = 14
-kind = "rail"
-tag = "Contest-Kinked-30"
-
-[node name="Rail67" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(2525, 1844)
-end = Vector2i(0, 280)
+position = Vector2(1268, 1975)
+end = Vector2i(-280, 0)
 height = 12
-kind = "rail"
-tag = "Contest-Flat Bar-71"
+kind = "pipe"
+tag = "Ufer-Flat Bar-61"
 
-[node name="Kicker15" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(4200, 1735)
-size = Vector2i(40, 100)
-dir = "W"
-height = 14
-kind = "kicker"
-mat = "wood"
-tag = "Contest-Launch-33"
-
-[node name="Cone8" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(4120, 1785)
-kind = "cone"
+[node name="Rail50" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(66, 1832)
+end = Vector2i(280, 0)
+height = 12
+kind = "pipe"
+tag = "Ufer-Flat Bar-84"
 
 [node name="Platform31" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3517, 1942)
-size = Vector2i(86, 90)
-height = 10
+position = Vector2(317, 2207)
+size = Vector2i(60, 150)
+height = 24
 kind = "platform"
-tag = "Contest-Kinked-51-Podest"
+tag = "Ufer-Hubba-95-Podest"
 
-[node name="Stairs11" type="Node2D" parent="Ramps"]
+[node name="Stairs8" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(3603, 1942)
-size = Vector2i(86, 90)
-dir = "W"
-height = 10
+position = Vector2(267, 2227)
+size = Vector2i(50, 110)
+dir = "E"
+height = 24
 kind = "stairs"
-tag = "Contest-Kinked-51-Treppe"
+tag = "Ufer-Hubba-95"
 
-[node name="Rail68" type="Node2D" parent="Objects"]
+[node name="Rail51" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3527, 1987)
-end = Vector2i(76, 0)
-height = 24
-kind = "rail"
-tag = "Contest-Kinked-51"
+position = Vector2(265, 2217)
+end = Vector2i(54, 0)
+height = 8
+kind = "hubba"
+tag = "Ufer-Hubba-95-Hubba"
+height2 = 32
 
-[node name="Rail69" type="Node2D" parent="Objects"]
+[node name="Rail52" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3603, 1987)
-end = Vector2i(87, 0)
-height = 24
-kind = "rail"
-tag = "Contest-Kinked-51"
-height2 = 14
+position = Vector2(265, 2347)
+end = Vector2i(54, 0)
+height = 8
+kind = "hubba"
+tag = "Ufer-Hubba-95-Hubba"
+height2 = 32
 
-[node name="Rail70" type="Node2D" parent="Objects"]
-script = ExtResource("rail")
-position = Vector2(3690, 1987)
-end = Vector2i(77, 0)
-height = 14
-kind = "rail"
-tag = "Contest-Kinked-51"
+[node name="Gap30" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Ufer-Hubba-95-Gap"
+points = 300
+takeoff = Rect2i(317, 2227, 30, 110)
+landing = Rect2i(147, 2207, 110, 150)
+both_ways = false
 
 [node name="Table8" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3777, 1408)
+position = Vector2(1231, 2027)
 size = Vector2i(40, 120)
 height = 14
 kind = "table"
-tag = "Contest-Picknick-69"
+tag = "Ufer-Picknick-138"
 
 [node name="Bench19" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3827, 1408)
+position = Vector2(1281, 2027)
 size = Vector2i(20, 120)
 height = 9
 kind = "bench"
@@ -3889,203 +3561,848 @@ tag = "Bank"
 
 [node name="Bench20" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3747, 1408)
+position = Vector2(1201, 2027)
 size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Rail53" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(857, 1262)
+end = Vector2i(0, 280)
+height = 12
+kind = "rail"
+tag = "Ufer-Flat Bar-414"
+
+[node name="Table9" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1499, 2865)
+size = Vector2i(120, 40)
+height = 14
+kind = "table"
+tag = "Ufer-Picknick-404"
+
+[node name="Bench21" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1499, 2915)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench22" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1499, 2835)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Rail54" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(761, 2687)
+end = Vector2i(280, 0)
+height = 12
+kind = "pipe"
+tag = "Ufer-Flat Bar-628"
+
+[node name="Bank83" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3370, 1240)
+size = Vector2i(90, 140)
+dir = "E"
+height = 36
+kind = "bank"
+mat = "concrete"
+tag = "Contest-Dachhaus-20-Auffahrt"
+
+[node name="Platform32" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3460, 1240)
+size = Vector2i(240, 380)
+height = 36
+kind = "platform"
+tag = "Contest-Dachhaus-20"
+
+[node name="Rail55" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(3500, 1621)
+end = Vector2i(0, 180)
+height = 50
+kind = "rail"
+sort_add = 211
+tag = "Contest-Dachhaus-20-Dachrail"
+post_base = 36
+
+[node name="Ac1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3540, 1280)
+size = Vector2i(50, 80)
+height = 52
+kind = "ac"
+tag = "Lüfter"
+base_h = 36
+sort_add = 260.3
+
+[node name="Ledge30" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3570, 1410)
+size = Vector2i(26, 180)
+height = 46
+kind = "ledge"
+tag = "Contest-Dachhaus-20-Dachledge"
+base_h = 36
+sort_add = 30.3
+
+[node name="Gap31" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Contest-Dachhaus-20-Drop"
+points = 400
+takeoff = Rect2i(3666, 1240, 34, 380)
+landing = Rect2i(3708, 1230, 210, 400)
+both_ways = false
+
+[node name="Quarter31" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3973, 1996)
+size = Vector2i(300, 44)
+dir = "N"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Contest-Bowl-73"
+
+[node name="Quarter32" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3973, 2040)
+size = Vector2i(44, 196)
+dir = "W"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Contest-Bowl-73"
+
+[node name="Quarter33" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(4229, 2040)
+size = Vector2i(44, 196)
+dir = "E"
+height = 32
+kind = "quarter"
+mat = "concrete"
+tag = "Contest-Bowl-73"
+
+[node name="Zone_concrete10" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(4017, 2040)
+size = Vector2i(212, 196)
+surface = "concrete"
+
+[node name="Platform33" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4172, 1766)
+size = Vector2i(70, 200)
+height = 40
+kind = "platform"
+tag = "Contest-Doppelset-181-Podest"
+
+[node name="Stairs9" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(4122, 1796)
+size = Vector2i(50, 120)
+dir = "E"
+height = 40
+kind = "stairs"
+tag = "Contest-Doppelset-181"
+base_h = 20
+
+[node name="Platform34" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4062, 1766)
+size = Vector2i(60, 200)
+height = 20
+kind = "platform"
+tag = "Contest-Doppelset-181-Zwischenpodest"
+
+[node name="Stairs10" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(4022, 1796)
+size = Vector2i(40, 120)
+dir = "E"
+height = 20
+kind = "stairs"
+tag = "Contest-Doppelset-181"
+
+[node name="Rail56" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4020, 1792)
+end = Vector2i(44, 0)
+height = 12
+kind = "rail"
+tag = "Contest-Doppelset-181-Handlauf"
+height2 = 32
+
+[node name="Rail57" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4120, 1792)
+end = Vector2i(54, 0)
+height = 32
+kind = "rail"
+tag = "Contest-Doppelset-181-Handlauf"
+height2 = 52
+
+[node name="Rail58" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4020, 1920)
+end = Vector2i(44, 0)
+height = 12
+kind = "rail"
+tag = "Contest-Doppelset-181-Handlauf"
+height2 = 32
+
+[node name="Rail59" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4120, 1920)
+end = Vector2i(54, 0)
+height = 32
+kind = "rail"
+tag = "Contest-Doppelset-181-Handlauf"
+height2 = 52
+
+[node name="Gap32" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Contest-Doppelset-181-Doppelset"
+points = 450
+takeoff = Rect2i(4172, 1796, 30, 120)
+landing = Rect2i(3832, 1766, 180, 200)
+both_ways = false
+
+[node name="Kicker7" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3656, 1969)
+size = Vector2i(40, 120)
+dir = "W"
+height = 14
+kind = "kicker"
+mat = "wood"
+tag = "Contest-Kicker-5-Kicker"
+
+[node name="Bank84" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3426, 1969)
+size = Vector2i(60, 120)
+dir = "E"
+height = 14
+kind = "bank"
+mat = "wood"
+tag = "Contest-Kicker-5-Landung"
+
+[node name="Gap33" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Contest-Kicker-5"
+points = 300
+takeoff = Rect2i(3656, 1969, 40, 120)
+landing = Rect2i(3326, 1959, 170, 140)
+both_ways = false
+
+[node name="Bank85" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(4175, 2435)
+size = Vector2i(60, 80)
+dir = "E"
+height = 18
+kind = "bank"
+mat = "concrete"
+tag = "Contest-Bump-5-Bank"
+
+[node name="Rail60" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4185, 2475)
+end = Vector2i(190, 0)
+height = 26
+kind = "rail"
+tag = "Contest-Bump-5-Rail"
+height2 = 10
+
+[node name="Rail61" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(2175, 1784)
+end = Vector2i(-280, 0)
+height = 12
+kind = "rail"
+tag = "Contest-Flat Bar-3"
+
+[node name="Table10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3840, 2473)
+size = Vector2i(120, 40)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-5"
+
+[node name="Bench23" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3840, 2443)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench24" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3840, 2523)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Rail62" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1884, 1617)
+end = Vector2i(280, 0)
+height = 12
+kind = "pipe"
+tag = "Contest-Flat Bar-10"
+
+[node name="Rail63" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(2551, 1521)
+end = Vector2i(280, 0)
+height = 12
+kind = "pipe"
+tag = "Contest-Flat Bar-12"
+
+[node name="Rail64" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(2511, 2062)
+end = Vector2i(0, -280)
+height = 12
+kind = "rail"
+tag = "Contest-Flat Bar-57"
+
+[node name="Rail65" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(2981, 1521)
+end = Vector2i(0, -280)
+height = 12
+kind = "pipe"
+tag = "Contest-Flat Bar-64"
+
+[node name="Platform35" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4331, 2739)
+size = Vector2i(150, 60)
+height = 24
+kind = "platform"
+tag = "Contest-Hubba-40-Podest"
+
+[node name="Stairs11" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(4351, 2799)
+size = Vector2i(110, 50)
+dir = "N"
+height = 24
+kind = "stairs"
+tag = "Contest-Hubba-40"
+
+[node name="Rail66" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4341, 2851)
+end = Vector2i(0, -54)
+height = 8
+kind = "hubba"
+tag = "Contest-Hubba-40-Hubba"
+height2 = 32
+
+[node name="Rail67" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(4471, 2851)
+end = Vector2i(0, -54)
+height = 8
+kind = "hubba"
+tag = "Contest-Hubba-40-Hubba"
+height2 = 32
+
+[node name="Gap34" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Contest-Hubba-40-Gap"
+points = 300
+takeoff = Rect2i(4351, 2769, 110, 30)
+landing = Rect2i(4331, 2859, 150, 110)
+both_ways = false
+
+[node name="Quarter35" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2219, 2708)
+size = Vector2i(160, 50)
+dir = "S"
+height = 24
+kind = "quarter"
+mat = "wood"
+tag = "Contest-Mini-72"
+
+[node name="Quarter36" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2219, 2528)
+size = Vector2i(160, 50)
+dir = "N"
+height = 24
+kind = "quarter"
+mat = "wood"
+tag = "Contest-Mini-72"
+
+[node name="Zone_wood4" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(2219, 2578)
+size = Vector2i(160, 130)
+surface = "wood"
+
+[node name="Kicker8" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2869, 1551)
+size = Vector2i(40, 120)
+dir = "W"
+height = 18
+kind = "kicker"
+mat = "wood"
+tag = "Contest-Kicker-96-Kicker"
+
+[node name="Bank86" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(2639, 1551)
+size = Vector2i(60, 120)
+dir = "E"
+height = 18
+kind = "bank"
+mat = "wood"
+tag = "Contest-Kicker-96-Landung"
+
+[node name="Gap35" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Contest-Kicker-96"
+points = 300
+takeoff = Rect2i(2869, 1551, 40, 120)
+landing = Rect2i(2539, 1541, 170, 140)
+both_ways = false
+
+[node name="Rail68" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(3376, 2422)
+end = Vector2i(-280, 0)
+height = 12
+kind = "rail"
+tag = "Contest-Flat Bar-123"
+
+[node name="Table11" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3087, 2717)
+size = Vector2i(120, 40)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-104"
+
+[node name="Bench25" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3087, 2767)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench26" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3087, 2687)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Kicker9" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1818, 1653)
+size = Vector2i(40, 100)
+dir = "E"
+height = 14
+kind = "kicker"
+mat = "wood"
+tag = "Contest-Launch-123"
+
+[node name="Cone5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1938, 1703)
+kind = "cone"
+
+[node name="Rail69" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(3644, 1668)
+end = Vector2i(280, 0)
+height = 12
+kind = "pipe"
+tag = "Contest-Flat Bar-229"
+
+[node name="Bank87" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3239, 2040)
+size = Vector2i(60, 80)
+dir = "W"
+height = 18
+kind = "bank"
+mat = "concrete"
+tag = "Contest-Bump-170-Bank"
+
+[node name="Rail70" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(3289, 2080)
+end = Vector2i(-190, 0)
+height = 26
+kind = "rail"
+tag = "Contest-Bump-170-Rail"
+height2 = 10
+
+[node name="Table12" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3357, 1440)
+size = Vector2i(40, 120)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-215"
+
+[node name="Bench27" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3327, 1440)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench28" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3407, 1440)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Kicker10" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3893, 2256)
+size = Vector2i(40, 120)
+dir = "E"
+height = 14
+kind = "kicker"
+mat = "wood"
+tag = "Contest-Kicker-346-Kicker"
+
+[node name="Bank89" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(4083, 2256)
+size = Vector2i(60, 120)
+dir = "W"
+height = 14
+kind = "bank"
+mat = "wood"
+tag = "Contest-Kicker-346-Landung"
+
+[node name="Cone6" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(4008, 2266)
+kind = "cone"
+
+[node name="Cone7" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(4008, 2299.3333)
+kind = "cone"
+
+[node name="Cone8" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(4008, 2332.6667)
+kind = "cone"
+
+[node name="Cone9" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(4008, 2366)
+kind = "cone"
+
+[node name="Gap36" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Contest-Kicker-346"
+points = 300
+takeoff = Rect2i(3893, 2256, 40, 120)
+landing = Rect2i(4073, 2246, 170, 140)
+both_ways = false
+
+[node name="Table13" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3342, 1814)
+size = Vector2i(40, 120)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-281"
+
+[node name="Bench29" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3392, 1814)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench30" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3312, 1814)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Table14" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3487, 2468)
+size = Vector2i(120, 40)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-1"
+
+[node name="Bench31" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3487, 2438)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench32" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3487, 2518)
+size = Vector2i(120, 20)
 height = 9
 kind = "bench"
 tag = "Bank"
 
 [node name="Rail71" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3970, 2939)
-end = Vector2i(-280, 0)
+position = Vector2(2578, 1774)
+end = Vector2i(0, 280)
 height = 12
 kind = "rail"
-tag = "Contest-Flat Bar-158"
+tag = "Contest-Flat Bar-9"
 
-[node name="Platform32" type="Node2D" parent="Objects"]
+[node name="Platform36" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(3489, 1225)
-size = Vector2i(60, 150)
-height = 24
+position = Vector2(2872, 1945)
+size = Vector2i(90, 86)
+height = 10
 kind = "platform"
-tag = "Contest-Hubba-105-Podest"
+tag = "Contest-Kinked-33-Podest"
 
 [node name="Stairs12" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(3549, 1245)
-size = Vector2i(50, 110)
-dir = "W"
-height = 24
+position = Vector2(2872, 1859)
+size = Vector2i(90, 86)
+dir = "S"
+height = 10
 kind = "stairs"
-tag = "Contest-Hubba-105"
+tag = "Contest-Kinked-33-Treppe"
 
 [node name="Rail72" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3601, 1235)
-end = Vector2i(-54, 0)
-height = 8
-kind = "hubba"
-tag = "Contest-Hubba-105-Hubba"
-height2 = 32
+position = Vector2(2917, 2021)
+end = Vector2i(0, -76)
+height = 24
+kind = "rail"
+tag = "Contest-Kinked-33"
 
 [node name="Rail73" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3601, 1365)
-end = Vector2i(-54, 0)
-height = 8
-kind = "hubba"
-tag = "Contest-Hubba-105-Hubba"
-height2 = 32
-
-[node name="Gap30" type="Node2D" parent="Gaps"]
-script = ExtResource("gap")
-gap_name = "Contest-Hubba-105-Gap"
-points = 300
-takeoff = Rect2i(3519, 1245, 30, 110)
-landing = Rect2i(3609, 1225, 110, 150)
-both_ways = false
+position = Vector2(2917, 1945)
+end = Vector2i(0, -87)
+height = 24
+kind = "rail"
+tag = "Contest-Kinked-33"
+height2 = 14
 
 [node name="Rail74" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(1850, 2163)
-end = Vector2i(0, -280)
-height = 12
-kind = "pipe"
-tag = "Contest-Flat Bar-170"
-
-[node name="Deck10" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1848, 1637)
-size = Vector2i(260, 30)
-height = 36
-kind = "deck"
-tag = "Contest-Quarter-55-Deck"
-
-[node name="Quarter25" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(1848, 1593)
-size = Vector2i(260, 44)
-dir = "S"
-height = 36
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Quarter-55"
+position = Vector2(2917, 1858)
+end = Vector2i(0, -77)
+height = 14
+kind = "rail"
+tag = "Contest-Kinked-33"
 
 [node name="Rail75" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(4182, 2938)
+position = Vector2(3519, 1723)
 end = Vector2i(280, 0)
 height = 12
-kind = "rail"
-tag = "Contest-Flat Bar-216"
-
-[node name="Quarter26" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(2220, 2482)
-size = Vector2i(160, 50)
-dir = "N"
-height = 24
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Mini-163"
-
-[node name="Quarter27" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(2220, 2662)
-size = Vector2i(160, 50)
-dir = "S"
-height = 24
-kind = "quarter"
-mat = "wood"
-tag = "Contest-Mini-163"
-
-[node name="Zone_wood6" type="Node2D" parent="Ground"]
-script = ExtResource("zone")
-position = Vector2(2220, 2532)
-size = Vector2i(160, 130)
-surface = "wood"
-
-[node name="Platform33" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3356, 1752)
-size = Vector2i(60, 150)
-height = 24
-kind = "platform"
-tag = "Contest-Hubba-193-Podest"
-
-[node name="Stairs13" type="Node2D" parent="Ramps"]
-script = ExtResource("ramp")
-position = Vector2(3306, 1772)
-size = Vector2i(50, 110)
-dir = "E"
-height = 24
-kind = "stairs"
-tag = "Contest-Hubba-193"
+kind = "pipe"
+tag = "Contest-Flat Bar-53"
 
 [node name="Rail76" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3304, 1762)
-end = Vector2i(54, 0)
-height = 8
-kind = "hubba"
-tag = "Contest-Hubba-193-Hubba"
-height2 = 32
+position = Vector2(3559, 2936)
+end = Vector2i(-280, 0)
+height = 12
+kind = "rail"
+tag = "Contest-Flat Bar-103"
+
+[node name="Kicker11" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(3050, 2463)
+size = Vector2i(40, 100)
+dir = "E"
+height = 14
+kind = "kicker"
+mat = "wood"
+tag = "Contest-Launch-71"
+
+[node name="Cone10" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3170, 2513)
+kind = "cone"
+
+[node name="Table15" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4234, 2662)
+size = Vector2i(40, 120)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-89"
+
+[node name="Bench33" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4284, 2662)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench34" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4204, 2662)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
 
 [node name="Rail77" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(3304, 1892)
-end = Vector2i(54, 0)
-height = 8
-kind = "hubba"
-tag = "Contest-Hubba-193-Hubba"
-height2 = 32
+position = Vector2(1857, 1943)
+end = Vector2i(0, 280)
+height = 12
+kind = "rail"
+tag = "Contest-Flat Bar-206"
 
-[node name="Gap31" type="Node2D" parent="Gaps"]
-script = ExtResource("gap")
-gap_name = "Contest-Hubba-193-Gap"
-points = 300
-takeoff = Rect2i(3356, 1772, 30, 110)
-landing = Rect2i(3186, 1752, 110, 150)
-both_ways = false
+[node name="Rail78" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(3594, 2932)
+end = Vector2i(280, 0)
+height = 12
+kind = "rail"
+tag = "Contest-Flat Bar-243"
+
+[node name="Table17" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2324, 1763)
+size = Vector2i(120, 40)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-316"
+
+[node name="Bench36" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2324, 1813)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench37" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2324, 1733)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Table18" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2981, 1550)
+size = Vector2i(40, 120)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-325"
+
+[node name="Bench38" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3031, 1550)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench39" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2951, 1550)
+size = Vector2i(20, 120)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Rail79" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1829, 2730)
+end = Vector2i(280, 0)
+height = 12
+kind = "pipe"
+tag = "Contest-Flat Bar-581"
+
+[node name="Table19" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4050, 2714)
+size = Vector2i(120, 40)
+height = 14
+kind = "table"
+tag = "Contest-Picknick-464"
+
+[node name="Bench40" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4050, 2764)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
+
+[node name="Bench41" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(4050, 2684)
+size = Vector2i(120, 20)
+height = 9
+kind = "bench"
+tag = "Bank"
 
 [node name="Lamp19" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(2789, 624)
+position = Vector2(3090, 691)
 kind = "lamp"
-
-[node name="Bollard1" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2199, 665)
-kind = "bollard"
-
-[node name="Cone9" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2161, 1079)
-kind = "cone"
-
-[node name="Crate1" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2305, 503)
-size = Vector2i(40, 40)
-height = 18
-kind = "crate"
-tag = "Kiste"
 
 [node name="Tree13" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(2135, 1178)
+position = Vector2(2729, 219)
 kind = "tree"
 
-[node name="Bollard2" type="Node2D" parent="Objects"]
+[node name="Bollard1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2544, 1091)
 kind = "bollard"
 
-[node name="Bin2" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3167, 1134)
-kind = "bin"
+[node name="Ledge31" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3321, 240)
+size = Vector2i(110, 22)
+height = 12
+kind = "ledge"
+tag = "Bordstein-Ledge"
 
 [node name="Tree14" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
@@ -4094,56 +4411,15 @@ kind = "tree"
 
 [node name="Tree15" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1970, 1059)
-kind = "tree"
-
-[node name="Crate2" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3399, 35)
-size = Vector2i(40, 40)
-height = 18
-kind = "crate"
-tag = "Kiste"
-
-[node name="Bench21" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2033, 1044)
-size = Vector2i(70, 22)
-height = 10
-kind = "bench"
-tag = "Bank"
-
-[node name="Tree16" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2098, 703)
-kind = "tree"
-
-[node name="Tree17" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
 position = Vector2(2668, 253)
 kind = "tree"
 
-[node name="Tree18" type="Node2D" parent="Objects"]
+[node name="Bollard2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1879, 1059)
-kind = "tree"
+position = Vector2(2329, 1096)
+kind = "bollard"
 
-[node name="Cone10" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2443, 1032)
-kind = "cone"
-
-[node name="Cone11" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2801, 711)
-kind = "cone"
-
-[node name="Tree19" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2062, 1136)
-kind = "tree"
-
-[node name="Bin3" type="Node2D" parent="Objects"]
+[node name="Bin2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1918, 1125)
 kind = "bin"
@@ -4153,61 +4429,30 @@ script = ExtResource("decor")
 position = Vector2(2470, 1178)
 kind = "lamp"
 
-[node name="Bin4" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2371, 1036)
-kind = "bin"
-
-[node name="Crate3" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2229, 372)
-size = Vector2i(40, 40)
-height = 18
-kind = "crate"
-tag = "Kiste"
-
 [node name="Lamp21" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(2280, 820)
-kind = "lamp"
-
-[node name="Bench22" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(1054, 1960)
-size = Vector2i(22, 70)
-height = 10
-kind = "bench"
-tag = "Bank"
-
-[node name="Tree20" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1331, 2019)
-kind = "tree"
-
-[node name="Ledge39" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(833, 1257)
-size = Vector2i(22, 110)
-height = 12
-kind = "ledge"
-tag = "Bordstein-Ledge"
-
-[node name="Tree21" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1770, 1566)
-kind = "tree"
-
-[node name="Lamp22" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(921, 2125)
+position = Vector2(2552, 363)
 kind = "lamp"
 
 [node name="Bollard3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(317, 1849)
+position = Vector2(3570, 733)
 kind = "bollard"
 
-[node name="Bin5" type="Node2D" parent="Objects"]
+[node name="Barrel8" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3635, 728)
+kind = "barrel"
+
+[node name="Bench42" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1503, 1632)
+size = Vector2i(70, 22)
+height = 10
+kind = "bench"
+tag = "Bank"
+
+[node name="Bin3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1206, 2285)
 kind = "bin"
@@ -4217,77 +4462,82 @@ script = ExtResource("decor")
 position = Vector2(1668, 1706)
 kind = "bollard"
 
-[node name="Bin6" type="Node2D" parent="Objects"]
+[node name="Bin4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1000, 1990)
+position = Vector2(1734, 1981)
 kind = "bin"
 
-[node name="Tree22" type="Node2D" parent="Objects"]
+[node name="Tree16" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(775, 1275)
 kind = "tree"
 
-[node name="Bin7" type="Node2D" parent="Objects"]
+[node name="Bin5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1673, 1913)
+kind = "bin"
+
+[node name="Bin6" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(795, 1464)
 kind = "bin"
 
-[node name="Bin8" type="Node2D" parent="Objects"]
+[node name="Bin7" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(867, 2363)
 kind = "bin"
 
-[node name="Tree23" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(824, 1540)
-kind = "tree"
-
-[node name="Tree24" type="Node2D" parent="Objects"]
+[node name="Tree17" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1740, 1300)
 kind = "tree"
 
-[node name="Bin9" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(326, 2255)
-kind = "bin"
-
-[node name="Lamp23" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(987, 2102)
-kind = "lamp"
-
-[node name="Bin10" type="Node2D" parent="Objects"]
+[node name="Bin8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(823, 1620)
 kind = "bin"
 
-[node name="Tree25" type="Node2D" parent="Objects"]
+[node name="Tree18" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(949, 2382)
 kind = "tree"
 
-[node name="Tree26" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(119, 1876)
-kind = "tree"
-
-[node name="Bin11" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(53, 1868)
-kind = "bin"
-
-[node name="Bin12" type="Node2D" parent="Objects"]
+[node name="Bin9" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(826, 1695)
 kind = "bin"
 
-[node name="Lamp24" type="Node2D" parent="Objects"]
+[node name="Tree19" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1765, 1533)
+kind = "tree"
+
+[node name="Lamp22" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1282, 2247)
 kind = "lamp"
 
-[node name="Bench23" type="Node2D" parent="Objects"]
+[node name="Lamp23" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1081, 1930)
+kind = "lamp"
+
+[node name="Bollard5" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1656, 2010)
+kind = "bollard"
+
+[node name="Bollard6" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1630, 1637)
+kind = "bollard"
+
+[node name="Lamp24" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(804, 1522)
+kind = "lamp"
+
+[node name="Bench43" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(3306, 2226)
 size = Vector2i(70, 22)
@@ -4295,86 +4545,47 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
-[node name="Tree27" type="Node2D" parent="Objects"]
+[node name="Barrel9" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(3574, 2466)
-kind = "tree"
-
-[node name="Crate4" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3162, 2010)
-size = Vector2i(40, 40)
-height = 18
-kind = "crate"
-tag = "Kiste"
-
-[node name="Tree28" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3417, 1402)
-kind = "tree"
+position = Vector2(2149, 1512)
+kind = "barrel"
 
 [node name="Lamp25" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1892, 1331)
 kind = "lamp"
 
-[node name="Bin13" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3828, 1255)
-kind = "bin"
-
-[node name="Bollard5" type="Node2D" parent="Objects"]
+[node name="Bollard7" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3328, 1707)
 kind = "bollard"
 
-[node name="Bin14" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3511, 2524)
-kind = "bin"
-
-[node name="Lamp26" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3973, 2324)
-kind = "lamp"
-
-[node name="Cone12" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3916, 1482)
-kind = "cone"
-
-[node name="Tree29" type="Node2D" parent="Objects"]
+[node name="Tree20" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3804, 2763)
 kind = "tree"
 
-[node name="Lamp27" type="Node2D" parent="Objects"]
+[node name="Bin10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(3806, 2541)
+position = Vector2(3415, 2527)
+kind = "bin"
+
+[node name="Lamp26" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(4019, 2966)
 kind = "lamp"
 
-[node name="Planter6" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(2968, 1349)
-size = Vector2i(64, 64)
-height = 14
-kind = "planter"
-tag = "Pflanzkübel"
+[node name="Bollard8" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(1893, 1511)
+kind = "bollard"
 
-[node name="Tree30" type="Node2D" parent="Objects"]
+[node name="Tree21" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1853, 1434)
 kind = "tree"
 
-[node name="Crate5" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(3017, 2437)
-size = Vector2i(40, 40)
-height = 18
-kind = "crate"
-tag = "Kiste"
-
-[node name="Ledge40" type="Node2D" parent="Objects"]
+[node name="Ledge32" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(1842, 2498)
 size = Vector2i(22, 110)
@@ -4382,62 +4593,51 @@ height = 12
 kind = "ledge"
 tag = "Bordstein-Ledge"
 
-[node name="Lamp28" type="Node2D" parent="Objects"]
+[node name="Lamp27" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(1966, 2223)
 kind = "lamp"
 
-[node name="Bin15" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2176, 1493)
-kind = "bin"
+[node name="Crate1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3027, 1445)
+size = Vector2i(40, 40)
+height = 18
+kind = "crate"
+tag = "Kiste"
 
-[node name="Lamp29" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3637, 1690)
-kind = "lamp"
+[node name="Bench44" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3596, 1973)
+size = Vector2i(22, 70)
+height = 10
+kind = "bench"
+tag = "Bank"
 
-[node name="Bollard6" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3505, 2133)
-kind = "bollard"
+[node name="Crate2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(2999, 2385)
+size = Vector2i(40, 40)
+height = 18
+kind = "crate"
+tag = "Kiste"
 
-[node name="Lamp30" type="Node2D" parent="Objects"]
+[node name="Cone11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1903, 2221)
-kind = "lamp"
+position = Vector2(4051, 2472)
+kind = "cone"
 
-[node name="Bollard7" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3301, 1482)
-kind = "bollard"
-
-[node name="Bollard8" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(3509, 2939)
-kind = "bollard"
-
-[node name="Cone13" type="Node2D" parent="Objects"]
+[node name="Cone12" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3834, 2036)
 kind = "cone"
 
-[node name="Bin16" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2448, 1813)
-kind = "bin"
-
-[node name="Bin17" type="Node2D" parent="Objects"]
+[node name="Bin11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3132, 2975)
 kind = "bin"
 
-[node name="Tree31" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(2183, 1614)
-kind = "tree"
-
-[node name="Bench24" type="Node2D" parent="Objects"]
+[node name="Bench45" type="Node2D" parent="Objects"]
 script = ExtResource("box")
 position = Vector2(3166, 1434)
 size = Vector2i(70, 22)
@@ -4445,15 +4645,71 @@ height = 10
 kind = "bench"
 tag = "Bank"
 
-[node name="Bollard9" type="Node2D" parent="Objects"]
+[node name="Barrel10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(2656, 1677)
-kind = "bollard"
+position = Vector2(2789, 1644)
+kind = "barrel"
 
-[node name="Lamp31" type="Node2D" parent="Objects"]
+[node name="Lamp28" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3457, 2258)
 kind = "lamp"
+
+[node name="Bench46" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3518, 2747)
+size = Vector2i(70, 22)
+height = 10
+kind = "bench"
+tag = "Bank"
+
+[node name="Tree22" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3356, 2518)
+kind = "tree"
+
+[node name="Bin12" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3542, 2253)
+kind = "bin"
+
+[node name="Bin13" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3509, 1677)
+kind = "bin"
+
+[node name="Crate3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(3740, 2027)
+size = Vector2i(40, 40)
+height = 18
+kind = "crate"
+tag = "Kiste"
+
+[node name="Bin14" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3705, 2541)
+kind = "bin"
+
+[node name="Cone13" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3884, 2762)
+kind = "cone"
+
+[node name="Tree23" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2271, 1808)
+kind = "tree"
+
+[node name="Barrel11" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2173, 2224)
+kind = "barrel"
+
+[node name="Cone14" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(3270, 2721)
+kind = "cone"
 
 [node name="Deko6" type="Node2D" parent="Ground"]
 script = ExtResource("decal")

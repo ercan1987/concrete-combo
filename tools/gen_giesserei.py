@@ -227,11 +227,17 @@ def expand(m, W0, H0):
     # Möbel, Deko, Licht
     GI = [("decor", "barrel"), ("decor", "barrel"), ("box", "crate", 40, 40, 18, "Kiste"), ("decor", "cone"),
           ("box", "container", 160, 60, 40, "Container"), ("decor", "forklift")]
+    m.decor(1600, 480, "crane"); m.decor(2600, 1290, "crane")
+    # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    K = {'mat': 'steel', 'wood': 'steel', 'box': 'crate', 'plat': 'deck', 'table': 'crate', 'planter': 'crate', 'deck': 'deck'}
+    sp.autofill3(m, 16, 16, 2216, 1840, "Schrott", seed=870, kit=K)
+    sp.autofill3(m, 2216, 16, 4484, 1840, "Walzwerk", seed=871, kit=K)
+    sp.autofill3(m, 16, 1850, 1300, 3134, "Erzbahnhof", seed=872, kit=K)
+    sp.autofill3(m, 3200, 1850, 4484, 3134, "Verladung", seed=873, kit=K)
     sp.scatter(m, 700, 16, 2200, 1820, 16, GI, seed=71)
     sp.scatter(m, 2216, 16, 4480, 1820, 14, GI, seed=72)
     sp.scatter(m, 16, 1850, 1290, 2700, 8, GI, seed=73)
     sp.scatter(m, 3216, 1850, 4480, 2600, 8, GI, seed=74)
-    m.decor(1600, 480, "crane"); m.decor(2600, 1290, "crane")
     rnd = random.Random(9)
     for (x0, y0, x1, y1) in [(40, 40, 2190, 1800), (2230, 40, 4470, 1800), (40, 1860, 1280, 2690), (3230, 1860, 4470, 2590)]:
         for y in range(y0 + 120, y1, 380):
