@@ -93,7 +93,7 @@ func at(t: float) -> Dictionary:
 # ---------- Lokale Speicherung ----------
 
 static func path(board: String) -> String:
-	return "user://ghosts/%s.txt" % board
+	return "user://ghosts/%s_w2.txt" % board   # _w2: Geister der großen Welten (alte Geister passen nicht mehr)
 
 
 static func save_local(board: String, txt: String) -> void:

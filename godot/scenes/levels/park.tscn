@@ -2920,7 +2920,7 @@ tag = "Pumptrack"
 
 [node name="Platform26" type="Node2D" parent="Objects"]
 script = ExtResource("box")
-position = Vector2(2310, 2300)
+position = Vector2(2310, 2250)
 size = Vector2i(560, 100)
 height = 32
 kind = "platform"
@@ -2928,7 +2928,7 @@ tag = "Hochweg"
 
 [node name="Bank71" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(2310, 2240)
+position = Vector2(2310, 2190)
 size = Vector2i(560, 60)
 dir = "S"
 height = 32
@@ -2938,7 +2938,7 @@ tag = "Hochweg"
 
 [node name="Bank72" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(2310, 2400)
+position = Vector2(2310, 2350)
 size = Vector2i(560, 60)
 dir = "N"
 height = 32
@@ -2948,7 +2948,7 @@ tag = "Hochweg"
 
 [node name="Bank73" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(2250, 2300)
+position = Vector2(2250, 2250)
 size = Vector2i(60, 100)
 dir = "E"
 height = 32
@@ -2958,7 +2958,7 @@ tag = "Hochweg"
 
 [node name="Bank74" type="Node2D" parent="Ramps"]
 script = ExtResource("ramp")
-position = Vector2(2870, 2300)
+position = Vector2(2870, 2250)
 size = Vector2i(60, 100)
 dir = "W"
 height = 32
@@ -2968,7 +2968,7 @@ tag = "Hochweg"
 
 [node name="Rail42" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
-position = Vector2(2322, 2401)
+position = Vector2(2322, 2351)
 end = Vector2i(536, 0)
 height = 46
 kind = "rail"
@@ -2980,8 +2980,8 @@ post_base = 32
 script = ExtResource("gap")
 gap_name = "Hochweg-Sprung"
 points = 450
-takeoff = Rect2i(2310, 2240, 560, 60)
-landing = Rect2i(2300, 2400, 580, 60)
+takeoff = Rect2i(2310, 2190, 560, 60)
+landing = Rect2i(2300, 2350, 580, 80)
 both_ways = true
 
 [node name="Wall6" type="Node2D" parent="Objects"]
@@ -3386,6 +3386,11 @@ script = ExtResource("decor")
 position = Vector2(3324, 1546)
 kind = "bollard"
 
+[node name="Cone9" type="Node2D" parent="Objects"]
+script = ExtResource("decor")
+position = Vector2(2362, 2512)
+kind = "cone"
+
 [node name="Barrel11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3363, 1315)
@@ -3401,7 +3406,7 @@ script = ExtResource("decor")
 position = Vector2(3919, 2414)
 kind = "tree"
 
-[node name="Cone9" type="Node2D" parent="Objects"]
+[node name="Cone10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3648, 1269)
 kind = "cone"
@@ -3414,7 +3419,7 @@ height = 12
 kind = "ledge"
 tag = "Bordstein-Ledge"
 
-[node name="Cone10" type="Node2D" parent="Objects"]
+[node name="Cone11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3366, 1806)
 kind = "cone"
@@ -3429,7 +3434,7 @@ script = ExtResource("decor")
 position = Vector2(1892, 1331)
 kind = "lamp"
 
-[node name="Cone11" type="Node2D" parent="Objects"]
+[node name="Cone12" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(2252, 2629)
 kind = "cone"
@@ -3452,7 +3457,7 @@ script = ExtResource("decor")
 position = Vector2(3945, 1578)
 kind = "lamp"
 
-[node name="Cone12" type="Node2D" parent="Objects"]
+[node name="Cone13" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3768, 1691)
 kind = "cone"
@@ -3467,7 +3472,7 @@ script = ExtResource("decor")
 position = Vector2(2913, 1519)
 kind = "bin"
 
-[node name="Cone13" type="Node2D" parent="Objects"]
+[node name="Cone14" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(3916, 1482)
 kind = "cone"
@@ -3491,11 +3496,6 @@ kind = "bin"
 script = ExtResource("decor")
 position = Vector2(4019, 2966)
 kind = "lamp"
-
-[node name="Bollard8" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(1893, 1511)
-kind = "bollard"
 
 [node name="Deko6" type="Node2D" parent="Ground"]
 script = ExtResource("decal")

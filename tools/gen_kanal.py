@@ -11,11 +11,16 @@ Linien:
   5. Schalter auf der Wartungsplattform → Pumpwerk im Osten öffnet sich
 """
 from lvlgen import Level, N, S, E, W, DOWN
+import spots as sp
+
+OFF = (1400, 0)
 
 
 def build():
     m = Level("kanal", "Kanal", "Flutkanal", "canal", (1400, 1700), "Spraydosen", "spray")
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "grass")
     m.zone(300, 16, 800, 1484, "concrete")
     m.zone(1110, 16, 274, 1668, "asphalt")
@@ -103,9 +108,11 @@ def build():
     m.decal(1250, 1000, "graffiti", text="FLUT", color=3, scale_px=3, length=80)
 
     # ===== Sammelobjekte =====
-    m.letters([(700, 400, 58), (700, 800, 46), (1000, 800, 88), (700, 1040, 34), (700, 1560, 40)])
-    m.collectibles([(370, 60, 100), (370, 900, 80), (1250, 330, 70), (700, 1208, 26), (700, 1640, 24)])
-    m.pickup(1250, 1350, "tape", z=20)
+    expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(700 + ox, 400, 58), (700 + ox, 1040, 34), (510, 1100, 40), (3400, 700, 50), (2300, 2350, 40)])
+    m.collectibles([(370 + ox, 60, 100), (1250 + ox, 330, 70), (300, 1600, 40), (3700, 1500, 40), (1100, 2935, 30)])
+    m.pickup(1250 + ox, 1350, "tape", z=20)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 15.000", 250, 15000)
@@ -119,8 +126,112 @@ def build():
     m.goal("x2", "gap", "Gap: Becken-Sprung", 500, tag="Becken-Sprung")
     m.goal("x3", "gap", "Gap: Gartenhaus-Drop", 400, tag="Gartenhaus-Drop")
     m.goal("combo", "line", "Linie: Kanalrohr grinden, dann Wehr-Drop", 600, tag="Kanalrohr+Wehr-Drop")
+    m.goal("x4", "gap", "Gap: Schleusen-Sprung", 500, tag="Schleusen-Sprung")
+    m.goal("x5", "grindtime", "Grinde 4 Sekunden auf der Fernwärmeleitung", 500, 4, tag="Fernwärmeleitung")
+    m.goal("x6", "gap", "Gap: Kaskade (drei Stufen runter)", 450, tag="Kaskade")
+    m.goal("x7", "gap", "Gap: Ruinen-Drop in der Brache", 450, tag="Ruine-Drop")
+    m.goal("x8", "grind", "Grinde den Gartenzaun", 350, tag="Gartenzaun")
+    m.goal("x9", "lip", "Lip Trick am Brachen-Quarter", 400, tag="Brachen-Quarter")
+    m.goal("x10", "line", "Linie: Fernwärmeleitung, dann Kaskade", 700, tag="Fernwärmeleitung+Kaskade")
+    m.goal("x11", "score", "Platin-Score: 200.000", 1500, 200000)
 
     m.write((700, 60, DOWN))
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Schrebergärten mit Hecken und Uferweg (West), Industriebrache mit Ruinen und Fernwärmeleitung (Ost),
+    zweiter Kanalabschnitt mit Schleuse und Wehr-Kaskade (Süd). Altbereich (Flutkanal) oben in der Mitte."""
+    m.size = (4200, 3400)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("smooth")
+    ox, oy = OFF
+    sp.free(m, ox - 16, 0, W0 + 32, H0 + 16, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"W": [(400, 540), (600, 740), (800, 980), (1260, 1400), (1480, 1550)],
+                             "E": [(160, 290), (460, 590), (660, 1170), (1510, 1684)],
+                             "S": [(ox + 280, ox + 440), (ox + 470, ox + 550), (ox + 860, ox + 1384)]})
+    # ---- Umriss ----
+    sp.steps(m, 16, 16, 700, 640, 3, "green", "NW")
+    sp.block(m, 3600, 16, 584, 520, "roofs")
+    sp.steps(m, 3300, 2900, 4184, 3384, 2, "green", "SE")
+    sp.steps(m, 16, 2800, 800, 3384, 2, "green", "SW")
+    # Schrebergärten: Hecken-Parzellen
+    for (x, y, w, h) in [(760, 60, 300, 220), (420, 800, 280, 180), (820, 700, 240, 200), (60, 1180, 340, 240), (760, 1320, 260, 200)]:
+        sp.block(m, x, y, w, h, "green")
+
+    # ===== Schrebergärten & Uferweg (West, x 16–1400) =====
+    m.zone(16, 340, 1368, 1350, "smooth")
+    m.zone(1100, 16, 300, 1684, "pavers")
+    sp.claim(m, 1120, 40, 30, 1640, "Uferweg-Zaun")
+    m.rail(1135, 60, 0, 1600, 12, "rail", "Gartenzaun")
+    sp.stairs_gap(m, 760, 300, "Laubentreppe", orient=S, H=30)
+    sp.funbox(m, 60, 700, "Gartenbank-Box", orient=E, L=160, H=20, kind="planter")
+    sp.rail_garden(m, 300, 440, "Schrebergarten", orient=E, L=340)
+    sp.kicker_gap(m, 720, 1000, "Lauben-Kicker", orient=E, w=110, dist=150, over="barrels")
+    sp.manual_pads(m, 440, 1000, "Garten-Pads", n=2, orient=S)
+    sp.drop(m, 420, 1545, "Gartenhaus-Dach", orient=E, L=160, H=40, plat="cabin")
+    for (x, y) in [(620, 680), (920, 1250), (300, 1060)]:
+        m.box(x, y, 80, 60, 30, "cabin", tag="Laube")
+        sp.claim(m, x, y, 80, 60, "Laube")
+
+    # ===== Industriebrache (Ost, x 2800–4184) =====
+    m.zone(2816, 16, 1368, 1700, "concrete")
+    sp.claim(m, 2840, 560, 1340, 70, "Fernwärme")
+    for x in range(2860, 4160, 260):
+        m.box(x, 580, 20, 20, 40, "column", tag="Rohrstütze")
+    m.rail(2850, 590, 1320, 0, 40, "pipe", "Fernwärmeleitung", post_base=40)
+    m.ramp(2850, 640, 100, 60, 40, N, "bank", mat="concrete", tag="Fernwärme-Rampe")
+    sp.claim(m, 2850, 640, 100, 60, "Fernwärme-Rampe")
+    sp.drop(m, 2860, 40, "Ruine", orient=S, L=220, H=48, plat="building")
+    sp.spine(m, 3120, 40, "Brachen-Spine", orient=S, L=220, H=32)
+    sp.quarter_wall(m, 3600 - 194, 40, "Brachen-Quarter", orient=W, L=480, H=44, mat="concrete", deck="platform")
+    sp.wall_ride(m, 3380, 760, "Brandmauer", orient=S, L=320)
+    sp.stairs_gap(m, 2860, 760, "Fabriktreppe", orient=E, H=36, hubba=True)
+    sp.funbox(m, 3760, 720, "Schutt-Box", orient=S, L=160, H=24, kind="crate")
+    sp.bank_channel(m, 2860, 1100, "Abwassergraben", orient=E, L=800, gapw=160, H=30, waves=2)
+    sp.kicker_gap(m, 3720, 1000, "Brachen-Kicker", orient=S, w=120, dist=150, over="cones")
+    sp.ledge_plaza(m, 3720, 1400, 440, 280, "Fabrikhof", variant=2, surface="concrete")
+
+    # ===== Zweiter Kanalabschnitt (Süd, y 1720–3384) =====
+    # breite Rinne quer mit Schleuse (Wasser) und Wehr-Kaskade
+    m.zone(16, 1720, 4168, 1180, "concrete")
+    sp.bank_channel(m, 900, 1760, "Unterkanal", orient=E, L=2300, gapw=240, H=36, waves=4)
+    # Schleuse: Wasserbecken mit Toren (Kicker drüber)
+    sp.claim(m, 300, 2200, 640, 380, "Schleuse")
+    m.zone(520, 2260, 220, 260, "water")
+    m.box(500, 2240, 260, 20, 30, "wall", tag="Schleusentor", ledge=True)
+    m.box(500, 2520, 260, 20, 30, "wall", tag="Schleusentor", ledge=True)
+    m.ramp(420, 2300, 80, 160, 20, E, "kicker", mat="concrete", tag="Schleusen-Kicker")
+    m.ramp(760, 2300, 80, 160, 20, W, "bank", mat="concrete", tag="Schleusen-Landung")
+    m.gap("Schleusen-Sprung", 500, (420, 2300, 80, 160), (760, 2280, 100, 200))
+    # Wehr-Kaskade: drei Stufen nach Osten herunter
+    sp.claim(m, 1100, 2200, 900, 260, "Kaskade")
+    m.ramp(1100, 2220, 100, 200, 60, E, "bank", mat="concrete", tag="Kaskaden-Auffahrt")
+    m.box(1200, 2220, 200, 200, 60, "platform", tag="Wehrstufe")
+    m.box(1440, 2220, 200, 200, 40, "platform", tag="Wehrstufe")
+    m.box(1680, 2220, 200, 200, 20, "platform", tag="Wehrstufe")
+    m.ramp(1880, 2220, 100, 200, 20, W, "bank", mat="concrete", tag="Kaskaden-Abfahrt")
+    m.gap("Kaskade", 450, (1340, 2220, 60, 200), (1440, 2220, 200, 200))
+    m.gap("Kaskade", 450, (1580, 2220, 60, 200), (1680, 2220, 200, 200))
+    sp.stairs_gap(m, 2100, 2200, "Wehrtreppe", orient=S, H=36)
+    sp.platform_transfer(m, 2420, 2200, "Brücken-Transfer", orient=E, w=160, gapl=120, H=32, plat="deck")
+    sp.quarter_wall(m, WD - 16 - 194, 1760, "Kanal-Quarter", orient=W, L=600, H=44, mat="concrete")
+    sp.rail_garden(m, 3200, 2440, "Uferpromenade", orient=S, L=460)
+    sp.funbox(m, 2420, 2480, "Pumpen-Box", orient=S, L=180, H=22)
+    sp.manual_pads(m, 1100, 2560, "Kanal-Pads", n=4, orient=E)
+    sp.kicker_gap(m, 1700, 2560, "Ufer-Kicker", orient=E, w=110, dist=150)
+    sp.drop(m, 2800, 2420, "Pumpenhaus", orient=S, L=200, H=44, plat="roof")
+    sp.block(m, 900, 2980, 2300, 404, "green")
+    m.zone(900, 2900, 2300, 80, "grass")
+
+    KN = sp.STREET + [("decor", "barrel"), ("decor", "cone"), ("box", "crate", 40, 40, 18, "Kiste")]
+    sp.scatter(m, 20, 340, 1380, 1690, 10, sp.STREET, seed=51)
+    sp.scatter(m, 2816, 16, 4180, 1700, 12, KN, seed=52)
+    sp.scatter(m, 20, 1720, 4180, 2880, 18, KN, seed=53)
+    for (x, y) in [(3000, 1500), (2000, 2700), (600, 2700)]:
+        m.decal(x, y, "manhole")
+    m.decal(3300, 400, "graffiti", text="BRACHE", color=1, scale_px=3, length=130)
+    m.decal(2200, 2050, "graffiti", text="KANAL 2", color=2, scale_px=3, length=130)
 
 
 if __name__ == "__main__":

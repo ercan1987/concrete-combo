@@ -65,12 +65,19 @@ func _draw() -> void:
 		return
 	var tt := Time.get_ticks_msec() / 1000.0
 	var col := Color(220 / 255.0, 245 / 255.0, 1, 0.5) if surface == "water" else Color(1, 240 / 255.0, 180 / 255.0, 0.6)
-	var n := int(size.x * size.y / 600.0)
-	for i in n:
-		var xx := fposmod(CC.hash2(i, int(position.x)) * size.x + tt * (14.0 if surface == "water" else 6.0) * (1 + CC.hash2(int(position.y), i)), size.x)
-		var yy := CC.hash2(i, int(position.y)) * size.y
-		if sin(tt * 3 + i) > 0.4:
-			draw_rect(Rect2(round(xx), round(yy), 2, 1), col)
+	# Glitzern nur im sichtbaren Teil, in festen 64er-Zellen (große Wasserflächen kosten sonst viel)
+	var vr := Rect2(SkatePiece.view.position - global_position, SkatePiece.view.size).intersection(Rect2(Vector2.ZERO, Vector2(size)))
+	if vr.size.x <= 0 or vr.size.y <= 0:
+		return
+	var spd := 14.0 if surface == "water" else 6.0
+	for cy in range(int(vr.position.y / 64), int(vr.end.y / 64) + 1):
+		for cx in range(int(vr.position.x / 64), int(vr.end.x / 64) + 1):
+			for k in 7:
+				var i := (cy * 977 + cx) * 7 + k
+				var xx := cx * 64.0 + fposmod(CC.hash2(i, int(position.x)) * 64.0 + tt * spd * (1 + CC.hash2(int(position.y), i)), 64.0)
+				var yy := cy * 64.0 + CC.hash2(i, int(position.y)) * 64.0
+				if xx < size.x and yy < size.y and sin(tt * 3 + i) > 0.4:
+					draw_rect(Rect2(round(xx), round(yy), 2, 1), col)
 
 
 ## Laufband: dunkler Gummi, Metallrand, wandernde Lamellen in Laufrichtung

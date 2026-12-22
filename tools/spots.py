@@ -164,7 +164,7 @@ def funbox(m, x, y, tag, orient=S, L=180, H=24, mat="concrete", kind="funbox", l
     if L <= 210:
         t.gap(tag + "-Sprung", pts, (0, 60, 60, 100), (60 + L, 50, 60, 120), both=True)
     else:
-        t.gap(tag + "-Sprung", pts, (60, 0, L, 60), (50, 160, L + 20, 60), both=True)
+        t.gap(tag + "-Sprung", pts, (60, 0, L, 60), (50, 160, L + 20, 80), both=True)
     return t
 
 

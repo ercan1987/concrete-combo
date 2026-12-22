@@ -10,11 +10,16 @@ Linien:
   5. Schalter oben auf der Pyramide → Club-Keller öffnet sich
 """
 from lvlgen import Level, N, S, E, W, UP
+import spots as sp
+
+OFF = (2700, 1800)
 
 
 def build():
     m = Level("plaza", "Plaza", "Neon Plaza", "plaza", (1800, 1200), "Neonröhren", "neon")
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "pavers")
     m.zone(560, 330, 680, 560, "smooth")
     m.zone(16, 520, 380, 300, "asphalt")
@@ -92,9 +97,11 @@ def build():
     m.decal(900, 940, "graffiti", text="FLOW", color=2, scale_px=3, length=90)
 
     # ===== Sammelobjekte =====
-    m.letters([(900, 600, 84), (1020, 1010, 18), (295, 640, 34), (796, 232, 30), (1690, 600, 92)])
-    m.collectibles([(80, 100, 36), (900, 390, 28), (530, 1010, 18), (1700, 100, 36), (900, 735, 30)])
-    m.pickup(1600, 300, "tape", z=20)
+    expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(900 + ox, 600 + oy, 84), (1020 + ox, 1010 + oy, 18), (3600, 470, 70), (1300, 1300, 40), (900, 2300, 40)])
+    m.collectibles([(900 + ox, 390 + oy, 28), (1700 + ox, 100 + oy, 36), (700, 500, 50), (2200, 2500, 40), (3900, 1300, 40)])
+    m.pickup(1600 + ox, 300 + oy, "tape", z=20)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 15.000", 250, 15000)
@@ -108,8 +115,126 @@ def build():
     m.goal("x2", "gap", "Gap: Taxi-Hopping", 400, tag="Taxi-Hopping")
     m.goal("x3", "clean", "Sauberer Lauf: 25.000 Punkte ohne Sturz", 600, 25000)
     m.goal("combo", "line", "Linie: Arkaden-Hubba, dann Pyramiden-Drop", 600, tag="Arkaden-Handlauf+Pyramiden-Drop")
+    m.goal("x4", "gap", "Gap: Rathaustreppe", 500, tag="Rathaustreppe-Gap")
+    m.goal("x5", "grind", "Grinde den Rathaus-Mittelhandlauf", 450, tag="Rathaus-Mittelhandlauf")
+    m.goal("x6", "grindtime", "Grinde 4 Sekunden auf dem Tramgleis", 500, 4, tag="Tramgleis")
+    m.goal("x7", "gap", "Gap: Hinterhof-Drop", 450, tag="Hinterhof-Drop")
+    m.goal("x8", "gap", "Gap: Museums-Treppe", 450, tag="Museums-Treppe-Gap")
+    m.goal("x9", "gap", "Gap: Tram-Sprung über den Boulevard", 500, tag="Tram-Sprung")
+    m.goal("x10", "line", "Linie: Rathaus-Mittelhandlauf, dann Rathaustreppe-Gap", 700, tag="Rathaus-Mittelhandlauf+Rathaustreppe-Gap")
+    m.goal("x11", "score", "Platin-Score: 200.000", 1500, 200000)
 
     m.write((900, 320, UP + 3.14159))
+
+
+NEON = ["#ff4fd8", "#58e0ff", "#ffd166", "#7cf3ff", "#b28dff", "#3ddc97"]
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Rathausplatz mit Riesentreppe (Nordost), Boulevard mit Tramgleisen (Mitte), Kunstplatz am Museum (Nordwest),
+    verwinkelte Hinterhöfe mit Gassen (Südwest). Altbereich (die Neon Plaza) unten rechts."""
+    m.size = (4500, 3000)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("pavers")
+    ox, oy = OFF
+    sp.free(m, ox - 16, oy - 16, W0 + 16, H0 + 16, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"W": [(oy + 220, oy + 540), (oy + 800, oy + 1184)]}, look="roofs")
+    # ---- Umriss ----
+    sp.block(m, 3000, 16, 1200, 280, "roofs")                        # Rathaus
+    sp.claim(m, 2880, 296, 1320, 104, "Rathaus-Terrasse")
+    m.box(3000, 296, 1200, 104, 48, "terrace", tag="Rathaus-Terrasse")
+    m.ramp(2880, 296, 120, 104, 48, E, "bank", mat="concrete", tag="Terrassen-Auffahrt")
+    sp.steps(m, 4200, 16, 4484, 900, 2, "roofs", "NE")
+    sp.steps(m, 16, 16, 600, 420, 2, "roofs", "NW")
+    # Hinterhöfe: Häuserblöcke mit Gassen
+    for (x, y, w, h) in [(16, 1580, 420, 360), (560, 1580, 340, 220), (1040, 1660, 300, 240), (1480, 1640, 420, 240),
+                         (16, 2080, 300, 400), (440, 1940, 260, 300), (840, 2020, 380, 260), (1360, 2020, 260, 420),
+                         (16, 2620, 560, 364), (720, 2420, 300, 260), (1760, 2040, 300, 300),
+                         (2200, 2560, 484, 424), (1160, 2580, 420, 404)]:
+        sp.block(m, x, y, w, h, "roofs")
+
+    # ===== Rathausplatz (Nordost) =====
+    m.zone(2716, 400, 1768, 1380, "smooth")
+    sp.claim(m, 3000, 400, 1200, 156, "Rathaustreppe")
+    m.ramp(3000, 400, 1200, 110, 48, N, "stairs", tag="Rathaustreppe")
+    for rx in (2996, 3400, 3800, 4204):
+        m.rail(rx, 512, 0, -114, 12, "rail", "Rathaus-Mittelhandlauf" if rx in (3400, 3800) else "Rathaus-Handlauf", height2=60)
+    m.gap("Rathaustreppe-Gap", 500, (3000, 360, 1200, 38), (3000, 520, 1200, 160))
+    sp.funbox(m, 3380, 760, "Brunnen-Box", orient=S, L=200, H=24, kind="fountain")
+    sp.ledge_plaza(m, 2760, 600, 520, 300, "Rathaus-Ledges", variant=1, surface="smooth")
+    sp.stairs_gap(m, 3960, 980, "Rathaus-Seitentreppe", orient=S, H=36, hubba=True)
+    sp.kicker_gap(m, 2780, 1000, "Brunnen-Kicker", orient=E, w=110, dist=160, over="cones")
+    sp.manual_pads(m, 3300, 1100, "Rathaus-Pads", n=4, orient=E)
+    for x in (3400, 3700, 4000):
+        m.box(x, 700, 20, 20, 60, "column", tag="Statue")
+    sp.claim(m, 3390, 690, 640, 40, "Statuen")
+
+    # ===== Boulevard mit Tram (Mitte, quer) =====
+    m.zone(16, 1200, 2684, 360, "asphalt")
+    for y in (1290, 1330, 1430, 1470):
+        m.paint(16, y, 2684, 2, "#8a8a9a")
+    m.rail(30, 1310, 2650, 0, 4, "rail", "Tramgleis")
+    m.rail(30, 1450, 2650, 0, 4, "rail", "Tramgleis")
+    m.paint(16, 1378, 2684, 4, "#f0c440", dashed=True)
+    for (x0, x1) in [(16, 1100), (1300, 2700)]:
+        m.box(x0, 1190, x1 - x0, 10, 6, "ledge", tag="Bordstein")
+        m.box(x0, 1560, x1 - x0, 10, 6, "ledge", tag="Bordstein")
+        sp.claim(m, x0, 1185, x1 - x0, 390, "Boulevard")
+    for x in (1140, 1170, 1200, 1230, 1260):
+        m.paint(x, 1205, 14, 350, "#f4f1e8")
+    for (x, c) in [(200, 0), (420, 2), (1500, 4), (1950, 1), (2400, 3)]:
+        m.box(x, 1215, 110, 50, 24, "car", tag="Taxi" if c == 1 else "Auto", color=c)
+    m.box(700, 1300, 300, 70, 44, "train", tag="Tram")
+    sp.claim(m, 1110, 1200, 170, 360, "Tram-Sprung")
+    m.ramp(1120, 1205, 150, 40, 18, S, "kicker", mat="wood", tag="Tram-Kicker")
+    m.ramp(1120, 1495, 150, 50, 18, N, "bank", mat="wood", tag="Tram-Landung")
+    m.gap("Tram-Sprung", 500, (1120, 1205, 150, 40), (1100, 1480, 190, 120))
+
+    # ===== Kunstplatz am Museum (Nordwest) =====
+    m.zone(620, 16, 2080, 1170, "smooth")
+    sp.stairs_gap(m, 700, 40, "Museums-Treppe", orient=S, H=44, pts=450)
+    sp.funbox(m, 1000, 60, "Skulptur", orient=S, L=200, H=28, label="KUNST")
+    sp.spine(m, 1360, 40, "Kunst-Spine", orient=S, L=240, H=32)
+    sp.drop(m, 1660, 40, "Museumsdach", orient=S, L=220, H=48, plat="terrace")
+    sp.rail_garden(m, 1940, 60, "Kunstplatz", orient=S, L=440)
+    sp.ledge_plaza(m, 40, 480, 520, 280, "Museums-Ledges", variant=0, surface="smooth")
+    sp.kicker_gap(m, 640, 600, "Kunst-Kicker", orient=E, w=110, dist=150)
+    sp.platform_transfer(m, 1060, 560, "Sockel-Transfer", orient=E, w=150, gapl=110, H=30)
+    sp.wall_ride(m, 1600, 600, "Graffitiwand", orient=S, L=320)
+    sp.bank_channel(m, 2000, 560, "Kunstgraben", orient=E, L=600, gapw=160, H=28, waves=2)
+    sp.manual_pads(m, 40, 860, "Museums-Pads", n=4, orient=E)
+    sp.funbox(m, 560, 880, "Granit-Block", orient=S, L=180, H=20)
+
+    # ===== Hinterhöfe (Südwest) =====
+    sp.drop(m, 2220, 1600, "Hinterhof", orient=S, L=200, H=44, plat="roof")
+    sp.stairs_gap(m, 2440, 1600, "Hinterhof-Treppe", orient=S, H=32)
+    sp.rail_garden(m, 2220, 2100, "Gassen", orient=S, L=440)
+    sp.kicker_gap(m, 1660, 2380, "Gassen-Kicker", orient=E, w=110, dist=140, over="barrels")
+    for (x, y) in [(470, 1830), (960, 1850), (340, 2540), (1060, 2330), (1660, 1900), (2120, 2420)]:
+        m.box(x, y, 60, 40, 26, "container", tag="Müllcontainer")
+        sp.claim(m, x, y, 60, 40, "Müllcontainer")
+    m.decal(600, 2350, "graffiti", text="HINTERHOF", color=0, scale_px=2, length=110)
+
+    # Licht und Neon (Nachtlevel)
+    import random
+    rnd = random.Random(7)
+    for (x0, y0, x1, y1) in [(40, 440, 2680, 1180), (40, 1200, 2680, 1560), (2720, 520, 4460, 1770), (40, 1580, 2680, 2960)]:
+        for y in range(y0 + 60, y1, 330):
+            for x in range(x0 + 80, x1, 360):
+                jx, jy = x + rnd.randint(-60, 60), y + rnd.randint(-40, 40)
+                if sp._free_at(m, jx - 8, jy - 8, 16, 16, 6):
+                    m.decor(jx, jy, "lamp")
+                    sp.claim(m, jx - 8, jy - 8, 16, 16, "Laterne")
+                m.light(jx, jy - 30, 170, "#ffd68c")
+    for k, (x, y, t) in enumerate([(760, 30, "MUSEUM"), (2300, 1580, "BAR"), (900, 1590, "24/7"), (3100, 30, "RATHAUS"),
+                                   (1500, 1600, "RAMEN"), (2650, 1590, "HOTEL"), (400, 1590, "ARCADE")]):
+        m.decor(x, y, "neon", text=t, neon_color=("col", NEON[k % len(NEON)]))
+        m.light(x, y + 20, 140, NEON[k % len(NEON)])
+    PL = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant"), ("box", "vending", 50, 30, 22, "Automat")]
+    sp.scatter(m, 620, 20, 2690, 1170, 10, PL, seed=41)
+    sp.scatter(m, 2720, 520, 4480, 1780, 8, PL, seed=42)
+    sp.scatter(m, 20, 1580, 2690, 2980, 12, PL, seed=43)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,10 @@ Rundweg:  Startdach → Kicker → Altbau → Kicker → Bürodach → (runter) 
 Alle Dachkanten sind grindbar, Planken überbrücken einzelne Lücken.
 """
 from lvlgen import Level, N, S, E, W, UP
+import random
+import spots as sp
+
+OFF = (0, 1950)
 
 ROOFS = {
     # Name: (x, y, w, h, Höhe)
@@ -23,6 +27,8 @@ ROOFS = {
 def build():
     m = Level("dach", "Dach", "Über den Dächern", "roof", (1800, 1300), "Taubenfedern", "feather")
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "void")
     for name, (x, y, w, h, hh) in ROOFS.items():
         m.box(x, y, w, h, hh, "roof", tag="Dachkante")
@@ -110,10 +116,11 @@ def build():
     m.gap("Häuserschlucht", 500, (1290, 40, 70, 380), (1430, 40, 330, 430))
     m.gap("Seilrutschen-Abgang", 500, (860, 560, 60, 90), (450, 490, 430, 310))
 
-    # ===== Sammelobjekte =====
-    m.letters([(505, 1030, 70), (1150, 581, 96), (915, 650, 64), (750, 110, 84), (1500, 700, 132)])
-    m.collectibles([(100, 560, 40), (305, 150, 74), (1200, 100, 108), (1320, 900, 96), (1700, 100, 72)])
-    m.pickup(1620, 1120, "tape", z=132)
+    city = expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(505 + ox, 1030 + oy, 70), (1150 + ox, 581 + oy, 96), city["L"][0], city["L"][1], city["L"][2]])
+    m.collectibles([(305 + ox, 150 + oy, 74), (1700 + ox, 100 + oy, 72), city["C"][0], city["C"][1], city["C"][2]])
+    m.pickup(1620 + ox, 1120 + oy, "tape", z=132)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 15.000", 250, 15000)
@@ -127,8 +134,242 @@ def build():
     m.goal("x2", "gap", "Gap: Hochsprung", 400, tag="Hochsprung")
     m.goal("x3", "grind", "Grinde eine Dach-Rail", 400, tag="Dach-Rail")
     m.goal("combo", "line", "Linie: Planke grinden, dann Dachsprung", 600, tag="Planke+Dachsprung")
+    m.goal("x4", "grind", "Rutsch die Fernsehturm-Seilbahn runter", 500, tag="Turm-Seilbahn")
+    m.goal("x5", "gap", "Gap: Straßensprung über eine Gasse", 400, tag="Straßensprung")
+    m.goal("x6", "lip", "Lip Trick im Stadiondach", 400, tag="Stadion-Quarter")
+    m.goal("x7", "grindtime", "Grinde 3 Sekunden auf der Gerüstplanke", 500, 3, tag="Gerüstplanke")
+    m.goal("x8", "gap", "Gap: Stadion-Drop", 450, tag="Stadion-Drop")
+    m.goal("x9", "grind", "Grinde einen Steg zwischen zwei Dächern", 350, tag="Steg")
+    m.goal("x10", "line", "Linie: Turm-Seilbahn, dann Straßensprung", 700, tag="Turm-Seilbahn+Straßensprung")
+    m.goal("x11", "score", "Platin-Score: 220.000", 1500, 220000)
 
     m.write((240, 1060, UP))
+
+
+def roof_city(m, rnd, cols, rows, skip=(), hfix=None, stagger=70):
+    """Dächer im Raster – Spalten gegeneinander versetzt (keine durchgehenden Straßen), Kanten verschoben, Höhen gemischt."""
+    hfix = hfix or {}
+    roofs = {}
+    for ci, (x0, x1) in enumerate(cols):
+        sh = rnd.randint(-stagger, stagger)
+        for ri, (y0, y1) in enumerate(rows):
+            if (ci, ri) in skip:
+                continue
+            a = x0 + rnd.randint(0, 50); b = x1 - rnd.randint(0, 50)
+            c = y0 + sh + rnd.randint(0, 40); d = y1 + sh - rnd.randint(0, 40)
+            c = max(c, rows[0][0]); d = min(d, rows[-1][1])
+            H = hfix.get((ci, ri), rnd.choice([32, 40, 48, 56, 64, 72, 80, 88]))
+            roofs[(ci, ri)] = (a, c, b - a, d - c, H)
+    return roofs
+
+
+def place_roofs(m, roofs, rnd=None, used=None):
+    """Dächer setzen; auf manchen ein höherer Aufbau (Treppenhaus/Penthouse) mit Rampe hoch."""
+    for key, (a, c, w, h, H) in roofs.items():
+        m.box(a, c, w, h, H, "roof", tag="Dachkante")
+        if rnd and used is not None and w >= 300 and h >= 260 and rnd.random() < 0.55:
+            aw, ah = int(w * rnd.uniform(0.35, 0.5)), int(h * rnd.uniform(0.35, 0.5))
+            corner = rnd.choice(["nw", "ne", "sw", "se"])
+            ax = a + 24 if corner in ("nw", "sw") else a + w - aw - 24
+            ay = c + 24 if corner in ("nw", "ne") else c + h - ah - 40
+            up = rnd.choice([16, 24])
+            m.box_on(ax, ay, aw, ah, up, "roof", on=(H, c + h), tag="Dachaufbau")
+            # Rampe hoch auf den Aufbau (zur Dachmitte hin)
+            if corner in ("nw", "sw"):
+                m.ramp(ax + aw, ay + ah // 2 - 35, 50, 70, H + up, W, "bank", on=(H, c + h), mat="metal", tag="Aufbau-Rampe")
+                used.setdefault(key, []).append((ax, ay, aw + 60, ah))
+            else:
+                m.ramp(ax - 50, ay + ah // 2 - 35, 50, 70, H + up, E, "bank", on=(H, c + h), mat="metal", tag="Aufbau-Rampe")
+                used.setdefault(key, []).append((ax - 60, ay, aw + 60, ah))
+
+
+def connect(m, rnd, roofs, gaps_out, drop_p=0.3):
+    """Stege/Rampen zwischen Nachbardächern; manche fehlen absichtlich → Straßensprung (vom höheren aufs tiefere Dach)."""
+    for (ci, ri), A in list(roofs.items()):
+        for (di, dj, horiz) in [(1, 0, True), (0, 1, False)]:
+            B = roofs.get((ci + di, ri + dj))
+            if not B:
+                continue
+            ax, ay, aw, ah, aH = A
+            bx, by, bw, bh, bH = B
+            if horiz:
+                lo, hi = max(ay, by) + 30, min(ay + ah, by + bh) - 100
+                if hi <= lo: continue
+                py = rnd.randint(lo, hi)
+                x0, x1 = ax + aw, bx
+                g = x1 - x0
+                if g <= 0: continue
+                if rnd.random() < drop_p and abs(aH - bH) >= 8 and g <= 150:
+                    hiR, loR = (A, B) if aH > bH else (B, A)
+                    if hiR is A:
+                        gaps_out.append(((ax + aw - 50, py - 30, 50, 130), (bx, py - 60, 160, 250)))
+                    else:
+                        gaps_out.append(((bx, py - 30, 50, 130), (ax + aw - 160, py - 60, 160, 250)))
+                    continue
+                if abs(aH - bH) <= 8:
+                    m.box(x0, py, g, 70, min(aH, bH), "deck", tag="Steg")
+                elif aH < bH:
+                    m.ramp(x0, py, g, 70, bH, E, "bank", base=aH, mat="metal", tag="Dachrampe")
+                else:
+                    m.ramp(x0, py, g, 70, aH, W, "bank", base=bH, mat="metal", tag="Dachrampe")
+            else:
+                lo, hi = max(ax, bx) + 30, min(ax + aw, bx + bw) - 100
+                if hi <= lo: continue
+                px = rnd.randint(lo, hi)
+                y0, y1 = ay + ah, by
+                g = y1 - y0
+                if g <= 0: continue
+                if rnd.random() < drop_p and abs(aH - bH) >= 8 and g <= 150:
+                    if aH > bH:
+                        gaps_out.append(((px - 30, ay + ah - 50, 130, 50), (px - 60, by, 250, 160)))
+                    else:
+                        gaps_out.append(((px - 30, by, 130, 50), (px - 60, ay + ah - 160, 250, 160)))
+                    continue
+                if abs(aH - bH) <= 8:
+                    m.box(px, y0, 70, g, min(aH, bH), "deck", tag="Steg")
+                elif aH < bH:
+                    m.ramp(px, y0, 70, g, bH, S, "bank", base=aH, mat="metal", tag="Dachrampe")
+                else:
+                    m.ramp(px, y0, 70, g, aH, N, "bank", base=bH, mat="metal", tag="Dachrampe")
+
+
+def furnish(m, rnd, roofs, skip=(), taken=None):
+    """Auf jedes Dach 1–3 Street-Spots: Ledges, Rails, Lüfter, Oberlichter, Manual-Pads."""
+    taken = taken or {}
+    for key, (a, c, w, h, H) in roofs.items():
+        if key in skip or w < 200 or h < 200:
+            continue
+        on = (H, c + h)
+        n = rnd.randint(1, 3)
+        used = list(taken.get(key, []))
+        for k in range(n):
+            kind = rnd.choice(["ledge", "rail", "ac", "skylight", "pad", "rail"])
+            for _ in range(10):
+                if kind in ("ledge", "pad", "rail"):
+                    ww = rnd.randint(120, min(220, w - 80)); hh = 24 if kind != "pad" else 34
+                else:
+                    ww, hh = (60, 40) if kind == "ac" else (100, 40)
+                x = rnd.randint(a + 40, a + w - ww - 40); y = rnd.randint(c + 40, c + h - hh - 50)
+                if any(x < ux + uw + 30 and ux < x + ww + 30 and y < uy + uh + 30 and uy < y + hh + 30 for (ux, uy, uw, uh) in used):
+                    continue
+                used.append((x, y, ww, hh))
+                if kind == "ledge":
+                    m.box_on(x, y, ww, hh, 10, "ledge", on=on, tag="Dach-Ledge")
+                elif kind == "pad":
+                    m.box_on(x, y, ww, hh, 6, "ledge", on=on, tag="Manual-Pad")
+                elif kind == "rail":
+                    m.rail(x, y + 12, ww, 0, H + 12, "rail", "Dach-Rail", post_base=H, sort_add=c + h - y - 11)
+                elif kind == "ac":
+                    m.box_on(x, y, ww, hh, 18, "ac", on=on, tag="Ac")
+                else:
+                    m.box_on(x, y, ww, hh, 8, "skylight", on=on, tag="Skylight")
+                break
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Die Stadt geht weiter – Dächer im Norden und Osten, verbunden über Stege und Dachrampen, mit absichtlichen
+    Lücken (Straßensprung), Stadiondach mit Quarterpipes, Fernsehturm mit zweiter Seilbahn, Gerüstplanke über die Baustelle."""
+    m.size = (4500, 3250)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("void")
+    ox, oy = OFF
+    rnd = random.Random(1987)
+    cols = [(40, 520), (620, 960), (1060, 1470), (1560, 1960), (2060, 2480), (2580, 3000), (3090, 3600), (3700, 4040), (4140, 4460)]
+    rows = [(40, 420), (520, 900), (1000, 1380), (1480, 1860)]
+    # Stadion (Spalten 4–5, Reihen 1–2) und Baustelle (Spalte 6, Reihe 3) frei lassen
+    skip = {(4, 1), (5, 1), (4, 2), (5, 2), (6, 3), (8, 0)}
+    north = roof_city(m, rnd, cols, rows, skip=skip)
+    ecols = [(1850, 2330), (2430, 2760), (2860, 3380), (3480, 3820), (3920, 4440)]
+    erows = [(1960, 2340), (2440, 2820), (2920, 3200)]
+    east = roof_city(m, rnd, ecols, erows, skip={(4, 2)})
+    taken = {}
+    place_roofs(m, north, rnd, taken); place_roofs(m, east, rnd, taken)
+    gaps = []
+    connect(m, rnd, north, gaps, drop_p=0.4); connect(m, rnd, east, gaps, drop_p=0.4)
+    furnish(m, rnd, north, taken=taken); furnish(m, rnd, east, taken=taken)
+    # Verbindungen Altbereich ↔ neue Dächer (Stege nach Norden und Osten)
+    old_top = [(40, 470, 50), (540, 960, 72), (1030, 1360, 96), (1430, 1760, 60)]
+    for ci, (x0, x1, Ho) in enumerate(old_top):
+        A = north.get((ci, 3))
+        if not A: continue
+        ax, ay, aw, ah, aH = A
+        px = max(x0, ax) + 40
+        y0, y1 = ay + ah, oy + 40
+        if aH == Ho:
+            m.box(px, y0, 70, y1 - y0, Ho, "deck", tag="Steg")
+        elif aH < Ho:
+            m.ramp(px, y0, 70, y1 - y0, Ho, S, "bank", base=aH, mat="metal", tag="Dachrampe")
+        else:
+            m.ramp(px, y0, 70, y1 - y0, aH, N, "bank", base=Ho, mat="metal", tag="Dachrampe")
+    for (ri, y0, y1, Ho) in [(0, oy + 40, oy + 470, 60), (1, oy + 470, oy + 1240, 120)]:
+        B = east.get((0, ri)) or east.get((0, ri + 1))
+        if not B: continue
+        bx, by, bw, bh, bH = B
+        py = max(y0, by) + 60
+        x0 = ox + 1760
+        if abs(bH - Ho) <= 8:
+            m.box(x0, py, bx - x0, 70, min(bH, Ho), "deck", tag="Steg")
+        elif bH > Ho:
+            m.ramp(x0, py, bx - x0, 70, bH, E, "bank", base=Ho, mat="metal", tag="Dachrampe")
+        else:
+            m.ramp(x0, py, bx - x0, 70, Ho, W, "bank", base=bH, mat="metal", tag="Dachrampe")
+    for (a, b) in gaps:
+        m.gap("Straßensprung", 400, a, b)
+
+    # ===== Stadiondach (groß, mit Quarterpipes rundum) =====
+    sx, sy, sw, sh, SH = 2070, 530, 920, 840, 40
+    m.box(sx, sy, sw, sh, SH, "roof", tag="Stadiondach")
+    on = (SH, sy + sh)
+    m.ramp(sx + 40, sy + 40, sw - 80, 50, SH + 44, N, "quarter", on=on, mat="wood", tag="Stadion-Quarter")
+    m.ramp(sx + 40, sy + 40 + 50, 50, sh - 220, SH + 44, W, "quarter", on=on, mat="wood", tag="Stadion-Quarter")
+    m.ramp(sx + sw - 90, sy + 90, 50, sh - 220, SH + 44, E, "quarter", on=on, mat="wood", tag="Stadion-Quarter")
+    m.box_on(sx + 300, sy + 360, 320, 140, 26, "funbox", on=on, tag="Stadion-Box", label="ARENA")
+    m.rail(sx + 320, sy + 430, 280, 0, SH + 40, "rail", "Stadion-Rail", post_base=SH + 26, sort_add=71)
+    m.box_on(sx + 360, sy + 650, 200, 120, 30, "platform", on=on, tag="Stadion-Podest")
+    m.ramp(sx + 360, sy + 770, 200, 50, SH + 30, N, "bank", on=on, mat="wood", tag="Stadion-Podest")
+    for (ci, ri) in [(3, 1), (3, 2), (6, 1), (6, 2)]:
+        A = north.get((ci, ri))
+        if not A: continue
+        ax, ay, aw, ah, aH = A
+        py = max(ay, sy) + 120
+        if ci == 3:
+            x0, x1 = ax + aw, sx
+        else:
+            x0, x1 = sx + sw, ax
+        if x1 - x0 <= 0: continue
+        if abs(aH - SH) <= 8:
+            m.box(x0, py, x1 - x0, 70, SH, "deck", tag="Steg")
+        elif ci == 3:
+            m.ramp(x0, py, x1 - x0, 70, max(aH, SH), E if SH > aH else W, "bank", base=min(aH, SH), mat="metal", tag="Dachrampe")
+        else:
+            m.ramp(x0, py, x1 - x0, 70, max(aH, SH), W if SH > aH else E, "bank", base=min(aH, SH), mat="metal", tag="Dachrampe")
+    # Stadion-Drop: von der Tribünenkante (Nordquarter-Deck) runter aufs Dach eines Nachbarn ist zu weit – Drop von der Podest-Kante
+    m.gap("Stadion-Drop", 450, (sx + 360, sy + 650, 200, 40), (sx + 300, sy + 520, 320, 120))
+
+    # ===== Baustelle mit Gerüstplanke (lange Planke über den Abgrund) =====
+    A = north.get((5, 3)); B = north.get((7, 3))
+    if A and B:
+        ay = max(A[1], B[1]) + 150
+        h0 = min(A[4], B[4])
+        m.rail(A[0] + A[2] - 20, ay, B[0] - (A[0] + A[2]) + 40, 0, h0, "board", "Gerüstplanke", height2=h0)
+        m.decor(3300, 1700, "crane")
+
+    # ===== Fernsehturm mit zweiter Seilbahn =====
+    T = east.get((3, 0))
+    if T:
+        tx, ty, tw, th, tH = T
+        cx, cy = tx + tw // 2 - 70, ty + th // 2 - 70
+        m.box_on(cx, cy, 140, 140, 90, "tower", on=(tH, ty + th), tag="Fernsehturm")
+        m.ramp(cx - 160, cy, 160, 140, tH + 90, E, "stairs", on=(tH, ty + th), tag="Turmtreppe")
+        tgt = east.get((1, 2)) or east.get((0, 2))
+        ex, ey = tgt[0] + tgt[2] // 2, tgt[1] + 60
+        m.rail(cx + 20, cy + 40, ex - (cx + 20), ey - (cy + 40), tH + 100, "cable", "Turm-Seilbahn", height2=tgt[4] + 24, sort_add=0)
+
+    # Licht der Stadt (abends)
+    L = [(n[0] + n[2] // 2, n[1] + n[3] // 2, n[4] + 40) for n in [north.get((1, 0)), north.get((7, 2)), east.get((2, 1))] if n]
+    C = [(n[0] + n[2] // 2, n[1] + n[3] // 2, n[4] + 30) for n in [north.get((0, 1)), north.get((8, 2)), east.get((4, 1))] if n]
+    return {"L": L, "C": C}
 
 
 if __name__ == "__main__":

@@ -10,11 +10,16 @@ Linien:
   4. Container-Kette: von Container zu Container springen, hoch und runter
 """
 from lvlgen import Level, N, S, E, W, UP
+import spots as sp
+
+OFF = (2700, 0)
 
 
 def build():
     m = Level("docks", "Docks", "Pier 4", "docks", (1800, 1200), "Rettungsringe", "ring", wall_text="PIER 4", wall_text_x=300)
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "concrete")
     WY0, WY1 = 300, 1000
     m.zone(16, WY0, WD - 32, WY1 - WY0, "water")
@@ -129,10 +134,11 @@ def build():
     m.decal(500, 1130, "graffiti", text="PIER 4 CREW", color=3, scale_px=2, length=140)
     m.decal(800, 280, "manhole")
 
-    # ===== Sammelobjekte =====
-    m.letters([(1360, 108, 134), (295, 512, 40), (500, 850, 60), (1430, 148, 74), (1508, 452, 40)])
-    m.collectibles([(180, 400, 20), (1100, 590, 28), (915, 70, 126), (1130, 1110, 42), (1712, 320, 20)])
-    m.pickup(1650, 1110, "tape", z=20)
+    expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(1360 + ox, 108, 134), (295 + ox, 512, 40), (1620, 420, 40), (1250, 1345, 110), (3250, 1690, 60)])
+    m.collectibles([(1100 + ox, 590, 28), (915 + ox, 70, 126), (400, 760, 30), (2310, 640, 30), (2300, 2700, 50)])
+    m.pickup(1650 + ox, 1110, "tape", z=20)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 12.000", 250, 12000)
@@ -146,8 +152,137 @@ def build():
     m.goal("x2", "gap", "Gap: Container-Kette", 400, tag="Container-Kette")
     m.goal("x3", "gap", "Gap: Hütten-Drop auf Steg 4", 400, tag="Hütten-Drop")
     m.goal("combo", "line", "Linie: Gangway grinden, dann Schiffs-Drop", 600, tag="Gangway+Schiffs-Drop")
+    m.goal("x4", "gap", "Gap: Schuten-Sprung vom Westkai", 450, tag="Schuten-Sprung")
+    m.goal("x5", "grindtime", "Grinde 5 Sekunden auf dem Portalkran", 600, 5, tag="Portalkran")
+    m.goal("x6", "gap", "Gap: Trockendock-Drop", 450, tag="Trockendock-Drop")
+    m.goal("x7", "gap", "Gap: Waggon-Sprung auf der Hafenbahn", 450, tag="Waggon-Sprung")
+    m.goal("x8", "grind", "Grinde das Gleis der Hafenbahn", 350, tag="Gleis")
+    m.goal("x9", "lip", "Lip Trick am Dock-Quarter", 400, tag="Dock-Quarter")
+    m.goal("x10", "line", "Linie: Portalkran grinden, dann Portalkran-Abgang", 700, tag="Portalkran+Portalkran-Abgang")
+    m.goal("x11", "score", "Platin-Score: 180.000", 1500, 180000)
 
     m.write((800, 1060, UP))
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Hafenbecken nach Westen verlängert (Westkai, Schuten, Hafenbrücke), Fischmarkt (Nordwest),
+    Containerterminal mit Portalkran (Südwest), Trockendock (Südost), Hafenbahn (Süd). Altbereich oben rechts."""
+    m.size = (4500, 3000)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("concrete")
+    ox, oy = OFF
+    sp.free(m, ox - 16, 0, W0 + 16, H0 + 16, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"W": [(20, 115), (145, 205), (300, 1000), (1035, 1105), (1140, 1184)],
+                              "S": [(ox + 250, ox + 490), (ox + 530, ox + 750), (ox + 1310, ox + 1390), (ox + 1560, ox + 1690)]})
+    # ---- Umriss ----
+    sp.steps(m, 16, 16, 700, 500, 3, "roofs", "NW")
+    sp.block(m, 16, 1250, 300, 460, "roofs")
+    sp.steps(m, 16, 2400, 900, 2984, 3, "roofs", "SW")
+    sp.block(m, 3900, 2560, 584, 424, "roofs")
+    sp.block(m, 1040, 1700, 380, 300, "roofs")                     # Lagerhalle (Insel)
+
+    # ===== Hafenbecken West (verlängert) =====
+    m.zone(1300, 300, 1420, 700, "water")
+    m.zone(1290, 300, 10, 700, "concrete")
+    sp.free(m, 1300, 300, 1384, 700, "Wasser")
+    m.box(1900, 300, 150, 700, 8, "deck", tag="Hafenbrücke")
+    m.rail(1896, 300, 0, 700, 20, "rail", "Brückengeländer", post_base=8)
+    m.rail(2054, 300, 0, 700, 20, "rail", "Brückengeländer", post_base=8)
+    m.box(1440, 520, 260, 120, 12, "barge", tag="Schute")
+    m.box(2280, 640, 260, 120, 12, "barge", tag="Schute")
+    for x in range(1320, 2700, 90):
+        if not 1880 < x < 2070:
+            m.decor(x, 296, "bollard")
+    # Kicker am Westkai → auf die Schute
+    sp.claim(m, 1500, 220, 140, 70, "Schuten-Kicker")
+    m.ramp(1500, 236, 140, 40, 16, S, "kicker", mat="wood", tag="Schuten-Kicker")
+    m.gap("Schuten-Sprung", 450, (1500, 236, 140, 40), (1440, 520, 260, 120))
+    sp.claim(m, 2340, 1010, 140, 70, "Schuten-Kicker Süd")
+    m.ramp(2340, 1012, 140, 40, 16, N, "kicker", mat="wood", tag="Schuten-Kicker")
+    m.gap("Schuten-Sprung", 450, (2340, 1012, 140, 40), (2280, 640, 260, 120))
+
+    # ===== Westkai Nord (x 1300–2700, y 16–300) =====
+    sp.platform_transfer(m, 720, 40, "Container-Brücke", orient=E, w=160, gapl=110, H=40, plat="container")
+    sp.drop(m, 1880, 30, "Kaimauer", orient=E, L=220, H=44)
+    sp.kicker_gap(m, 2360, 60, "Poller-Kicker", orient=E, w=110, dist=100, over="hydrant")
+    # ===== Fischmarkt (Nordwest) =====
+    m.zone(700, 520, 590, 700, "pavers")
+    sp.ledge_plaza(m, 720, 300, 560, 200, "Fischmarkt", variant=1, surface="pavers")
+    for k, x in enumerate(range(330, 700, 90)):
+        m.box(x, 560, 70, 50, 26, "stall", tag="Marktstand")
+    sp.claim(m, 320, 550, 380, 70, "Marktstände")
+    sp.stairs_gap(m, 20, 700, "Markttreppe", orient=E, H=32)
+    sp.funbox(m, 400, 700, "Fischkisten-Box", orient=S, L=180, H=22, kind="crate")
+    sp.kicker_gap(m, 760, 540, "Markt-Kicker", orient=S, w=120, dist=150, over="barrels")
+    sp.rail_garden(m, 920, 760, "Fischmarkt", orient=S, L=360)
+    sp.manual_pads(m, 360, 960, "Markt-Pads", n=3, orient=E)
+    # ===== Südkai West (x 1300–2700, y 1000–1250) =====
+    m.zone(1300, 1000, 1400, 200, "pavers")
+    sp.ledge_plaza(m, 1320, 1020, 520, 170, "Südkai", variant=1, surface="pavers")
+    sp.funbox(m, 1880, 1020, "Poller-Box", orient=E, L=140, H=20)
+
+    # ===== Containerterminal (Südwest) =====
+    m.zone(330, 1250, 2350, 1150, "asphalt")
+    for x in range(400, 2600, 180):
+        m.paint(x, 1250, 3, 1140, "#d8c060")
+    # Portalkran: Treppe → Kranturm → Kranbahn (Girder) → Kranturm Ost
+    sp.claim(m, 990, 1280, 1500, 110, "Portalkran")
+    m.stairset(1000, 1300, 270, 60, 96, E, rails=("r",), tag="Krantreppe West")
+    m.box(1270, 1290, 80, 80, 96, "tower", tag="Kranturm")
+    m.box(2400, 1290, 80, 80, 96, "tower", tag="Kranturm")
+    for x in (1600, 1900, 2200):
+        m.box(x, 1322, 16, 16, 112, "column", tag="Kranbein")
+    m.rail(1350, 1330, 1050, 0, 96, "girder", "Portalkran", post_base=112)
+    m.gap("Portalkran-Abgang", 500, (2400, 1290, 80, 80), (2490, 1240, 220, 220))
+    sp.platform_transfer(m, 360, 1810, "Container-Kette-Süd", orient=E, w=160, gapl=110, H=40, plat="container")
+    sp.platform_transfer(m, 700, 1300, "Container-Sprung", orient=S, w=160, gapl=130, H=40, plat="container")
+    sp.stairs_gap(m, 1500, 1460, "Lager-Treppe", orient=S, H=36)
+    sp.drop(m, 1800, 1440, "Straddle-Carrier", orient=S, L=200, H=48, plat="container")
+    sp.kicker_gap(m, 2060, 1440, "Terminal-Kicker", orient=S, w=120, dist=170, over="cones")
+    sp.quarter_wall(m, 1420, 1790, "Lagerhallen-Quarter", orient=E, L=210, H=40, mat="wood")
+    sp.rail_garden(m, 1680, 1960, "Terminal", orient=S, L=460)
+    sp.spine(m, 2220, 1900, "Terminal-Spine", orient=S, L=220, H=32)
+    sp.manual_pads(m, 360, 2020, "Terminal-Pads", n=4, orient=E)
+    sp.funbox(m, 960, 2040, "Container-Box", orient=S, L=180, H=24, kind="container")
+
+    # ===== Trockendock (Südost) =====
+    sp.bowl(m, 2780, 1300, "Trockendock", w=880, h=500, H=52, pts=500)
+    m.box(3060, 1530, 320, 110, 18, "barge", tag="Schiffsrumpf")
+    sp.quarter_wall(m, WD - 16 - 194, 1260, "Dock-Quarter", orient=W, L=640, H=48, mat="wood")
+    sp.stairs_gap(m, 3760, 1300, "Werfttreppe", orient=S, H=36, hubba=True)
+    sp.ledge_plaza(m, 2780, 2060, 520, 300, "Werfthof", variant=2)
+    sp.kicker_gap(m, 3360, 2040, "Werft-Kicker", orient=E, w=120, dist=160)
+    sp.funbox(m, 3900, 1960, "Werft-Box", orient=E, L=160, H=24)
+    sp.drop(m, 3340, 2200, "Werftkran", orient=E, L=200, H=48)
+
+    # ===== Hafenbahn (Süd) =====
+    m.zone(916, 2460, 2984, 500, "gravel")
+    for y in (2600, 2640, 2800, 2840):
+        m.paint(916, y, 2984, 3, "#8a8070")
+    m.rail(930, 2620, 2950, 0, 6, "rail", "Gleis")
+    m.rail(930, 2820, 2950, 0, 6, "rail", "Gleis")
+    sp.claim(m, 916, 2600, 2984, 50, "Gleis 1"); sp.claim(m, 916, 2800, 2984, 50, "Gleis 2")
+    sp.claim(m, 1000, 2660, 1600, 120, "Waggons")
+    m.ramp(1000, 2680, 80, 80, 34, E, "bank", mat="wood", tag="Waggon-Rampe")
+    for k in range(4):
+        x = 1080 + k * 380
+        m.box(x, 2670, 300, 100, 34, "train", tag="Waggon")
+        if k < 3:
+            m.gap("Waggon-Sprung", 450, (x + 220, 2670, 80, 100), (x + 380, 2670, 300, 100))
+    sp.kicker_gap(m, 2760, 2470, "Gleis-Kicker", orient=E, w=110, dist=150, mat="wood")
+
+    # Möbel und Deko
+    DK = [("decor", "bollard"), ("decor", "barrel"), ("decor", "lamp"), ("box", "crate", 40, 40, 18, "Kiste"),
+          ("box", "container", 160, 60, 40, "Container"), ("decor", "cone"), ("box", "bench", 70, 22, 10, "Bank")]
+    sp.scatter(m, 20, 520, 1290, 1240, 8, DK, seed=21)
+    sp.scatter(m, 330, 1400, 2690, 2390, 16, DK, seed=22)
+    sp.scatter(m, 2730, 1250, 4480, 2550, 10, DK, seed=23)
+    m.decor(2620, 250, "crane"); m.decor(1150, 2300, "forklift"); m.decor(3700, 2450, "forklift")
+    for (x, y) in [(600, 1500), (2300, 2300), (3500, 2450), (1300, 1100)]:
+        m.decal(x, y, "manhole")
+    m.decal(1700, 2300, "graffiti", text="TERMINAL", color=1, scale_px=3, length=160)
+    m.decal(3200, 2420, "graffiti", text="WERFT", color=3, scale_px=3, length=110)
 
 
 if __name__ == "__main__":

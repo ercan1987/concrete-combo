@@ -9,6 +9,9 @@ Linien:
   4. Erdgeschoss: Café-Insel, Infotheke, Ladenzeile mit Schaufenstern
 """
 from lvlgen import Level, N, S, E, W, UP
+import spots as sp
+
+OFF = (1200, 850)
 
 GH = 60          # Höhe des Obergeschosses
 
@@ -16,6 +19,8 @@ GH = 60          # Höhe des Obergeschosses
 def build():
     m = Level("mall", "Mall", "Galleria", "mall", (1600, 1100), "Einkaufstüten", "bag")
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "tiles")
     m.zone(300, 260, 1000, 440, "smooth")              # Atrium (polierter Boden)
     m.zone(260, 740, 1080, 200, "carpet")              # Food-Court
@@ -110,10 +115,11 @@ def build():
     m.decor(260, 40, "neon", on=(GH, 260), text="SALE", neon_color=("col", "#ff4fd8"))
     m.decor(1320, 40, "neon", on=(GH, 260), text="KINO", neon_color=("col", "#58e0ff"))
 
-    # ===== Sammelobjekte =====
-    m.letters([(696, 344, 46), (1000, 330, 46), (800, 550, 52), (1303, 620, 78), (800, 790, 48)])
-    m.collectibles([(60, 60, 72), (150, 600, 72), (1450, 770, 24), (500, 880, 24), (1540, 680, 72)])
-    m.pickup(100, 900, "tape", z=20)
+    expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(696 + ox, 344 + oy, 46), (1000 + ox, 330 + oy, 46), (1700, 300, 70), (600, 1500, 50), (3000, 2500, 40)])
+    m.collectibles([(60 + ox, 60 + oy, 72), (1540 + ox, 680 + oy, 72), (2600, 250, 100), (3500, 1300, 50), (1000, 2500, 40)])
+    m.pickup(100 + ox, 900 + oy, "tape", z=20)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 12.000", 250, 12000)
@@ -127,8 +133,109 @@ def build():
     m.goal("x2", "grindtime", "Grinde 3 Sek. am Galerie-Geländer", 500, 3, tag="Galerie-Geländer")
     m.goal("x3", "combo", "Combo über 6.000 Punkte", 500, 6000)
     m.goal("combo", "line", "Linie: Rolltreppen-Handlauf, dann Galerie-Drop", 600, tag="Rolltreppe-Handlauf+Galerie-Drop")
+    m.goal("x4", "gap", "Gap: Parkdeck-Drop", 450, tag="Parkdeck-Drop")
+    m.goal("x5", "gap", "Gap: Oberdeck-Drop im Parkhaus", 500, tag="Oberdeck-Drop")
+    m.goal("x6", "gap", "Gap: Kinotreppe", 450, tag="Kinotreppe-Gap")
+    m.goal("x7", "grind", "Grinde das Parkhaus-Geländer", 400, tag="Parkhaus-Geländer")
+    m.goal("x8", "gap", "Gap: Laderampen-Transfer", 450, tag="Laderampen-Transfer")
+    m.goal("x9", "gap", "Gap: Foodtruck-Sprung", 450, tag="Foodtruck-Sprung")
+    m.goal("x10", "line", "Linie: Parkhaus-Geländer, dann Parkdeck-Drop", 700, tag="Parkhaus-Geländer+Parkdeck-Drop")
+    m.goal("x11", "score", "Platin-Score: 180.000", 1500, 180000)
 
     m.write((800, 920, UP))
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Die Galleria steht jetzt mitten im Viertel. Parkhaus mit zwei Decks (Nord), Kino-Vorplatz (West),
+    Lieferzone mit Laderampen (Ost), Busbahnhof und Foodtrucks (Süd)."""
+    m.size = (4000, 2800)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("asphalt")
+    ox, oy = OFF
+    sp.free(m, ox - 16, oy - 16, W0 + 32, H0 + 32, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"W": [(oy + 840, oy + 1000)], "E": [(oy + 705, oy + 750), (oy + 890, oy + 1084)],
+                             "S": [(ox + 1300, ox + 1584)]}, look="roofs")
+    # ---- Umriss ----
+    sp.steps(m, 16, 16, 800, 600, 3, "roofs", "NW")
+    sp.block(m, 3400, 16, 584, 480, "roofs")
+    sp.steps(m, 16, 2200, 900, 2784, 2, "roofs", "SW")
+    sp.block(m, 3300, 2300, 684, 484, "roofs")
+
+    # ===== Parkhaus (Nord) =====
+    sp.claim(m, 880, 90, 2040, 420, "Parkhaus")
+    m.zone(1000, 100, 1800, 360, "concrete")
+    m.box(1000, 100, 1800, 360, 44, "platform", tag="Parkdeck")
+    m.ramp(880, 200, 120, 160, 44, E, "bank", mat="concrete", tag="Parkhaus-Auffahrt")
+    m.ramp(2800, 200, 120, 160, 44, W, "bank", mat="concrete", tag="Parkhaus-Auffahrt")
+    m.box_on(1400, 130, 700, 230, 40, "platform", on=(44, 460), tag="Oberdeck")
+    m.ramp(2100, 180, 120, 140, 84, W, "bank", mat="concrete", tag="Oberdeck-Rampe", on=(44, 460))
+    m.rail(1000, 456, 1800, 0, 58, "rail", "Parkhaus-Geländer", post_base=44, sort_add=5)
+    for x in range(1050, 1380, 90):
+        m.box_on(x, 380, 70, 50, 24, "car", on=(44, 460), tag="Auto", color=(x // 90) % 5)
+    for x in range(2240, 2760, 110):
+        m.box_on(x, 130, 70, 50, 24, "car", on=(44, 460), tag="Auto", color=(x // 110) % 5)
+    for x in range(1060, 2800, 120):
+        m.paint(x, 110, 3, 60, "#e8e0c8")
+    m.gap("Parkdeck-Drop", 450, (1000, 420, 1800, 40), (1000, 490, 1800, 200))
+    m.gap("Oberdeck-Drop", 500, (1400, 320, 700, 40), (1380, 365, 740, 320))
+    sp.kicker_gap(m, 2980, 80, "Ausfahrt-Kicker", orient=S, w=120, dist=150)
+    sp.stairs_gap(m, 3130, 520, "Parkhaus-Treppe", orient=S, H=36)
+    sp.funbox(m, 1000, 560, "Parkplatz-Box", orient=S, L=180, H=22)
+    sp.rail_garden(m, 1400, 520, "Einkaufswagen", orient=S, L=420)
+    sp.manual_pads(m, 1900, 560, "Parkplatz-Pads", n=4, orient=E)
+
+    # ===== Kino-Vorplatz (West) =====
+    m.zone(16, 620, 1168, 1580, "pavers")
+    sp.stairs_gap(m, 880, 860, "Kinotreppe", orient=S, H=40, hubba=True, pts=450)
+    sp.ledge_plaza(m, 300, 640, 500, 300, "Kino-Plaza", variant=2, surface="pavers")
+    sp.claim(m, 340, 1050, 300, 180, "Kino-Brunnen")
+    m.box(390, 1090, 200, 100, 22, "fountain", tag="Kino-Brunnen")
+    m.gap("Brunnen-Hüpfer", 350, (340, 1090, 50, 100), (590, 1090, 50, 100), both=True)
+    sp.quarter_wall(m, 16, 1280, "Kino-Quarter", orient=E, L=520, H=40, mat="metal")
+    sp.funbox(m, 640, 1000, "Popcorn-Box", orient=E, L=160, H=22)
+    sp.kicker_gap(m, 240, 1830, "Plakat-Kicker", orient=E, w=110, dist=150, over="cones")
+    sp.rail_garden(m, 680, 1420, "Kino", orient=S, L=440)
+    m.decor(600, 650, "neon", text="KINO", neon_color=("col", "#58e0ff"))
+    m.decor(260, 650, "neon", text="POPCORN", neon_color=("col", "#ffd166"))
+
+    # ===== Lieferzone (Ost) =====
+    m.zone(2816, 600, 1168, 1640, "concrete")
+    sp.platform_transfer(m, 2880, 620, "Laderampen-Transfer", orient=S, w=170, gapl=120, H=32, plat="deck")
+    sp.quarter_wall(m, WD - 16 - 194, 560, "Lieferzone-Quarter", orient=W, L=640, H=44, mat="metal")
+    sp.drop(m, 3110, 860, "Laderampe", orient=S, L=200, H=40, plat="deck")
+    sp.spine(m, 3340, 1220, "Paletten-Spine", orient=E, L=200, H=28)
+    for (x, y) in [(2880, 1420), (2880, 1560)]:
+        m.box(x, y, 300, 70, 40, "container", tag="Auflieger")
+    sp.claim(m, 2870, 1410, 390, 230, "Auflieger")
+    m.ramp(3180, 1420, 70, 70, 40, W, "bank", mat="metal", tag="Auflieger-Rampe")
+    sp.funbox(m, 2880, 1720, "Paletten-Box", orient=S, L=180, H=22, kind="crate")
+    sp.manual_pads(m, 3300, 1760, "Lieferzone-Pads", n=4, orient=E)
+
+    # ===== Busbahnhof & Foodtrucks (Süd) =====
+    m.zone(916, 1980, 2384, 300, "asphalt")
+    m.paint(916, 2120, 2384, 4, "#e8e0c8", dashed=True)
+    for x in (1300, 1900, 2500):
+        m.box(x, 1990, 240, 60, 40, "bus", tag="Linienbus")
+    sp.claim(m, 1290, 1985, 1460, 70, "Busse")
+    sp.ledge_plaza(m, 940, 2300, 520, 260, "Busbahnhof", variant=0, surface="pavers")
+    sp.claim(m, 1520, 2330, 1000, 110, "Foodtrucks")
+    for k, x in enumerate((1540, 1880, 2220)):
+        m.box(x, 2340, 180, 70, 32, "kiosk", tag="Foodtruck")
+    m.ramp(1720, 2340, 50, 70, 16, E, "kicker", mat="wood", tag="Foodtruck-Kicker")
+    m.gap("Foodtruck-Sprung", 450, (1720, 2340, 50, 70), (1880, 2340, 180, 70))
+    sp.spine(m, 2560, 2240, "Bahnsteig-Spine", orient=S, L=220, H=30)
+    sp.kicker_gap(m, 2900, 2000, "Taxi-Kicker", orient=E, w=110, dist=150)
+    sp.rail_garden(m, 1520, 2460, "Busbahnhof", orient=S, L=500)
+
+    MK = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant"), ("box", "vending", 50, 30, 22, "Automat")]
+    sp.scatter(m, 820, 520, 3390, 840, 10, MK, seed=31)
+    sp.scatter(m, 20, 620, 1180, 2190, 10, sp.STREET, seed=32)
+    sp.scatter(m, 2816, 600, 3780, 2290, 10, MK, seed=33)
+    sp.scatter(m, 916, 2060, 3290, 2780, 10, MK, seed=34)
+    for (x, y) in [(1200, 700), (3000, 1900), (2200, 2700)]:
+        m.decal(x, y, "manhole")
+    m.decal(2100, 760, "graffiti", text="PARKHAUS", color=4, scale_px=3, length=170)
 
 
 if __name__ == "__main__":

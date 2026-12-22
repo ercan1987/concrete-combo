@@ -11,11 +11,16 @@ Linien:
   5. Schalter oben auf dem Startturm → Skihütte öffnet sich
 """
 from lvlgen import Level, N, S, E, W, RIGHT
+import spots as sp
+
+OFF = (1250, 0)
 
 
 def build():
     m = Level("winter", "Winter", "Winterpark", "winter", (1700, 1200), "Schneekristalle", "crystal")
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "snow")
 
     # ===== 1) Big-Air-Linie (Wahrzeichen) =====
@@ -84,9 +89,11 @@ def build():
         m.decor(x, y, "lamp")
 
     # ===== Sammelobjekte =====
-    m.letters([(850, 360, 120), (740, 700, 46), (1200, 880, 124), (367, 890, 30), (700, 960, 20)])
-    m.collectibles([(90, 330, 122), (850, 400, 62), (520, 640, 24), (1120, 1060, 76), (1650, 300, 20)])
-    m.pickup(1530, 150, "tape", z=20)
+    expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(850 + ox, 360, 120), (740 + ox, 700, 46), (500, 700, 40), (3500, 520, 70), (2100, 2300, 40)])
+    m.collectibles([(90 + ox, 330, 122), (850 + ox, 400, 62), (300, 1400, 40), (3900, 1400, 50), (1200, 2700, 40)])
+    m.pickup(1530 + ox, 150, "tape", z=20)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 15.000", 250, 15000)
@@ -100,8 +107,103 @@ def build():
     m.goal("x2", "grind", "Grinde die Rainbow Rail", 400, tag="Rainbow Rail")
     m.goal("x3", "gap", "Gap: Spine-Box-Transfer", 400, tag="Spine-Box-Transfer")
     m.goal("combo", "line", "Linie: Big Air, dann Superpipe-Lip", 600, tag="Big Air+Superpipe")
+    m.goal("x4", "gap", "Gap: Slopestyle-Kicker 3 (der große)", 500, tag="Slope-Kicker 3")
+    m.goal("x5", "grindtime", "Grinde 4 Sekunden am Sessellift-Seil", 600, 4, tag="Liftseil")
+    m.goal("x6", "grind", "Grinde die Eis-Rail auf dem See", 400, tag="See-Rail")
+    m.goal("x7", "lip", "Lip Trick in der Talpipe", 400, tag="Talpipe")
+    m.goal("x8", "gap", "Gap: Hüttendach-Drop", 450, tag="Hüttendach-Drop")
+    m.goal("x9", "air", "Air: 110 px hoch", 600, 110)
+    m.goal("x10", "line", "Linie: Slope-Kicker 2, dann Slope-Kicker 3", 700, tag="Slope-Kicker 2+Slope-Kicker 3")
+    m.goal("x11", "score", "Platin-Score: 220.000", 1500, 220000)
 
     m.write((300, 520, RIGHT))
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Hüttendorf im Bergwald (West), Slopestyle-Kurs mit Kicker-Linie (Ost),
+    zugefrorener See mit Eis-Rails, Sessellift mit grindbarem Seil, Talpipe (Süd). Altbereich oben in der Mitte."""
+    m.size = (4250, 3000)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("snow")
+    ox, oy = OFF
+    sp.free(m, ox - 16, 0, W0 + 32, H0 + 16, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"W": [(16, 270), (770, 1184)], "E": [(460, 890), (1030, 1184)], "S": [(ox + 16, ox + W0 - 16)]}, look="snow")
+    # ---- Umriss: verschneiter Wald ----
+    sp.steps(m, 16, 16, 760, 560, 3, "snow", "NW")
+    sp.steps(m, 3500, 16, 4234, 600, 2, "snow", "NE")
+    sp.steps(m, 16, 2300, 1000, 2984, 3, "snow", "SW")
+    sp.steps(m, 3300, 2400, 4234, 2984, 2, "snow", "SE")
+    sp.block(m, 2300, 1500, 420, 300, "snow")                      # Waldinsel
+    sp.block(m, 1600, 2640, 600, 344, "snow")
+
+    # ===== Hüttendorf im Bergwald (West) =====
+    for (x, y) in [(860, 120), (120, 760), (560, 980), (900, 1440), (120, 1700)]:
+        m.box(x, y, 120, 90, 34, "cabin", tag="Hütte")
+        sp.claim(m, x, y, 120, 90, "Hütte")
+    sp.drop(m, 840, 300, "Hüttendach", orient=S, L=200, H=44, plat="cabin")
+    sp.rail_garden(m, 300, 600, "Holzfäller", orient=E, L=340, mat="wood")
+    m.rail(120, 1150, 500, 0, 10, "log", "Baumstamm-Rail")
+    m.rail(700, 1240, 400, 0, 10, "log", "Baumstamm-Rail")
+    sp.claim(m, 110, 1140, 1000, 110, "Baumstämme")
+    sp.bank_channel(m, 60, 1300, "Rodelbahn", orient=E, L=780, gapw=180, H=30, waves=3)
+    sp.kicker_gap(m, 300, 1620, "Hütten-Kicker", orient=E, w=110, dist=150, mat="wood")
+    sp.funbox(m, 360, 1760, "Iglu", orient=S, L=160, H=24, kind="snowbox")
+
+    # ===== Slopestyle-Kurs (Ost) =====
+    sp.claim(m, 2980, 40, 500, 1600, "Slopestyle")
+    m.box(2990, 40, 480, 120, 90, "snowbox", tag="Slope-Start")
+    m.ramp(2990, 160, 480, 60, 90, N, "bank", mat="wood", tag="Slope-Start")
+    # drei Kicker hintereinander, immer größer
+    y = 260
+    for k, (H, dist) in enumerate([(14, 130), (18, 160), (24, 200)]):
+        m.ramp(3060, y, 340, 40, H, S, "kicker", mat="wood", tag="Slope-Kicker")
+        m.ramp(3060, y + 40 + dist, 340, 60, H, N, "bank", mat="wood", tag="Slope-Landung")
+        m.gap("Slope-Kicker %d" % (k + 1), 350 + k * 100, (3060, y, 340, 40), (3040, y + 40 + dist - 10, 380, 170))
+        y += 40 + dist + 60 + 120
+    # Rail-Sektion neben dem Kurs
+    sp.claim(m, 3540, 640, 640, 1000, "Rail-Sektion")
+    m.rail(3600, 700, 0, 300, 12, "rail", "Slope-Down-Rail")
+    m.rail(3720, 700, 0, 200, 12, "rail", "Slope-Kinked")
+    m.rail(3720, 900, 0, 120, 12, "rail", "Slope-Kinked", height2=4)
+    m.path([(3840, 1000, 8), (3880, 900, 22), (3960, 860, 30), (4040, 900, 22), (4080, 1000, 8)], kind="rail", tag="Rainbow Rail 2")
+    m.box(3600, 1180, 500, 60, 20, "snowbox", tag="Jib-Box")
+    m.ramp(3540, 1180, 60, 60, 20, E, "bank", mat="wood", tag="Jib-Box")
+    m.ramp(4100, 1180, 60, 60, 20, W, "bank", mat="wood", tag="Jib-Box")
+    m.box(3600, 1400, 500, 18, 56, "wall", ledge=False, tag="Eiswand")
+    m.ramp(3640, 1480, 420, 40, 14, N, "bank", mat="wood", tag="Eiswand-Bank")
+    sp.quarter_wall(m, 2980, 1660, "Slope-Quarter", orient=S, L=500, H=44, mat="wood", deck="snowbox")
+
+    # ===== Zugefrorener See + Sessellift + Talpipe (Süd) =====
+    m.zone(1060, 1260, 1180, 700, "ice")
+    sp.claim(m, 1060, 1260, 1180, 700, "See")
+    m.rail(1160, 1420, 900, 0, 10, "rail", "See-Rail")
+    m.rail(1160, 1760, 600, 0, 10, "rail", "See-Rail")
+    m.rail(1860, 1600, 300, 0, 10, "pipe", "See-Rail", height2=24)
+    m.box(1300, 1540, 300, 60, 12, "snowbox", tag="Eisscholle")
+    # Sessellift: Masten mit Seil von Süd nach Nord (Turm am Talende, hoch zur Bergstation)
+    sp.claim(m, 2780, 1700, 160, 1200, "Sessellift")
+    m.box(2800, 2700, 120, 120, 100, "tower", tag="Talstation")
+    m.ramp(2800, 2820, 120, 70, 100, N, "stairs", tag="Lifttreppe")
+    for y in (2400, 2100, 1800):
+        m.box(2850, y, 20, 20, 120, "column", tag="Liftmast")
+    m.rail(2860, 2700, 0, -980, 110, "cable", "Liftseil", height2=70, sort_add=0)
+    hp = m.halfpipe(1100, 2100, 280, 300, 64, 64, axis="x", mat="wood", tag="Talpipe", deck=40)
+    m.zone(hp[0], hp[1], hp[2], hp[3], "snow")
+    sp.claim(m, 1090, 2090, 520, 320, "Talpipe")
+    sp.stairs_gap(m, 1700, 2040, "Talstation-Treppe", orient=S, H=36, rail_kind="log")
+    sp.kicker_gap(m, 2000, 2060, "Tal-Kicker", orient=S, w=140, dist=180, mat="wood")
+    sp.platform_transfer(m, 3000, 1960, "Pisten-Transfer", orient=E, w=160, gapl=120, H=32, plat="snowbox", mat="wood")
+    sp.funbox(m, 3000, 2160, "Schneemann-Box", orient=S, L=180, H=24, kind="snowbox")
+    sp.manual_pads(m, 1100, 2480, "Pisten-Pads", n=4, orient=E, kind="snowbox")
+
+    WN = [("decor", "pine"), ("decor", "pine"), ("decor", "snowman"), ("box", "snowbox", 80, 40, 16, "Schneehaufen"),
+          ("decor", "lamp"), ("box", "bench", 70, 22, 10, "Bank")]
+    sp.scatter(m, 20, 560, 1230, 2280, 22, WN, seed=61)
+    sp.scatter(m, 2960, 1650, 4230, 2390, 10, WN, seed=62)
+    sp.scatter(m, 1000, 2000, 3290, 2980, 16, WN, seed=63)
+    sp.scatter(m, 2960, 16, 4230, 640, 6, WN, seed=64)
+    m.decal(2000, 1900, "graffiti", text="SEE", color=3, scale_px=3, length=70)
 
 
 if __name__ == "__main__":

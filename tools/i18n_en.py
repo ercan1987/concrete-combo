@@ -7,6 +7,7 @@ Einträge mit führendem/abschließendem Leerzeichen oder Doppelpunkt sind Bruch
 auch innerhalb längerer Texte ersetzt.
 """
 import os
+import sys
 
 EN = {
 # ---------------- Karriere-Story ----------------
@@ -760,7 +761,20 @@ def esc(s):
     return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
+# Erweiterte Welten: Zieltexte und Gap-Namen automatisch aus den Szenen
+def _worlds():
+    import glob, re
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import i18n_worlds
+    names = set()
+    for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot", "scenes", "levels", "*.tscn")):
+        names.update(re.findall(r'gap_name = "([^"]*)"', open(f).read()))
+    for k, v in i18n_worlds.entries(sorted(names)).items():
+        EN.setdefault(k, v)
+
+
 if __name__ == "__main__":
+    _worlds()
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot", "scripts", "autoload", "loc_en.gd")
     with open(out, "w") as fh:
         fh.write(HEADER)

@@ -232,7 +232,7 @@ def expand(m, W0, H0):
     sp.manual_pads(m, 3600, 2100, "Contest-Pads", n=3, orient=E)
     sp.bank_channel(m, 3080, 2580, "Contest-Kanal", orient=E, L=1180, gapw=180, H=32, waves=3)
     sp.pump_track(m, 1900, 2260, "Pumptrack", orient=S, w=300, rows=4)
-    sp.funbox(m, 2250, 2240, "Hochweg", orient=S, L=560, H=32, kind="platform", pts=450)
+    sp.funbox(m, 2250, 2190, "Hochweg", orient=S, L=560, H=32, kind="platform", pts=450)
     sp.wall_ride(m, 3560, 2300, "Contest-Wand", orient=S, L=300)
     for k in range(6):
         m.decor(2480 + k * 110, 2190, "flag", variant=k % 3)

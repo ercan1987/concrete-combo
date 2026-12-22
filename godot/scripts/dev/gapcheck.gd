@@ -9,6 +9,9 @@ const CASES := [
 	[2, "Hütten-Drop", Vector2(1712, 700), 30.0, 270.0, 200.0, "y", -652.0, "up"],
 	[9, "Schlacken-Transfer", Vector2(1060, 385), 0.0, 0.0, 260.0, "x", 1150.0, "right"],
 ]
+## Verschiebung der alten Levelteile in den großen Welten
+const OFFS := {0: Vector2(1380, 0), 1: Vector2(0, 1750), 2: Vector2(2700, 0), 3: Vector2(1200, 850), 5: Vector2(2700, 1800),
+	6: Vector2(1400, 0), 7: Vector2(0, 1950), 8: Vector2(1250, 0), 9: Vector2(1300, 1850)}
 func _ready() -> void:
 	_run.call_deferred()
 func _f(n: int) -> void:
@@ -27,7 +30,8 @@ func _run() -> void:
 			Ctl.release_all()
 			await _f(2)
 			g.run.gaps.erase(c[1])
-			g.p.st = "ground"; g.p.x = c[2].x; g.p.y = c[2].y; g.p.z = c[3]; g.p.m = deg_to_rad(c[4]); g.p.hd = g.p.m; g.p.s = c[5] * spd_k
+			var off: Vector2 = OFFS.get(c[0], Vector2.ZERO)
+			g.p.st = "ground"; g.p.x = c[2].x + off.x; g.p.y = c[2].y + off.y; g.p.z = c[3]; g.p.m = deg_to_rad(c[4]); g.p.hd = g.p.m; g.p.s = c[5] * spd_k
 			g.p.vx = 0; g.p.vy = 0; g.p.flip = null; g.p.grab = null
 			Ctl.press(c[8]); Ctl.press("ollie")
 			var released := false
@@ -37,6 +41,8 @@ func _run() -> void:
 				await _f(1); n += 1
 				var v: float = g.p.x if c[6] == "x" else g.p.y
 				var thr: float = c[7]
+				var oa: float = off.x if c[6] == "x" else off.y
+				thr = thr + oa if thr >= 0 else thr - oa
 				if not released and ((thr >= 0 and v >= thr) or (thr < 0 and v <= -thr)):
 					Ctl.release("ollie"); released = true
 				if g.p.st == "air": flew = true

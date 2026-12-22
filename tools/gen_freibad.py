@@ -20,10 +20,16 @@ Linien, um die das Level gebaut ist:
 """
 import math
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lvlgen import Level as _LB, N, S, E, W
+import spots as sp
+
+OFF = (1380, 0)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
 OUT = os.path.join(ROOT, "scenes", "levels", "freibad.tscn")
-SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch"]
+SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch", "block"]
 
 
 def f(v):
@@ -47,45 +53,11 @@ def val(v):
     return f(v)
 
 
-class Level:
+class Level(_LB):
     def __init__(self):
         self.nodes, self.count, self.goals = [], {}, []
-
-    def _n(self, base):
-        self.count[base] = self.count.get(base, 0) + 1
-        return "%s%d" % (base, self.count[base])
-
-    def add(self, parent, base, script, props, name=None):
-        self.nodes.append((parent, name or self._n(base), script, props))
-
-    def zone(self, x, y, w, h, surface):
-        self.add("Ground", "Zone_" + surface, "zone", {"position": ("v2", x, y), "size": ("v2i", w, h), "surface": surface})
-
-    def paint(self, x, y, w, h, color="#f4f1e8", dashed=False):
-        self.add("Ground", "Linie", "paint", {"position": ("v2", x, y), "size": ("v2i", w, h), "color": ("col", color), "dashed": dashed})
-
-    def decal(self, x, y, kind, **kw):
-        p = {"position": ("v2", x, y), "kind": kind}
-        p.update(kw)
-        self.add("Ground", "Deko", "decal", p)
-
-    def box(self, x, y, w, h, height, kind, **kw):
-        p = {"position": ("v2", x, y), "size": ("v2i", w, h), "height": height, "kind": kind}
-        p.update(kw)
-        self.add("Objects", kind.capitalize(), "box", p)
-
-    def ramp(self, x, y, w, h, height, dir, kind="quarter", **kw):
-        p = {"position": ("v2", x, y), "size": ("v2i", w, h), "dir": dir, "height": height, "kind": kind}
-        p.update(kw)
-        self.add("Ramps", kind.capitalize(), "ramp", p)
-
-    def rail(self, x, y, ex, ey, height=12, kind="rail", tag="", **kw):
-        sa = kw.pop("sort_add", 0)
-        p = {"position": ("v2", x, y + sa), "end": ("v2i", ex, ey), "height": height, "kind": kind}
-        if sa: p["sort_add"] = sa
-        if tag: p["tag"] = tag
-        p.update(kw)
-        self.add("Objects", "Rail", "rail", p)
+        self.lid = "freibad"
+        self.size = (1840, 1280)
 
     def path(self, pts, kind="slide", tag="", post_base=None, sort_until=0):
         """Kurven-Rail aus Punkten (x, y, z); Segmente stoßen aneinander und werden beim Grinden verbunden."""
@@ -98,31 +70,8 @@ class Level:
                 kw["sort_add"] = sort_until - y0
             self.rail(x0, y0, x1 - x0, y1 - y0, z0, kind, tag, **kw)
 
-    def switch(self, x, y, gate, stash=(0, 0), cash=8):
-        self.add("Objects", "Schalter", "switch", {"position": ("v2", x, y), "gate_id": gate, "stash": ("v2i",) + tuple(stash), "stash_cash": cash})
-
-    def decor(self, x, y, kind, on=None, **kw):
-        """on=(Höhe, Unterkante des Decks): Deko steht auf einem Deck und wird davor sortiert."""
-        if on:
-            kw["elev"] = on[0]
-            kw["sort_add"] = round(max(0, on[1] - y + 0.3), 2)
-            y = y + kw["sort_add"]
-        p = {"position": ("v2", x, y), "kind": kind}
-        p.update(kw)
-        self.add("Objects", kind.capitalize(), "decor", p)
-
-    def pickup(self, x, y, kind, z=24, letter=None):
-        p = {"position": ("v2", x, y), "kind": kind, "z": z}
-        if letter: p["letter"] = letter
-        self.add("Pickups", {"letter": "Buchstabe", "collectible": "Ring", "tape": "Geheim"}[kind], "pickup", p)
-
-    def gap(self, name, pts, a, b, both=False):
-        self.add("Gaps", "Gap", "gap", {"gap_name": name, "points": pts, "takeoff": ("r2i",) + a, "landing": ("r2i",) + b, "both_ways": both})
-
-    def goal(self, gid, typ, text, cash, value=0, tag=""):
-        self.goals.append({"id": gid, "type": typ, "value": value, "tag": tag, "text": text, "cash": cash})
-
     def write(self, start, size):
+        start = (start[0] + self.start_off[0], start[1] + self.start_off[1], start[2])
         L = ["[gd_scene format=3]", ""]
         for s in SCRIPTS:
             L.append('[ext_resource type="Script" path="res://scripts/level/%s.gd" id="%s"]' % (s, s))
@@ -157,6 +106,7 @@ class Level:
 def build():
     m = Level()
     W, H = 1840, 1280
+    m.off = OFF; m.start_off = OFF
     DECK = 48
 
     # ================= Böden =================
@@ -341,17 +291,7 @@ def build():
     m.decal(250, 560, "graffiti", text="BETON BLEIBT", color=0, scale_px=2, length=130)
 
     # ================= Sammelobjekte =================
-    m.pickup(1500, 100, "letter", z=134, letter="G")         # G: oben auf dem 5-m-Turm
-    m.pickup(1270, 300, "letter", z=84, letter="R")          # R: Air am tiefen Ende
-    m.pickup(1196, 78, "letter", z=84, letter="I")           # I: mitten auf der Rutsche
-    m.pickup(447, 300, "letter", z=48, letter="N")           # N: auf dem Tribünen-Handlauf
-    m.pickup(1712, 556, "letter", z=46, letter="D")          # D: über dem Planschbecken
-    m.pickup(120, 60, "collectible", z=72)                   # Ring 1: Sonnendeck
-    m.pickup(885, 200, "collectible", z=56)                  # Ring 2: Air über dem Startblock
-    m.pickup(1570, 770, "collectible", z=72)                 # Ring 3: Air in der Mini
-    m.pickup(800, 792, "collectible", z=58)                  # Ring 4: Kioskdach
-    m.pickup(40, 1236, "collectible", z=20)                  # Ring 5: hinten in der Wiesen-Ecke
-    m.pickup(1722, 170, "tape", z=22)                        # goldenes Kugellager: im Pumpenhaus
+                        # goldenes Kugellager: im Pumpenhaus
 
     # ================= Gaps =================
     pool_floor = (600, 90, 700, 380)
@@ -364,6 +304,19 @@ def build():
     m.gap("Kabinen-Hop", 350, (780, 1000, 100, 80), (990, 1000, 120, 80), both=True)
     m.gap("Tribünen-Drop", 250, (100, 34, 340, 156), (16, 420, 520, 120))
 
+    expand(m, W, H)
+    ox, oy = OFF
+    m.pickup(1500 + ox, 100, "letter", z=134, letter="G")         # G: oben auf dem 5-m-Turm
+    m.pickup(1270 + ox, 300, "letter", z=84, letter="R")          # R: Air am tiefen Ende
+    m.pickup(700, 520, "letter", z=50, letter="I")                # I: im Sportbecken
+    m.pickup(3900, 900, "letter", z=40, letter="N")               # N: Spielplatz
+    m.pickup(2300, 2300, "letter", z=40, letter="D")              # D: Eingang
+    m.pickup(120 + ox, 60, "collectible", z=72)                   # Ring 1: Sonnendeck
+    m.pickup(885 + ox, 200, "collectible", z=56)                  # Ring 2: Air über dem Startblock
+    m.pickup(500, 1400, "collectible", z=60)                      # Ring 3: Rutschenpark
+    m.pickup(4200, 1600, "collectible", z=40)                     # Ring 4: Liegewiese Ost
+    m.pickup(1200, 2700, "collectible", z=40)                     # Ring 5: Parkplatz
+    m.pickup(1722 + ox, 170, "tape", z=22)                        # goldenes Kugellager: im Pumpenhaus
     # ================= Ziele =================
     m.goal("high", "score", "Bronze-Score: 10.000", 250, 10000)
     m.goal("pro", "score", "Silber-Score: 30.000", 500, 30000)
@@ -376,8 +329,117 @@ def build():
     m.goal("x2", "lip", "Lip Trick am tiefen Ende", 400, tag="Tiefes Ende")
     m.goal("x3", "gap", "Gap: Picknick-Sprung auf der Liegewiese", 400, tag="Picknick-Sprung")
     m.goal("combo", "line", "Linie: Beckenrand grinden, dann Deck-Drop", 600, tag="Beckenrand+Deck-Drop")
+    m.goal("x4", "grindtime", "Rutsch 4 Sekunden die Riesenrutsche runter", 600, 4, tag="Riesenrutsche")
+    m.goal("x5", "gap", "Gap: Sportbecken-Drop", 450, tag="Sportbecken-Drop")
+    m.goal("x6", "lip", "Lip Trick im Sportbecken", 400, tag="Sportbecken")
+    m.goal("x7", "gap", "Gap: Drehkreuz-Sprung am Eingang", 450, tag="Drehkreuz-Sprung")
+    m.goal("x8", "grind", "Grinde das Beachvolleyball-Netz", 350, tag="Volleyballnetz")
+    m.goal("x9", "gap", "Gap: Klettergerüst-Transfer", 450, tag="Klettergerüst-Transfer")
+    m.goal("x10", "line", "Linie: Riesenrutsche, dann Sportbecken-Drop", 700, tag="Riesenrutsche+Sportbecken-Drop")
+    m.goal("x11", "score", "Platin-Score: 160.000", 1500, 160000)
 
-    m.write((960, 730, -math.pi / 2), (W, H))
+    m.write((960, 730, -math.pi / 2), m.size)
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Sportbecken (50 m, leer) und Rutschenpark (West), Beachvolleyball, Spielplatz und Liegewiese (Ost),
+    Eingang mit Drehkreuzen und Parkplatz (Süd). Das alte Freibad liegt oben in der Mitte."""
+    m.size = (4600, 3200)
+    WD, HT = m.size
+    m.off = (0, 0)
+    m.base_floor("pavers")
+    ox, oy = OFF
+    sp.free(m, ox - 16, 0, W0 + 32, H0 + 16, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"W": [(420, 460), (500, 850), (890, 1030), (1120, 1264)],
+                             "E": [(360, 390), (430, 460), (500, 640), (880, 1140), (1220, 1264)],
+                             "S": [(ox + 16, ox + 320), (ox + 360, ox + 540), (ox + 1330, ox + 1540)]}, look="green")
+    # ---- Umriss: Hecken ----
+    sp.steps(m, 16, 16, 560, 400, 2, "green", "NW")
+    sp.steps(m, 3900, 16, 4584, 500, 2, "green", "NE")
+    sp.steps(m, 16, 2600, 900, 3184, 3, "green", "SW")
+    sp.steps(m, 3800, 2500, 4584, 3184, 3, "green", "SE")
+    sp.block(m, 2900, 1700, 360, 260, "green")                      # Heckeninsel
+
+    # ===== Sportbecken (West) =====
+    sp.bowl(m, 60, 420, "Sportbecken", w=1000, h=340, H=48, pts=450)
+    for k in range(1, 6):
+        m.paint(150, 450 + k * 57, 820, 3, "#3a7bd5")
+    # Rutschenpark: Turm mit Riesenrutsche (Kurven-Rail bergab)
+    for r in [(60, 1020, 380, 180), (100, 1200, 150, 280), (250, 1400, 650, 130), (900, 1420, 420, 230)]:
+        sp.claim(m, *r, "Rutschenpark")
+    m.box(80, 1040, 140, 140, 110, "tower", tag="Rutschenturm")
+    m.ramp(220, 1040, 200, 140, 110, W, "stairs", tag="Rutschenturm-Treppe")
+    m.rail(216, 1036, 208, 0, 12, "rail", "Turmtreppe-Handlauf", height2=122, sort_add=145)
+    pts = [(150, 1180, 116), (150, 1320, 96), (260, 1440, 80), (480, 1480, 64), (700, 1420, 50), (900, 1460, 38),
+           (1050, 1560, 26), (1250, 1600, 14)]
+    m.path(pts, kind="slide", tag="Riesenrutsche")
+    sp.funbox(m, 520, 1100, "Bademeister-Box", orient=S, L=180, H=22, kind="pooldeck")
+    sp.stairs_gap(m, 900, 1040, "Rutschen-Treppe", orient=S, H=32)
+    sp.ledge_plaza(m, 40, 1740, 560, 300, "Sauna-Deck", variant=2, surface="planks")
+    sp.rail_garden(m, 660, 1740, "Umkleiden", orient=S, L=440)
+    sp.quarter_wall(m, 16, 2120, "Hecken-Quarter", orient=E, L=440, H=36, mat="pool")
+    sp.manual_pads(m, 260, 2140, "Wiesen-Pads", n=3, orient=E)
+    sp.kicker_gap(m, 760, 2100, "Sauna-Kicker", orient=E, w=110, dist=150, over="cones")
+
+    # ===== Beachvolleyball, Spielplatz, Liegewiese (Ost) =====
+    m.zone(3240, 520, 700, 420, "gravel")
+    sp.claim(m, 3240, 520, 700, 420, "Beachfeld")
+    m.rail(3590, 540, 0, 380, 26, "rubber", "Volleyballnetz")
+    m.paint(3240, 520, 700, 2, "#f4f1e8"); m.paint(3240, 938, 700, 2, "#f4f1e8")
+    # Spielplatz: Klettergerüst (zwei Podeste mit Lücke), Rutsche, Wippe
+    sp.platform_transfer(m, 3260, 1000, "Klettergerüst-Transfer", orient=E, w=150, gapl=110, H=32, plat="deck", mat="wood")
+    sp.funbox(m, 3880, 1040, "Spielturm", orient=S, L=160, H=24, kind="deck")
+    sp.spine(m, 4000, 540, "Liegewiesen-Spine", orient=S, L=220, H=28)
+    sp.quarter_wall(m, WD - 16 - 194, 1040, "Ost-Quarter", orient=W, L=600, H=44, mat="pool")
+    m.zone(3240, 1260, 1150, 600, "grass")
+    sp.ledge_plaza(m, 3260, 1300, 520, 300, "Liegewiese", variant=0, surface="pavers")
+    sp.drop(m, 3820, 1280, "Kiosk-Ost", orient=S, L=180, H=40, plat="kiosk")
+    m.zone(3300, 1680, 260, 140, "water")
+    sp.claim(m, 3290, 1670, 280, 160, "Planschbecken")
+    for (x, y) in [(3600, 1700), (3660, 1720), (3720, 1700)]:
+        m.decor(x, y, "umbrella")
+
+    # ===== Eingang & Parkplatz (Süd) =====
+    m.zone(1100, 1980, 2700, 220, "pavers")
+    sp.claim(m, 1700, 1980, 700, 220, "Eingang")
+    m.box(1700, 1990, 260, 60, 40, "kiosk", tag="Kasse")
+    m.box(2140, 1990, 260, 60, 40, "kiosk", tag="Kasse")
+    for x in (1980, 2030, 2080):
+        m.rail(x, 2010, 0, 60, 14, "rail", "Drehkreuz")
+    m.ramp(1960, 2130, 180, 40, 16, N, "kicker", mat="wood", tag="Eingangs-Kicker")
+    m.gap("Drehkreuz-Sprung", 450, (1960, 2130, 180, 40), (1940, 1880, 220, 100))
+    m.zone(1100, 2220, 2700, 960, "asphalt")
+    for x in range(1150, 3750, 100):
+        m.paint(x, 2300, 3, 110, "#f4f1e8"); m.paint(x, 2600, 3, 110, "#f4f1e8")
+    import random
+    rnd = random.Random(5)
+    for x in range(1160, 3700, 200):
+        if rnd.random() < 0.6:
+            m.box(x + 10, 2310, 70, 100, 24, "car", tag="Auto", color=rnd.randint(0, 4))
+            sp.claim(m, x + 10, 2310, 70, 100, "Auto")
+        if rnd.random() < 0.6:
+            m.box(x + 10, 2610, 70, 100, 24, "car", tag="Auto", color=rnd.randint(0, 4))
+            sp.claim(m, x + 10, 2610, 70, 100, "Auto")
+    sp.stairs_gap(m, 1120, 2740, "Parkplatz-Treppe", orient=N, H=32)
+    sp.funbox(m, 1700, 2780, "Parkplatz-Box", orient=S, L=180, H=22)
+    sp.rail_garden(m, 2160, 2760, "Fahrradständer", orient=S, L=480)
+    sp.kicker_gap(m, 2760, 2760, "Parkplatz-Kicker", orient=E, w=110, dist=150, over="cones")
+    sp.manual_pads(m, 3220, 2760, "Parkplatz-Pads", n=3, orient=E)
+    sp.wall_ride(m, 2560, 2020, "Eingangsmauer", orient=S, L=300)
+
+    # ===== Mitte: Wellenbecken und Liegeterrasse =====
+    sp.stairs_gap(m, 1180, 1680, "Terrassentreppe", orient=S, H=32)
+    sp.bank_channel(m, 1460, 1330, "Wellenbecken", orient=E, L=880, gapw=200, H=30, waves=3)
+    sp.funbox(m, 2440, 1330, "Liegestuhl-Box", orient=S, L=160, H=22, kind="pooldeck")
+    sp.kicker_gap(m, 2400, 1600, "Handtuch-Kicker", orient=E, w=110, dist=150, over="cones")
+    sp.manual_pads(m, 1500, 1700, "Terrassen-Pads", n=4, orient=E)
+    FB = [("decor", "palm"), ("decor", "umbrella"), ("decor", "lounger"), ("decor", "lamp"), ("decor", "bin"),
+          ("box", "bench", 70, 22, 10, "Bank"), ("decor", "shower")]
+    sp.scatter(m, 20, 400, 1360, 2580, 18, FB, seed=81)
+    sp.scatter(m, 3240, 500, 4580, 2480, 14, FB, seed=82)
+    sp.scatter(m, 1100, 1300, 3230, 1970, 14, FB, seed=83)
+    sp.scatter(m, 1100, 2220, 3790, 3180, 8, sp.STREET, seed=84)
+    m.decal(2200, 1700, "graffiti", text="BADESPASS", color=2, scale_px=3, length=170)
 
 
 if __name__ == "__main__":

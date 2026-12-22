@@ -398,8 +398,16 @@ func paint(t: Dictionary) -> Image:
 			F.call(Color("#f4f4f8"), 0, 0, w, 1); front.call([150, 146, 158])
 		"roof":
 			F.call(C.call([130, 122, 114]), 0, 0, w, T)
-			for i in int(w * T / 5.0):
-				F.call(C.call([150, 142, 132] if CC.hash2(i, 4) > 0.5 else [110, 104, 96]), int(CC.hash2(i, int(position.x)) * w), int(CC.hash2(int(position.y), i) * T), 1, 1)
+			# Kies: auf großen Dächern weniger, dafür größere Körner (sonst dauert das Malen zu lange)
+			var nd := int(w * T / 5.0)
+			var ds := 1
+			if nd > 12000:
+				ds = 2
+				nd = int(w * T / 20.0)
+			var c_hi: Color = C.call([150, 142, 132])
+			var c_lo: Color = C.call([110, 104, 96])
+			for i in nd:
+				F.call(c_hi if CC.hash2(i, 4) > 0.5 else c_lo, int(CC.hash2(i, int(position.x)) * w), int(CC.hash2(int(position.y), i) * T), ds, ds)
 			F.call(C.call([160, 150, 146]), 0, 0, w, 2); front.call([96, 84, 92])
 		"ac":
 			F.call(C.call([176, 182, 192]), 0, 0, w, T); F.call(C.call([90, 96, 110]), w / 2 - 9, 3, 18, T - 6)
