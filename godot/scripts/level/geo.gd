@@ -97,6 +97,14 @@ func add_box(n: SkateBox) -> void:
 		_grind(b.x + b.w, b.y, b.x + b.w, b.y + b.h, b.H, b.tag, "ledge", ob)
 
 
+## Außenbereich: wie Wand (unbefahrbar, keine Kanten zum Grinden)
+func add_block(n: SkateBlock) -> void:
+	var b := Box.new()
+	var p := _lp(n)
+	b.x = p.x; b.y = p.y; b.w = n.size.x; b.h = n.size.y; b.H = CC.WALL; b.kind = "outside"; b.tag = "Außenbereich"
+	boxes.append(b)
+
+
 func add_rail(n: SkateRail) -> void:
 	var p := _lp(n) - Vector2(0, n.sort_add)
 	var q := p + Vector2(n.end)

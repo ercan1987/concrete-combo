@@ -199,6 +199,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	for b in geo.boxes:
 		if b.gate != "" and b.node:
 			b.node.visible = true
+			b.node.remove_meta("cull_hide")
 	ev = {}; dbl = 0.0; drops = []
 	ev_next = randf_range(22, 32)
 	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; zoom_out = 0.0; flash = 0.0
@@ -593,6 +594,7 @@ func _open_gate(sw, sx: float, sy: float) -> void:
 			b.H = 0
 			if b.node:
 				b.node.visible = false
+				b.node.set_meta("cull_hide", true)
 			dust(b.x + b.w / 2.0, b.y + b.h / 2.0, 0, 14)
 			ring(b.x + b.w / 2.0, b.y + b.h / 2.0, 0, 40, Color("#ffd166"), 0.6)
 	Prog.add("secrets")

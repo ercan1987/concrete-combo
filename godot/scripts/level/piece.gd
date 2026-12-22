@@ -107,7 +107,7 @@ static func cull_update(area: Rect2) -> void:
 			pc.visible = false
 	for pc in now_on:
 		if is_instance_valid(pc):
-			pc.visible = true
+			pc.visible = not pc.has_meta("cull_hide")
 	_vis_on = now_on.keys()
 
 

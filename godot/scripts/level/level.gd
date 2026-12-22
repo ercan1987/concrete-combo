@@ -318,6 +318,8 @@ func _collect(n: Node, g: LevelGeo) -> void:
 			g.add_ramp(c)
 		elif c is SkateBox:
 			g.add_box(c)
+		elif c is SkateBlock:
+			g.add_block(c)
 		elif c is SkateRail:
 			g.add_rail(c)
 		elif c is SkateZone:

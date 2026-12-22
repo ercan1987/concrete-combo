@@ -56,6 +56,7 @@ func _analyze(lv: SkateLevel) -> Dictionary:
 	var pieces: Array = []
 	_collect(lv, pieces)
 	var rails := 0; var rail_len := 0.0; var ledges := 0; var ramps := 0; var gaps := 0
+	var blocks: Array = []
 	for c in pieces:
 		var p: Vector2 = lv.to_local(c.global_position)
 		if c is SkateZone:
@@ -66,6 +67,8 @@ func _analyze(lv: SkateLevel) -> Dictionary:
 			elif z.surface in ["grass", "gravel"]:
 				k = 2
 			_fill(kind, gw, gh, Rect2(p, Vector2(z.size)), k)
+		elif c is SkateBlock:
+			blocks.append(Rect2(p, Vector2((c as SkateBlock).size)))
 		elif c is SkateGap:
 			gaps += 1
 		elif c is SkateRail:
@@ -90,6 +93,8 @@ func _analyze(lv: SkateLevel) -> Dictionary:
 			if b.height >= 4:
 				ledges += 1
 				_rect_feats(feats, r)
+	for br in blocks:
+		_fill(kind, gw, gh, br, 3)
 	# Distanzfeld grob über Zellen
 	var dead := 0; var floor_cells := 0
 	var deadmask := PackedByteArray(); deadmask.resize(gw * gh)

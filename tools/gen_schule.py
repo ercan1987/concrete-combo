@@ -10,12 +10,17 @@ Linien:
   5. Kicker → Schulbus-Dach → Turnhallendach (Schalter!) → Hausmeister-Schuppen öffnet sich
 """
 from lvlgen import Level, N, S, E, W, UP
+import spots as sp
+
+OFF = (0, 1750)
 
 
 def build():
     m = Level("schule", "Schule", "Schulhof Nordstadt", "school", (1700, 1150), "Hausaufgabenhefte", "book",
               wall_text="GESAMTSCHULE NORD", wall_text_x=760)
     WD, HT = m.size
+    W0, H0 = WD, HT
+    m.off = OFF; m.start_off = OFF
     m.zone(16, 16, WD - 32, HT - 32, "asphalt")
     # Wege und Markierungen
     m.zone(560, 16, 580, 300, "pavers")
@@ -144,9 +149,11 @@ def build():
     m.decal(620, 420, "manhole")
 
     # ===== Sammelobjekte =====
-    m.letters([(694, 246, 34), (402, 410, 52), (880, 990, 44), (1440, 214, 46), (1420, 1000, 62)])
-    m.collectibles([(60, 330, 38), (1060, 630, 40), (1440, 470, 34), (1300, 90, 32), (1100, 40, 50)])
-    m.pickup(130, 1000, "tape", z=22)
+    expand(m, W0, H0)
+    ox, oy = OFF
+    m.letters([(694 + ox, 246 + oy, 34), (1050, 1170, 40), (2660, 260, 60), (3280, 1200, 50), (2230, 2400, 30)])
+    m.collectibles([(60 + ox, 330 + oy, 38), (1060 + ox, 630 + oy, 40), (700, 100, 60), (3700, 1600, 40), (2700, 2700, 30)])
+    m.pickup(130 + ox, 1000 + oy, "tape", z=22)
 
     # ===== Ziele =====
     m.goal("high", "score", "Bronze-Score: 10.000", 250, 10000)
@@ -160,8 +167,123 @@ def build():
     m.goal("x2", "manual", "Manual 4 Sekunden (Manual-Kette!)", 400, 4)
     m.goal("x3", "clean", "Sauberer Lauf: 15.000 Punkte ohne Sturz", 500, 15000)
     m.goal("combo", "line", "Linie: Altbautreppe-Handlauf, dann Pausenmauer", 600, tag="Altbautreppe-Handlauf+Pausenmauer")
+    m.goal("x4", "gap", "Gap: Tribünen-Sprung auf die Laufbahn", 450, tag="Tribünen-Sprung")
+    m.goal("x5", "grind", "Grinde eine Hürde auf der Laufbahn", 350, tag="Hürde")
+    m.goal("x6", "gap", "Gap: Mensa-Dach-Drop", 450, tag="Mensa-Dach-Drop")
+    m.goal("x7", "gap", "Gap: Haupteingang (Hubba-Treppe an der Schulstraße)", 450, tag="Haupteingang-Gap")
+    m.goal("x8", "grind", "Grinde den Fahrradständer", 400, tag="Fahrradständer-Flat Bar")
+    m.goal("x9", "gap", "Gap: Bus-Sprung über die Schulstraße", 500, tag="Bus-Sprung")
+    m.goal("x10", "line", "Linie: Pausen-Spine-Transfer, dann Neubau-Treppe-Gap", 700, tag="Pausen-Spine-Transfer+Neubau-Treppe-Gap")
+    m.goal("x11", "score", "Platin-Score: 160.000", 1500, 160000)
 
     m.write((850, 400, UP))
+
+
+def expand(m, W0, H0):
+    """Erweiterung: Sportplatz mit Laufbahn und Hartplatz (Nord), Neubau-Pausenhof (Nordost), Schulstraße mit Bussen (Ost).
+    Altbereich unten links. Umriss: Schulgarten-Hecken NW, Neubau-Treppenstufen NO, Turnhalle 2 Ost, Wiese SO."""
+    m.size = (4250, 2900)
+    WD, HT = m.size
+    m.base_floor("asphalt")
+    m.off = (0, 0)
+    ox, oy = OFF
+    sp.free(m, ox, oy - 16, W0 + 16, H0 + 16, "Altbereich")
+    m.frame(ox, oy, W0, H0, {"N": [(180, 540), (1150, 1220)], "E": [(oy + 16, oy + 150), (oy + 340, oy + 460), (oy + 500, oy + 840)]})
+
+    # ---- Umriss ----
+    sp.steps(m, 16, 16, 420, 328, 3, "green", "NW")
+    sp.steps(m, 3300, 16, 4234, 922, 3, "roofs", "NE")
+    sp.block(m, 3800, 1100, 434, 800, "roofs")                       # Turnhalle 2
+    sp.steps(m, 3300, 2520, 4234, 2884, 2, "green", "SE")
+    sp.block(m, 2560, 1000, 300, 240, "roofs")                       # Hausmeisterhaus
+
+    # ===== Sportplatz (Nord) =====
+    m.zone(200, 230, 1660, 1000, "court")
+    m.zone(300, 330, 1460, 800, "asphalt")
+    m.paint(300, 330, 1460, 3, "#f4f1e8"); m.paint(300, 1127, 1460, 3, "#f4f1e8")
+    m.paint(300, 330, 3, 800, "#f4f1e8"); m.paint(1757, 330, 3, 800, "#f4f1e8")
+    m.paint(1029, 330, 3, 800, "#f4f1e8")
+    for k in range(1, 4):
+        m.paint(200, 230 + k * 25, 1660, 1, "#f4f1e8"); m.paint(200, 1130 + k * 25, 1660, 1, "#f4f1e8")
+    # Tribüne
+    sp.claim(m, 560, 16, 840, 150, "Tribüne")
+    m.box(560, 16, 840, 70, 40, "seats", tag="Tribüne")
+    m.ramp(560, 86, 840, 64, 40, N, "stairs", tag="Tribünentreppe")
+    for rx in (556, 1404):
+        m.rail(rx, 152, 0, -66, 12, "rail", "Tribünen-Handlauf", height2=52)
+    m.gap("Tribünen-Sprung", 450, (560, 60, 840, 26), (560, 170, 840, 160))
+    # Hürden auf der Zielgeraden
+    for x in (520, 820, 1120, 1420):
+        m.rail(x, 1140, 0, 80, 10, "rail", "Hürde")
+        sp.claim(m, x - 10, 1135, 20, 90, "Hürde")
+    # Hartplatz in der Mitte
+    sp.kicker_gap(m, 360, 380, "Hartplatz-Kicker", orient=E, w=110, dist=150, over="cones")
+    sp.funbox(m, 860, 620, "Mittelkreis-Box", orient=S, L=200, H=20, label="SPORT")
+    sp.kicker_gap(m, 1340, 960, "Torraum-Kicker", orient=W, w=110, dist=150)
+    sp.manual_pads(m, 400, 820, "Hartplatz-Pads", n=3, orient=E)
+    for (x, y) in [(316, 730), (1744, 730)]:
+        m.decor(x, y, "hoop")
+    # Fahrradständer / Weitsprung (zwischen Laufbahn und Altbereich)
+    sp.rail_garden(m, 220, 1300, "Fahrradständer", orient=S, L=500)
+    sp.kicker_gap(m, 800, 1300, "Weitsprung", orient=E, w=120, dist=170, mat="wood")
+    sp.manual_pads(m, 1250, 1290, "Laufbahn-Pads", n=4, orient=E)
+    sp.ledge_plaza(m, 880, 1460, 600, 250, "Pausenmauer-Ost", variant=0, surface="pavers")
+
+    # ===== Neubau-Pausenhof (Nordost) =====
+    m.zone(1880, 16, 1420, 1700, "pavers")
+    sp.stairs_gap(m, 1920, 40, "Neubau-Treppe", orient=S, H=36)
+    sp.spine(m, 2190, 40, "Pausen-Spine", orient=S, L=240, H=32)
+    sp.drop(m, 2470, 40, "Mensa-Dach", orient=S, L=220, H=48, plat="terrace")
+    sp.funbox(m, 2730, 60, "Mensa-Box", orient=S, L=180, H=22)
+    sp.quarter_wall(m, 3612 - 194, 330, "Neubau-Quarter", orient=W, L=280, H=40, mat="wood")
+    sp.ledge_plaza(m, 1920, 600, 560, 300, "Pausenhof B", variant=1)
+    sp.rail_garden(m, 2730, 330, "Mensa", orient=S, L=420)
+    sp.stairs_gap(m, 1920, 960, "Mensa-Treppe", orient=E, H=32)
+    sp.platform_transfer(m, 2940, 960, "Container-Transfer", orient=S, w=160, gapl=120, H=32, plat="container")
+    sp.kicker_gap(m, 3150, 940, "Mensa-Kicker", orient=S, w=120, dist=150, over="cones")
+    sp.manual_pads(m, 2280, 1280, "Neubau-Pads", n=4, orient=E)
+    sp.quarter_wall(m, 3800 - 194, 1120, "Turnhallen-Quarter", orient=W, L=640, H=44, mat="wood")
+    sp.funbox(m, 3340, 1360, "Turnhallen-Box", orient=E, L=160, H=24)
+
+    # ===== Schulstraße (Ost, unterhalb) =====
+    m.zone(1716, 2300, 2100, 200, "asphalt")
+    m.paint(1716, 2398, 2100, 4, "#e8e0c8", dashed=True)
+    for x in (2440, 2470, 2500, 2530, 2560, 2590):
+        m.paint(x, 2310, 14, 180, "#f4f1e8")
+    for (x0, x1) in [(1716, 2650), (2830, 3800)]:
+        m.box(x0, 2290, x1 - x0, 10, 6, "ledge", tag="Bordstein")
+        m.box(x0, 2500, x1 - x0, 10, 6, "ledge", tag="Bordstein")
+        sp.claim(m, x0, 2285, x1 - x0, 230, "Straße")
+    # Busse am Straßenrand + Bus-Sprung über die Straße
+    m.box(1780, 2320, 220, 60, 40, "bus", tag="Schulbus")
+    m.box(3000, 2420, 220, 60, 40, "bus", tag="Schulbus")
+    m.box(2100, 2420, 120, 50, 24, "car", tag="Auto", color=1)
+    m.box(3400, 2320, 120, 50, 24, "car", tag="Auto", color=3)
+    sp.kicker_gap(m, 2670, 2195, "Bus-Sprung", orient=S, w=140, dist=240, H=20, mat="wood", pts=500)
+    # Nördlich der Straße
+    sp.stairs_gap(m, 1760, 1790, "Haupteingang", orient=E, H=40, hubba=True, pts=450)
+    sp.spine(m, 2120, 1800, "Schulhof-Spine", orient=E, L=200, H=28)
+    sp.ledge_plaza(m, 2840, 1800, 460, 260, "Bushaltestelle", variant=2)
+    sp.drop(m, 3330, 1800, "Wartehäuschen", orient=E, L=180, H=40, plat="canopy")
+    # Südlich der Straße: Parkplatz
+    m.zone(1716, 2520, 1560, 364, "asphalt")
+    for x in range(1760, 2400, 90):
+        m.paint(x, 2540, 3, 120, "#f4f1e8")
+    sp.quarter_wall(m, 1720, HT - 16 - 194, "Parkplatz-Quarter", orient=N, L=520, H=40, mat="wood")
+    sp.funbox(m, 2300, 2620, "Parkplatz-Box", orient=S, L=180, H=22)
+    sp.rail_garden(m, 2850, 2560, "Parkplatz", orient=S, L=420)
+
+    # Straßenmöbel
+    SCH = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant")]
+    sp.scatter(m, 1890, 20, 3290, 1740, 26, sp.STREET, seed=11)
+    sp.scatter(m, 3300, 930, 3790, 1740, 6, sp.STREET, seed=12)
+    sp.scatter(m, 1716, 1770, 3800, 2280, 14, SCH, seed=13)
+    sp.scatter(m, 1716, 2520, 3290, 2880, 10, SCH, seed=14)
+    sp.scatter(m, 20, 1240, 1690, 1730, 8, sp.STREET, seed=15)
+    for (x, y) in [(2000, 560), (3000, 1700), (1500, 1250), (2300, 2700)]:
+        m.decal(x, y, "manhole")
+    m.decal(2500, 1600, "graffiti", text="NEUBAU", color=2, scale_px=3, length=130)
+    m.decal(1000, 1240, "graffiti", text="SPORT", color=0, scale_px=3, length=100)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ import math
 import os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
-SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch"]
+SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch", "block"]
 
 
 def f(v):
@@ -42,7 +42,18 @@ class Level:
         self.count[base] = self.count.get(base, 0) + 1
         return "%s%d" % (base, self.count[base])
 
+    off = (0, 0)
+
     def add(self, parent, base, script, props, name=None):
+        ox, oy = self.off
+        if ox or oy:
+            props = dict(props)
+            for k in ("position",):
+                if k in props: props[k] = ("v2", props[k][1] + ox, props[k][2] + oy)
+            for k in ("takeoff", "landing"):
+                if k in props: props[k] = ("r2i", props[k][1] + ox, props[k][2] + oy, props[k][3], props[k][4])
+            if "stash" in props and tuple(props["stash"][1:]) != (0, 0):
+                props["stash"] = ("v2i", props["stash"][1] + ox, props["stash"][2] + oy)
         self.nodes.append((parent, name or self._n(base), script, props))
 
     # ---------- Boden ----------
@@ -56,6 +67,58 @@ class Level:
         p = {"position": ("v2", x, y), "kind": kind}
         p.update(kw)
         self.add("Ground", "Deko", "decal", p)
+
+    def base_floor(self, surface):
+        """Bodenbelag über das ganze (erweiterte) Level – ganz unten, unter allen anderen Zonen."""
+        WD, HT = self.size
+        self.nodes.insert(0, ("Ground", "Zone_Grund", "zone", {"position": ("v2", 16, 16), "size": ("v2i", WD - 32, HT - 32), "surface": surface}))
+
+    # ---------- Außenbereiche (unregelmäßiger Umriss) ----------
+    def block(self, x, y, w, h, look="wall", face=True):
+        """Nicht befahrbare Fläche (wirkt wie die Levelwand). look: wall, green, roofs, snow, none."""
+        p = {"position": ("v2", x, y), "size": ("v2i", w, h), "look": look}
+        if not face: p["face"] = False
+        self.add("Ground", "Aussen", "block", p)
+
+    def frame(self, ox, oy, W0, H0, opens=None, look="wall", thick=32):
+        """Alte Außenwände eines verschobenen Altbereichs als Mauern (nur Seiten, die nicht am Levelrand liegen).
+        opens: {"N": [(von, bis)], ...} in Weltkoordinaten entlang der Wand."""
+        opens = opens or {}
+        WD, HT = self.size
+        save, self.off = self.off, (0, 0)
+        def segs(a, b, op):
+            cur = a
+            for (o0, o1) in sorted(op):
+                if o0 > cur: yield (cur, o0)
+                cur = max(cur, o1)
+            if cur < b: yield (cur, b)
+        h = thick // 2
+        out = []
+        if oy > 0:
+            for (a, b) in segs(ox, ox + W0, opens.get("N", ())): out.append((a, oy + 16 - thick, b - a, thick))
+        if oy + H0 < HT:
+            for (a, b) in segs(ox, ox + W0, opens.get("S", ())): out.append((a, oy + H0 - 16, b - a, thick))
+        if ox > 0:
+            for (a, b) in segs(oy + 16, oy + H0 - 16, opens.get("W", ())): out.append((ox + 16 - thick, a, thick, b - a))
+        if ox + W0 < WD:
+            for (a, b) in segs(oy + 16, oy + H0 - 16, opens.get("E", ())): out.append((ox + W0 - 16, a, thick, b - a))
+        for r in out:
+            self.block(*r, look)
+        self.off = save
+        return out
+
+    def old_walls(self, W0, H0, east_open=(), south_open=(), look="wall", thick=32, east_to=None, south_to=None):
+        """Alte Ost-/Südwand des ursprünglichen Levels als Mauer stehen lassen – mit Durchgängen (Listen von (von, bis))."""
+        def segs(a, b, opens):
+            cur = a
+            for (o0, o1) in sorted(opens):
+                if o0 > cur: yield (cur, o0)
+                cur = max(cur, o1)
+            if cur < b: yield (cur, b)
+        for (y0, y1) in segs(16, east_to or H0 + thick // 2, east_open):
+            self.block(W0 - 16, y0, thick, y1 - y0, look)
+        for (x0, x1) in segs(16, south_to or W0 - 16, south_open):
+            self.block(x0, H0 - 16, x1 - x0, thick, look)
 
     # ---------- Hindernisse ----------
     def box(self, x, y, w, h, height, kind, open_front=(), **kw):
@@ -175,7 +238,10 @@ class Level:
         self.goals.append({"id": gid, "type": typ, "value": value, "tag": tag, "text": text, "cash": cash})
 
     # ---------- Schreiben ----------
+    start_off = (0, 0)
+
     def write(self, start):
+        start = (start[0] + self.start_off[0], start[1] + self.start_off[1], start[2])
         out = os.path.join(ROOT, "scenes", "levels", self.lid + ".tscn")
         L = ["[gd_scene format=3]", ""]
         for s in SCRIPTS:

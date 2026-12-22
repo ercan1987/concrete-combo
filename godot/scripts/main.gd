@@ -78,6 +78,10 @@ func _ready() -> void:
 		var gc := Node.new()
 		gc.set_script(load("res://scripts/dev/gapcheck.gd"))
 		add_child(gc)
+	if "--vistest" in OS.get_cmdline_user_args():
+		var vt := Node.new()
+		vt.set_script(load("res://scripts/dev/vistest.gd"))
+		add_child(vt)
 	if "--density" in OS.get_cmdline_user_args():
 		var dn := Node.new()
 		dn.set_script(load("res://scripts/dev/density.gd"))
@@ -149,7 +153,19 @@ func _load_level_scene(path: String) -> void:
 		world.remove_child(level)
 	var ps: PackedScene = load(path)
 	level = ps.instantiate()
+	SkatePiece.cull_off()
+	# Große Welten: Teile erst malen, wenn die Kamera in die Nähe kommt, und Unsichtbares ausblenden
+	var big: bool = level.size.x * level.size.y > 5000000
+	SkatePiece.lazy_reset()
+	if big:
+		SkatePiece.lazy_mode = true
 	world.add_child(level)
+	if big:
+		SkatePiece.lazy_mode = false
+		SkatePiece.cull_build(level)
+		var sn := level.start_node()
+		var sp: Vector2 = (sn.position if sn else Vector2(level.size) / 2.0) + level.global_position
+		SkatePiece.lazy_pump(Rect2(sp - Vector2(900, 640), Vector2(1800, 1280)), 0)
 
 
 func set_level(n: SkateLevel) -> void:
@@ -396,6 +412,10 @@ func _process(d: float) -> void:
 
 
 ## Kamera: läuft nach der Spielphysik (CamStep, Priorität -50), damit Kamera und Skater im selben Bild stimmen
+var _lazy_at := Vector2(-99999, -99999)
+var _lazy_more := false
+
+
 func update_cam(d: float) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	if state == "play" or state == "result":
@@ -409,11 +429,11 @@ func update_cam(d: float) -> void:
 		c.y = clampf(c.y, -CC.TOP + ext.y, maxf(-CC.TOP + ext.y, level.size.y - vs.y - ext.y))
 		if dbg_ov > 0:
 			cam.zoom = Vector2(dbg_ov, dbg_ov); cam.position = dbg_ov_pos
-			return
-		cam.zoom = Vector2(z, z)
-		# auf Bildschirm-Pixel runden (nicht auf Spiel-Pixel) → flüssiges Scrollen ohne Ruckeln
-		var px: float = maxf(1.0, get_window().size.x / vs.x)
-		cam.position = ((c + vs * (1.0 - 1.0 / z) / 2.0) * px).round() / px
+		else:
+			cam.zoom = Vector2(z, z)
+			# auf Bildschirm-Pixel runden (nicht auf Spiel-Pixel) → flüssiges Scrollen ohne Ruckeln
+			var px: float = maxf(1.0, get_window().size.x / vs.x)
+			cam.position = ((c + vs * (1.0 - 1.0 / z) / 2.0) * px).round() / px
 	elif state == "editor" and level:
 		cam.zoom = Vector2.ONE
 		var ec: Vector2 = editor.cam_t
@@ -429,6 +449,12 @@ func update_cam(d: float) -> void:
 			clampf(H / 2.0 - vs.y / 2 + sin(_t * 0.17) * (H / 2.0 - vs.y / 2), -CC.TOP + 8, maxf(-CC.TOP + 8, H - vs.y))).round()
 	SkatePiece.view = Rect2(cam.position - Vector2(48, 48), vs / cam.zoom + Vector2(96, 140))
 	SkatePiece.cull_update(SkatePiece.view.grow(320))
+	# große Welten: wartende Teile rund um die Kamera nachmalen (Zeitbudget je Bild)
+	if not SkatePiece.lazy_queue.is_empty() and level and (game == null or game.mode != "adv"):
+		var lc := SkatePiece.view.get_center()
+		if _lazy_more or lc.distance_to(_lazy_at) > 96:
+			_lazy_at = lc
+			_lazy_more = SkatePiece.lazy_pump(Rect2(lc - Vector2(1000, 720), Vector2(2000, 1440)), 3000)
 
 
 # ---------- Test-Hooks im Browser (window.cc.start(i), window.cc.info()) ----------
@@ -464,6 +490,8 @@ func _dbg(cmd: String) -> void:
 		var a := cmd.substr(3).split(",")
 		dbg_ov = float(a[0])
 		dbg_ov_pos = Vector2(float(a[1]), float(a[2])) if a.size() > 2 else Vector2(0, -CC.TOP)
+		if dbg_ov > 0:
+			SkatePiece.lazy_pump(Rect2(-100000, -100000, 200000, 200000), 0)
 	elif cmd.begins_with("char:"):
 		Save.d.char = int(cmd.substr(5))
 	elif cmd == "bail":

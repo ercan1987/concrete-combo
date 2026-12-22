@@ -975,10 +975,18 @@ func ui_event(e: Dictionary) -> void:
 func goals_panel(x: float, y: float, w: float, lid: String, goals: Array, show_cash: bool) -> void:
 	var done: Dictionary = Save.d.goals.get(lid, {})
 	ut("Ziele  %d/%d" % [done.size(), goals.size()], x, y, 9, Color("#7cc4ff"))
-	y += 14
 	var rh := 10.0 if goals.size() > 10 else 11.0
-	for g in goals:
-		if g == null: continue
+	# viele Ziele: seitenweise anzeigen (blättert alle 5 s weiter)
+	var fit := maxi(4, int((VH - 6.0 - (y + 14.0)) / rh))
+	var list: Array = goals.filter(func(q): return q != null)
+	if list.size() > fit:
+		var pages := int(ceil(list.size() / float(fit)))
+		var pg := int(Time.get_ticks_msec() / 5000) % pages
+		for k in pages:
+			R(x + w - 4 - (pages - 1 - k) * 7, y + 3, 5, 5, Color("#7cc4ff") if k == pg else Color(1, 1, 1, 0.2))
+		list = list.slice(pg * fit, mini(list.size(), (pg + 1) * fit))
+	y += 14
+	for g in list:
 		var dn := done.has(g.id)
 		R(x, y + 2, 6, 6, Color("#3ddc97") if dn else Color(1, 1, 1, 0.22))
 		if dn:
