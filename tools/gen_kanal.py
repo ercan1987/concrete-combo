@@ -63,14 +63,29 @@ def build():
         m.decor(x, 1512, "bollard")
 
     # ===== 5) West: Kleingärten =====
-    for (x, y) in [(60, 300), (180, 420), (90, 700), (220, 900), (60, 1150), (200, 1350)]:
+    for (x, y) in [(60, 300), (250, 420), (60, 700), (250, 900), (60, 1320), (250, 1350)]:
         m.decor(x, y, "tree")
     for y in (360, 560, 760):
         m.rail(40, y, 220, 0, 10, "rail", "Gartenzaun")
     m.box(60, 1000, 140, 22, 12, "bench", tag="Bank")
     m.box(80, 1420, 120, 40, 16, "funbox", tag="Garten-Box", label="KANAL")
 
+    # ===== 5b) Gartenweg durch die Kleingärten: Hochbeete als Ledges, Gartenhaus mit Bank =====
+    m.zone(110, 16, 90, 1484, "pavers")
+    for y in (200, 470, 650, 860):
+        m.box(124, y, 62, 24, 12, "planter", tag="Hochbeet")
+    m.box(20, 1110, 80, 90, 34, "cabin", tag="Gartenhaus")
+    m.ramp(20, 1200, 80, 46, 34, N, "bank", mat="wood", tag="Gartenhaus-Bank")
+    m.gap("Gartenhaus-Drop", 300, (20, 1110, 80, 90), (110, 1000, 140, 300))
+    # Ufer-Plaza (Südwest)
+    m.box(40, 1560, 200, 20, 12, "ledge", tag="Uferkante")
+    m.rail(40, 1640, 220, 0, 10, "rail", "Ufergeländer")
+
     # ===== 6) Ost: Industrie, Rohrbrücke, Pumpwerk (Geheimtor) =====
+    # Laderampe in der Nordost-Ecke
+    m.box(1150, 30, 200, 70, 24, "platform", tag="Laderampe")
+    m.ramp(1150, 100, 200, 40, 24, N, "bank", mat="concrete", tag="Laderampen-Bank")
+    m.rail(1150, 26, 200, 0, 36, "rail", "Laderampen-Geländer", post_base=24, sort_add=75)
     m.rail(1120, 300, 250, 0, 60, "girder", "Rohrbrücke", post_base=0)
     m.rail(1120, 330, 250, 0, 60, "pipe", "Rohrbrücke", post_base=0)
     m.ramp(1180, 380, 140, 70, 60, N, "stairs", tag="Brückentreppe")

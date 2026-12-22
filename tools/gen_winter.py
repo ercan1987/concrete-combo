@@ -65,9 +65,18 @@ def build():
     m.ramp(1600, 60, 84, 180, 40, E, "quarter", mat="wood", tag="Hütten-Quarter")
     m.box(1420, 80, 80, 30, 14, "bench", tag="Hüttenbank")
 
+    # ===== 6) Jib-Linie im Norden: Box, Tube, Spine-Box, Baumstamm =====
+    m.box(220, 170, 180, 30, 10, "snowbox", tag="Jib-Box")
+    m.rail(460, 186, 200, 0, 14, "pipe", "Tube-Rail")
+    m.box(720, 150, 160, 60, 24, "snowbox", tag="Spine-Box")
+    m.ramp(680, 150, 40, 60, 24, E, "bank", mat="wood", tag="Spine-Box")
+    m.ramp(880, 150, 40, 60, 24, W, "bank", mat="wood", tag="Spine-Box")
+    m.rail(960, 186, 200, 0, 12, "log", "Baumstamm")
+    m.gap("Spine-Box-Transfer", 300, (680, 140, 60, 80), (860, 140, 80, 80), both=True)
+
     # Deko: Tannen, Schneemänner, Laternen
-    for (x, y) in [(60, 1100), (180, 1040), (340, 1130), (960, 1120), (1000, 820), (1650, 600), (1300, 560), (1200, 120),
-                   (1000, 150), (420, 160), (300, 120), (560, 120)]:
+    for (x, y) in [(60, 1100), (180, 1040), (340, 1130), (960, 1120), (1000, 820), (1650, 600), (1300, 560), (1250, 110),
+                   (1010, 90), (420, 110), (300, 90), (590, 100)]:
         m.decor(x, y, "pine")
     for (x, y) in [(470, 520), (1000, 540), (400, 1000)]:
         m.decor(x, y, "snowman")

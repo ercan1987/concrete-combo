@@ -40,6 +40,16 @@ def build():
     for (x, y) in [(480, 420), (1320, 420), (300, 300), (1500, 300)]:
         m.decor(x, y, "furnace")
 
+    # ===== 2b) Ofenhalle: Barren-Pads, Kranschienen, Schlackenhügel =====
+    for x in (360, 560):
+        m.box(x, 480, 140, 30, 6, "ledge", tag="Barren-Pad")
+    m.rail(300, 540, 420, 0, 14, "rail", "Kranschiene")
+    m.rail(1100, 540, 420, 0, 14, "rail", "Kranschiene")
+    m.ramp(1120, 330, 70, 110, 28, E, "bank", mat="steel", tag="Schlackenhügel")
+    m.ramp(1190, 330, 70, 110, 28, W, "bank", mat="steel", tag="Schlackenhügel")
+    m.gap("Schlacken-Transfer", 350, (1140, 330, 50, 110), (1192, 300, 160, 170))
+    m.gap("Schlacken-Transfer", 350, (1190, 330, 50, 110), (1040, 300, 152, 170))
+
     # ===== 3) Laufstege (70) mit Geländer und Stahlträger-Steg =====
     m.box(100, 90, 600, 70, CW, "catwalk", tag="Laufsteg", open_front=[(100, 180)])
     m.box(1100, 90, 700, 70, CW, "catwalk", tag="Laufsteg", open_front=[(1720, 1800)])
@@ -61,6 +71,8 @@ def build():
     m.ramp(1804, 720, 80, 320, 60, E, "quarter", mat="steel", tag="Hallenwand")
     m.box(400, 1000, 240, 22, 14, "ledge", tag="Schlackenkante")
     m.rail(700, 1060, 220, 0, 14, "rail", "Rohrleitung")
+    m.rail(300, 1230, 500, 0, 12, "pipe", "Rohrbündel")
+    m.box(320, 1150, 180, 24, 12, "ledge", tag="Formkante")
     m.decor(1400, 900, "forklift")
     for (x, y, v) in [(140, 700, 0), (160, 706, 1), (960, 1200, 2), (980, 1206, 0)]:
         m.decor(x, y, "barrel", variant=v)

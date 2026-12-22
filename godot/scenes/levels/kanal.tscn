@@ -514,27 +514,27 @@ kind = "tree"
 
 [node name="Tree2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(180, 420)
+position = Vector2(250, 420)
 kind = "tree"
 
 [node name="Tree3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(90, 700)
+position = Vector2(60, 700)
 kind = "tree"
 
 [node name="Tree4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(220, 900)
+position = Vector2(250, 900)
 kind = "tree"
 
 [node name="Tree5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(60, 1150)
+position = Vector2(60, 1320)
 kind = "tree"
 
 [node name="Tree6" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(200, 1350)
+position = Vector2(250, 1350)
 kind = "tree"
 
 [node name="Rail6" type="Node2D" parent="Objects"]
@@ -578,7 +578,115 @@ kind = "funbox"
 tag = "Garten-Box"
 label = "KANAL"
 
+[node name="Zone_pavers2" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(110, 16)
+size = Vector2i(90, 1484)
+surface = "pavers"
+
+[node name="Planter1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(124, 200)
+size = Vector2i(62, 24)
+height = 12
+kind = "planter"
+tag = "Hochbeet"
+
+[node name="Planter2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(124, 470)
+size = Vector2i(62, 24)
+height = 12
+kind = "planter"
+tag = "Hochbeet"
+
+[node name="Planter3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(124, 650)
+size = Vector2i(62, 24)
+height = 12
+kind = "planter"
+tag = "Hochbeet"
+
+[node name="Planter4" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(124, 860)
+size = Vector2i(62, 24)
+height = 12
+kind = "planter"
+tag = "Hochbeet"
+
+[node name="Cabin1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(20, 1110)
+size = Vector2i(80, 90)
+height = 34
+kind = "cabin"
+tag = "Gartenhaus"
+
+[node name="Bank11" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(20, 1200)
+size = Vector2i(80, 46)
+dir = "N"
+height = 34
+kind = "bank"
+mat = "wood"
+tag = "Gartenhaus-Bank"
+
+[node name="Gap3" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Gartenhaus-Drop"
+points = 300
+takeoff = Rect2i(20, 1110, 80, 90)
+landing = Rect2i(110, 1000, 140, 300)
+both_ways = false
+
+[node name="Ledge1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(40, 1560)
+size = Vector2i(200, 20)
+height = 12
+kind = "ledge"
+tag = "Uferkante"
+
 [node name="Rail9" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(40, 1640)
+end = Vector2i(220, 0)
+height = 10
+kind = "rail"
+tag = "Ufergeländer"
+
+[node name="Platform10" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1150, 30)
+size = Vector2i(200, 70)
+height = 24
+kind = "platform"
+tag = "Laderampe"
+
+[node name="Bank12" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1150, 100)
+size = Vector2i(200, 40)
+dir = "N"
+height = 24
+kind = "bank"
+mat = "concrete"
+tag = "Laderampen-Bank"
+
+[node name="Rail10" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1150, 101)
+end = Vector2i(200, 0)
+height = 36
+kind = "rail"
+sort_add = 75
+tag = "Laderampen-Geländer"
+post_base = 24
+
+[node name="Rail11" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(1120, 300)
 end = Vector2i(250, 0)
@@ -587,7 +695,7 @@ kind = "girder"
 tag = "Rohrbrücke"
 post_base = 0
 
-[node name="Rail10" type="Node2D" parent="Objects"]
+[node name="Rail12" type="Node2D" parent="Objects"]
 script = ExtResource("rail")
 position = Vector2(1120, 330)
 end = Vector2i(250, 0)

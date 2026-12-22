@@ -561,6 +561,66 @@ height = 14
 kind = "bench"
 tag = "Hüttenbank"
 
+[node name="Snowbox7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(220, 170)
+size = Vector2i(180, 30)
+height = 10
+kind = "snowbox"
+tag = "Jib-Box"
+
+[node name="Rail13" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(460, 186)
+end = Vector2i(200, 0)
+height = 14
+kind = "pipe"
+tag = "Tube-Rail"
+
+[node name="Snowbox8" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(720, 150)
+size = Vector2i(160, 60)
+height = 24
+kind = "snowbox"
+tag = "Spine-Box"
+
+[node name="Bank4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(680, 150)
+size = Vector2i(40, 60)
+dir = "E"
+height = 24
+kind = "bank"
+mat = "wood"
+tag = "Spine-Box"
+
+[node name="Bank5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(880, 150)
+size = Vector2i(40, 60)
+dir = "W"
+height = 24
+kind = "bank"
+mat = "wood"
+tag = "Spine-Box"
+
+[node name="Rail14" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(960, 186)
+end = Vector2i(200, 0)
+height = 12
+kind = "log"
+tag = "Baumstamm"
+
+[node name="Gap3" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Spine-Box-Transfer"
+points = 300
+takeoff = Rect2i(680, 140, 60, 80)
+landing = Rect2i(860, 140, 80, 80)
+both_ways = true
+
 [node name="Pine1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(60, 1100)
@@ -598,27 +658,27 @@ kind = "pine"
 
 [node name="Pine8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1200, 120)
+position = Vector2(1250, 110)
 kind = "pine"
 
 [node name="Pine9" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(1000, 150)
+position = Vector2(1010, 90)
 kind = "pine"
 
 [node name="Pine10" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(420, 160)
+position = Vector2(420, 110)
 kind = "pine"
 
 [node name="Pine11" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(300, 120)
+position = Vector2(300, 90)
 kind = "pine"
 
 [node name="Pine12" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(560, 120)
+position = Vector2(590, 100)
 kind = "pine"
 
 [node name="Snowman1" type="Node2D" parent="Objects"]
