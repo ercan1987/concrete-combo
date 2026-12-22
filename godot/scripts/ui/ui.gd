@@ -989,14 +989,24 @@ func goals_panel(x: float, y: float, w: float, lid: String, goals: Array, show_c
 		y += rh
 
 
-func now_playing_badge(x: float, y: float, align := "left") -> void:
+func now_playing_badge(x: float, y: float, align := "left", maxw := 0.0) -> void:
 	var tr := Audio.now_playing()
 	var age := Time.get_ticks_msec() / 1000.0 - Audio.changed_at
 	var playing: bool = main.state == "play" and not game.paused
 	if playing and age > 5:
 		return
 	var a := minf(1, (5 - age) * 2) if playing else 1.0
-	ut(Loc.RAW + "♪ " + tr.title + " – " + tr.artist, x, y, 8, Color(1, 209 / 255.0, 102 / 255.0, a), align, 600)
+	var np: String = Loc.RAW + "♪ " + tr.title + " – " + tr.artist
+	if maxw > 0 and tw(np, 8, 600) > maxw:
+		np = Loc.RAW + "♪ " + tr.title
+		while np.length() > 4 and tw(np + "…", 8, 600) > maxw:
+			np = np.substr(0, np.length() - 1)
+		if tw(np, 8, 600) > maxw or np != Loc.RAW + "♪ " + tr.title:
+			np += "…"
+	var npw: float = tw(np, 8, 600) + 10
+	var bx: float = x - 5 if align == "left" else (x - npw / 2 if align == "center" else x - npw + 5)
+	RR(bx, y - 1, npw, 12, Color(0.04, 0.03, 0.1, 0.7 * a), 3)
+	ut(np, x, y, 8, Color(1, 209 / 255.0, 102 / 255.0, a), align, 600)
 
 
 func _draw() -> void:
@@ -1092,15 +1102,17 @@ func hud() -> void:
 	var lv: SkateLevel = main.level
 	var right_pad := 44.0 if is_touch else 10.0
 	# Punkte-Feld oben links
-	var sw := maxf(92, tw(CC.fmt(run.score), 17) + 16)
-	RR(6, 4, sw, 40, Color(0.04, 0.03, 0.1, 0.55), 3)
+	var mlabel: String = "" if game.mode == "career" else "   " + str(Modes.INFO[game.mode].name)
+	var cash_txt := CC.money(Save.d.cash) + mlabel
+	var sw := maxf(maxf(100, tw(CC.fmt(run.score), 17) + 16), tw(cash_txt, 7, 600) + tw("Special", 7, 600) + 24)
+	RR(6, 4, sw, 40, Color(0.04, 0.03, 0.1, 0.62), 3)
 	R(9, 5, sw - 6, 1, Color(1, 1, 1, 0.08))
 	ut(CC.fmt(run.score), 11, 6, 17, Color.WHITE)
-	var mlabel: String = "" if game.mode == "career" else "   " + str(Modes.INFO[game.mode].name)
-	ut(CC.money(Save.d.cash) + mlabel, 11, 25, 7, Color("#ffd166"), "left", 600)
+	ut(cash_txt, 11, 25, 7, Color("#ffd166"), "left", 600)
 	# Special-Balken mit Verlauf und Glanz
-	RR(10, 35, 84, 7, INK, 2)
-	var fw: float = 82.0 * game.spec
+	var bw := sw - 12
+	RR(10, 35, bw, 7, Color(1, 1, 1, 0.12), 2)
+	var fw: float = (bw - 2) * game.spec
 	if fw > 1:
 		var c1 := Color("#ff6b81") if game.special_on else Color("#ffb347")
 		var c2 := Color("#ffd166") if game.special_on else Color("#ffe08a")
@@ -1109,7 +1121,10 @@ func hud() -> void:
 		R(11, 36, fw, 5, c1)
 		R(11, 36, fw, 2, c2)
 		R(11 + fmod(t * 60.0, maxf(fw, 1)), 36, 2, 5, Color(1, 1, 1, 0.5))
-	ut("SPECIAL – Taste 2×" if game.special_on else "Special", 98, 34, 7, Color("#ffd166") if game.special_on else Color(1, 1, 1, 0.7), "left", 600)
+	if game.special_on:
+		ut("SPECIAL – Taste 2×", sw + 10, 34, 7, Color("#ffd166"), "left", 600)
+	else:
+		ut("Special", sw + 2, 25, 7, Color(1, 1, 1, 0.6), "right", 600)
 	var r: String = game.rule
 	if r in ["career", "score", "graffiti", "combo"]:
 		var tl := int(ceil(game.time_left))
@@ -1163,7 +1178,7 @@ func hud() -> void:
 		ut("Ziele %d/%d" % [Save.goals_done(lv.level_id), lv.goals.size()], x + 56, 8, 9, Color("#bdf5d8"))
 	if game.ghost != null and Save.d.get("ghost", true) and game.board != "":
 		ut("Ghost: " + game.ghost_label, x + 56, 19, 6, Color(0.6, 0.9, 1, 0.8), "left", 600)
-	now_playing_badge(10, 46)
+	now_playing_badge(11, 48, "left", (VW / 2 - 136.0) if game.now < 5 else 0.0)
 	if game.online:
 		chat_hud()
 		if game.challenge:
