@@ -1224,39 +1224,105 @@ height = 12
 kind = "pipe"
 tag = "Zaun"
 
+[node name="Zone_pavers2" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(220, 704)
+size = Vector2i(90, 330)
+surface = "pavers"
+
+[node name="Zone_pavers3" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(40, 1034)
+size = Vector2i(470, 76)
+surface = "pavers"
+
+[node name="Bench1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(232, 800)
+size = Vector2i(66, 22)
+height = 12
+kind = "bench"
+tag = "Parkbank"
+
+[node name="Bench2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(232, 910)
+size = Vector2i(66, 22)
+height = 12
+kind = "bench"
+tag = "Parkbank"
+
+[node name="Rail23" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(470, 1100)
+end = Vector2i(-400, 0)
+height = 10
+kind = "rail"
+tag = "Wiesen-Rail"
+
+[node name="Bank9" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(16, 1034)
+size = Vector2i(30, 76)
+dir = "W"
+height = 26
+kind = "bank"
+mat = "concrete"
+tag = "Wandbank"
+
+[node name="Kicker5" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(330, 1040)
+size = Vector2i(40, 34)
+dir = "W"
+height = 14
+kind = "kicker"
+tag = "Wiesen-Kicker"
+
+[node name="Table5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(200, 1040)
+size = Vector2i(70, 34)
+height = 14
+kind = "table"
+tag = "Picknick"
+
+[node name="Gap1" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Picknick-Sprung"
+points = 300
+takeoff = Rect2i(320, 1034, 60, 46)
+landing = Rect2i(60, 1030, 130, 70)
+both_ways = false
+
 [node name="Tree1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(70, 740)
+position = Vector2(70, 760)
 kind = "tree"
 
 [node name="Tree2" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(200, 800)
+position = Vector2(430, 770)
 kind = "tree"
 
 [node name="Tree3" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(420, 760)
+position = Vector2(90, 930)
 kind = "tree"
 
 [node name="Tree4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(90, 960)
+position = Vector2(420, 940)
 kind = "tree"
 
 [node name="Tree5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(300, 1010)
+position = Vector2(460, 1200)
 kind = "tree"
 
 [node name="Tree6" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(440, 1130)
-kind = "tree"
-
-[node name="Tree7" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(130, 1200)
+position = Vector2(60, 1220)
 kind = "tree"
 
 [node name="Lounger6" type="Node2D" parent="Objects"]
@@ -1273,21 +1339,15 @@ variant = 0
 
 [node name="Lounger8" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(250, 900)
+position = Vector2(360, 860)
 kind = "lounger"
 variant = 2
 
 [node name="Lounger9" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(330, 1100)
+position = Vector2(330, 1180)
 kind = "lounger"
 variant = 1
-
-[node name="Lounger10" type="Node2D" parent="Objects"]
-script = ExtResource("decor")
-position = Vector2(200, 1120)
-kind = "lounger"
-variant = 0
 
 [node name="Umbrella4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
@@ -1297,17 +1357,9 @@ variant = 1
 
 [node name="Umbrella5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(290, 1090)
+position = Vector2(380, 1160)
 kind = "umbrella"
 variant = 0
-
-[node name="Table5" type="Node2D" parent="Objects"]
-script = ExtResource("box")
-position = Vector2(360, 900)
-size = Vector2i(100, 50)
-height = 14
-kind = "table"
-tag = "Picknick"
 
 [node name="Bush1" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
@@ -1543,7 +1595,7 @@ position = Vector2(1722, 170)
 kind = "tape"
 z = 22
 
-[node name="Gap1" type="Node2D" parent="Gaps"]
+[node name="Gap2" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Turmsprung"
 points = 600
@@ -1551,7 +1603,7 @@ takeoff = Rect2i(1286, 100, 26, 130)
 landing = Rect2i(600, 90, 700, 380)
 both_ways = false
 
-[node name="Gap2" type="Node2D" parent="Gaps"]
+[node name="Gap3" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Turmsprung"
 points = 600
@@ -1559,7 +1611,7 @@ takeoff = Rect2i(1400, 60, 190, 190)
 landing = Rect2i(600, 90, 700, 380)
 both_ways = false
 
-[node name="Gap3" type="Node2D" parent="Gaps"]
+[node name="Gap4" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Rutschen-Abgang"
 points = 400
@@ -1567,7 +1619,7 @@ takeoff = Rect2i(1060, 300, 40, 50)
 landing = Rect2i(600, 90, 700, 380)
 both_ways = false
 
-[node name="Gap4" type="Node2D" parent="Gaps"]
+[node name="Gap5" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Terrassen-Transfer"
 points = 400
@@ -1575,7 +1627,7 @@ takeoff = Rect2i(360, 34, 80, 156)
 landing = Rect2i(480, 34, 320, 440)
 both_ways = false
 
-[node name="Gap5" type="Node2D" parent="Gaps"]
+[node name="Gap6" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Deck-Drop"
 points = 300
@@ -1583,7 +1635,7 @@ takeoff = Rect2i(600, 520, 700, 60)
 landing = Rect2i(640, 652, 640, 100)
 both_ways = false
 
-[node name="Gap6" type="Node2D" parent="Gaps"]
+[node name="Gap7" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Über das Planschbecken"
 points = 500
@@ -1591,7 +1643,7 @@ takeoff = Rect2i(1672, 650, 90, 40)
 landing = Rect2i(1600, 360, 224, 112)
 both_ways = false
 
-[node name="Gap7" type="Node2D" parent="Gaps"]
+[node name="Gap8" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Kabinen-Hop"
 points = 350
@@ -1599,7 +1651,7 @@ takeoff = Rect2i(780, 1000, 100, 80)
 landing = Rect2i(990, 1000, 120, 80)
 both_ways = true
 
-[node name="Gap8" type="Node2D" parent="Gaps"]
+[node name="Gap9" type="Node2D" parent="Gaps"]
 script = ExtResource("gap")
 gap_name = "Tribünen-Drop"
 points = 250

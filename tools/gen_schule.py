@@ -113,8 +113,30 @@ def build():
     m.box(60, 920, 40, 30, 20, "crate")
     m.box(150, 930, 30, 30, 16, "crate")
 
+    # ===== 9) Müllecke (Nordwest): Container mit Bank davor =====
+    m.box(40, 30, 130, 60, 30, "container", tag="Müllcontainer", color=1)
+    m.ramp(40, 90, 130, 44, 30, N, "bank", mat="concrete", tag="Container-Bank")
+    m.gap("Container-Drop", 300, (40, 30, 130, 60), (16, 140, 300, 140))
+
+    # ===== 10) Pausenhof-Mitte: Flatbar und Picknicktisch =====
+    m.rail(560, 740, 220, 0, 10, "rail", "Pausen-Rail")
+    m.box(360, 690, 80, 40, 14, "table", tag="Picknicktisch")
+
+    # ===== 11) Tischtennis (Ost, zwischen Feld und Turnhalle) =====
+    m.rail(1260, 626, 360, 0, 10, "pipe", "Feldzaun")
+    m.box(1300, 690, 90, 50, 12, "table", tag="Tischtennisplatte")
+    m.box(1480, 690, 90, 50, 12, "table", tag="Tischtennisplatte")
+    m.ramp(1236, 700, 40, 30, 14, E, "kicker", tag="Pingpong-Kicker")
+    m.gap("Tischtennis-Hop", 300, (1236, 690, 50, 50), (1390, 680, 80, 70))
+    m.box(1300, 790, 260, 30, 6, "ledge", tag="Manual-Pad")
+
+    # ===== 12) Schulgarten (Süd): Weg mit Gartenmauer und Manual-Pad =====
+    m.zone(260, 900, 470, 60, "pavers")
+    m.box(300, 960, 200, 16, 12, "ledge", tag="Gartenmauer")
+    m.box(560, 912, 120, 34, 6, "ledge", tag="Manual-Pad")
+
     # Schulgarten-Grün im Süden
-    for (x, y) in [(300, 870), (420, 950), (560, 880), (330, 1060), (650, 1090), (480, 1110)]:
+    for (x, y) in [(300, 870), (440, 1060), (560, 880), (330, 1060), (650, 1090), (480, 1110)]:
         m.decor(x, y, "tree")
     for (x, y) in [(60, 600), (180, 660)]:
         m.decor(x, y, "bush")

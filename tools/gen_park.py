@@ -54,6 +54,7 @@ def build():
     m.ramp(940, 520, 60, 100, 24, E, "bank", mat="concrete", tag="Pyramide")
     m.ramp(1140, 520, 60, 100, 24, W, "bank", mat="concrete", tag="Pyramide")
     m.gap("Pyramiden-Sprung", 300, (930, 520, 70, 100), (1140, 520, 70, 100), both=True)
+    m.rail(1012, 570, 116, 0, 38, "rail", "Pyramiden-Rail", post_base=24, sort_add=51)
 
     # ===== 4) Snake-Run (Bank-Kanal mit Pump-Wellen) =====
     m.ramp(1420, 320, 60, 820, 36, W, "bank", mat="concrete", tag="Snake-Run")
@@ -79,6 +80,15 @@ def build():
     # ===== 6) Mini-Ramp (Südwest) =====
     mx, my, mw, ml = m.halfpipe(60, 700, 160, 140, 28, 40, axis="x", mat="wood", tag="Mini")
     m.zone(mx, my, mw, ml, "wood")
+
+    # ===== 6b) Street-Plaza auf der Wiese: Granit-Ledges, Kinked Rail, Manual-Pad =====
+    m.zone(60, 900, 360, 270, "concrete")
+    m.box(100, 1040, 170, 24, 14, "ledge", tag="Granitledge")
+    m.box(320, 930, 24, 170, 14, "ledge", tag="Granitledge")
+    m.rail(90, 950, 150, 0, 12, "rail", "Kinked Rail")
+    m.rail(240, 950, 60, 0, 12, "rail", "Kinked Rail", height2=4)
+    m.box(110, 1110, 150, 36, 6, "ledge", tag="Manual-Pad")
+    m.decor(380, 1140, "bin")
 
     # ===== 7) Mischanlage (Geheimtor) =====
     m.box(1200, 920, 20, 220, 56, "wall", ledge=False)

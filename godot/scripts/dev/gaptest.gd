@@ -1,8 +1,11 @@
 extends Node
 ## Gap-Test (--gaptest): versucht jeden neuen Gap mit verschiedenen Anläufen zu springen.
 ## Leer = alle Gaps aller Level testen
-const NEW := []
+var NEW := []
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--"):
+			NEW.append(a)
 	_run.call_deferred()
 func _f(n: int) -> void:
 	for i in n:

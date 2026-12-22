@@ -78,6 +78,11 @@ func _ready() -> void:
 		var gc := Node.new()
 		gc.set_script(load("res://scripts/dev/gapcheck.gd"))
 		add_child(gc)
+	if "--density" in OS.get_cmdline_user_args():
+		var dn := Node.new()
+		dn.set_script(load("res://scripts/dev/density.gd"))
+		add_child(dn)
+		return
 	if "--bottest" in OS.get_cmdline_user_args():
 		var bt := Node.new()
 		bt.set_script(load("res://scripts/dev/bottest.gd"))

@@ -883,6 +883,120 @@ size = Vector2i(30, 30)
 height = 16
 kind = "crate"
 
+[node name="Container1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(40, 30)
+size = Vector2i(130, 60)
+height = 30
+kind = "container"
+tag = "Müllcontainer"
+color = 1
+
+[node name="Bank6" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(40, 90)
+size = Vector2i(130, 44)
+dir = "N"
+height = 30
+kind = "bank"
+mat = "concrete"
+tag = "Container-Bank"
+
+[node name="Gap6" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Container-Drop"
+points = 300
+takeoff = Rect2i(40, 30, 130, 60)
+landing = Rect2i(16, 140, 300, 140)
+both_ways = false
+
+[node name="Rail10" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(560, 740)
+end = Vector2i(220, 0)
+height = 10
+kind = "rail"
+tag = "Pausen-Rail"
+
+[node name="Table1" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(360, 690)
+size = Vector2i(80, 40)
+height = 14
+kind = "table"
+tag = "Picknicktisch"
+
+[node name="Rail11" type="Node2D" parent="Objects"]
+script = ExtResource("rail")
+position = Vector2(1260, 626)
+end = Vector2i(360, 0)
+height = 10
+kind = "pipe"
+tag = "Feldzaun"
+
+[node name="Table2" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1300, 690)
+size = Vector2i(90, 50)
+height = 12
+kind = "table"
+tag = "Tischtennisplatte"
+
+[node name="Table3" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1480, 690)
+size = Vector2i(90, 50)
+height = 12
+kind = "table"
+tag = "Tischtennisplatte"
+
+[node name="Kicker4" type="Node2D" parent="Ramps"]
+script = ExtResource("ramp")
+position = Vector2(1236, 700)
+size = Vector2i(40, 30)
+dir = "E"
+height = 14
+kind = "kicker"
+tag = "Pingpong-Kicker"
+
+[node name="Gap7" type="Node2D" parent="Gaps"]
+script = ExtResource("gap")
+gap_name = "Tischtennis-Hop"
+points = 300
+takeoff = Rect2i(1236, 690, 50, 50)
+landing = Rect2i(1390, 680, 80, 70)
+both_ways = false
+
+[node name="Ledge5" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(1300, 790)
+size = Vector2i(260, 30)
+height = 6
+kind = "ledge"
+tag = "Manual-Pad"
+
+[node name="Zone_pavers3" type="Node2D" parent="Ground"]
+script = ExtResource("zone")
+position = Vector2(260, 900)
+size = Vector2i(470, 60)
+surface = "pavers"
+
+[node name="Ledge6" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(300, 960)
+size = Vector2i(200, 16)
+height = 12
+kind = "ledge"
+tag = "Gartenmauer"
+
+[node name="Ledge7" type="Node2D" parent="Objects"]
+script = ExtResource("box")
+position = Vector2(560, 912)
+size = Vector2i(120, 34)
+height = 6
+kind = "ledge"
+tag = "Manual-Pad"
+
 [node name="Tree4" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
 position = Vector2(300, 870)
@@ -890,7 +1004,7 @@ kind = "tree"
 
 [node name="Tree5" type="Node2D" parent="Objects"]
 script = ExtResource("decor")
-position = Vector2(420, 950)
+position = Vector2(440, 1060)
 kind = "tree"
 
 [node name="Tree6" type="Node2D" parent="Objects"]

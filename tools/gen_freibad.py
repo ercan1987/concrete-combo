@@ -307,15 +307,24 @@ def build():
     m.ramp(hx + 40 + d + 300, hy, d, hl, hh, "E", "quarter", mat="wood", tag="Mini")
     m.box(hx + 40 + 2 * d + 300, hy, 40, hl, hh, "deck", tag="Mini-Deck")
 
-    # ================= 11) Liegewiese =================
+    # ================= 11) Liegewiese mit Wiesenweg (eigene kleine Linie) =================
+    # Weg von der Heckenlücke nach Süden, dann nach Westen: Bank-Hops → Eck-Kicker → lange Wiesen-Rail → Wandbank
     m.rail(540, 704, 0, 556, 12, "pipe", "Zaun")
-    for (x, y) in [(70, 740), (200, 800), (420, 760), (90, 960), (300, 1010), (440, 1130), (130, 1200)]:
+    m.zone(220, 704, 90, 330, "pavers")
+    m.zone(40, 1034, 470, 76, "pavers")
+    m.box(232, 800, 66, 22, 12, "bench", tag="Parkbank")
+    m.box(232, 910, 66, 22, 12, "bench", tag="Parkbank")
+    m.rail(470, 1100, -400, 0, 10, "rail", "Wiesen-Rail")
+    m.ramp(16, 1034, 30, 76, 26, "W", "bank", mat="concrete", tag="Wandbank")
+    m.ramp(330, 1040, 40, 34, 14, "W", "kicker", tag="Wiesen-Kicker")
+    m.box(200, 1040, 70, 34, 14, "table", tag="Picknick")
+    m.gap("Picknick-Sprung", 300, (320, 1034, 60, 46), (60, 1030, 130, 70))
+    for (x, y) in [(70, 760), (430, 770), (90, 930), (420, 940), (460, 1200), (60, 1220)]:
         m.decor(x, y, "tree")
-    for (x, y, v) in [(80, 860, 1), (130, 860, 0), (250, 900, 2), (330, 1100, 1), (200, 1120, 0)]:
+    for (x, y, v) in [(80, 860, 1), (130, 860, 0), (360, 860, 2), (330, 1180, 1)]:
         m.decor(x, y, "lounger", variant=v)
     m.decor(105, 848, "umbrella", variant=1)
-    m.decor(290, 1090, "umbrella", variant=0)
-    m.box(360, 900, 100, 50, 14, "table", tag="Picknick")
+    m.decor(380, 1160, "umbrella", variant=0)
     for x in [x for x in range(40, 520, 34) if not 210 < x < 320]:   # Hecke zum Weg (mit Durchgang)
         m.decor(x, 694, "bush")
     m.decor(470, 640, "buoy")
