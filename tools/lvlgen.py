@@ -107,6 +107,53 @@ class Level:
         self.off = save
         return out
 
+    def frame_auto(self, ox, oy, W0, H0, look="wall", thick=32, reach=24, pad=12):
+        """Alte Außenwände nur dort stehen lassen, wo im Altbereich etwas direkt an der Wand steht
+        (Quarterpipes, Decks, Kisten); alles andere bleibt offen. Liefert die gesetzten Mauerstücke."""
+        WD, HT = self.size
+        save, self.off = self.off, (0, 0)
+        occ = {"N": [], "S": [], "W": [], "E": []}
+        for (parent, name, script, props) in self.nodes:
+            if script not in ("box", "ramp") or "position" not in props or "size" not in props:
+                continue
+            x, y = props["position"][1], props["position"][2]
+            if script == "ramp" and props.get("sort_add"):
+                y -= props["sort_add"]
+            w, h = props["size"][1], props["size"][2]
+            if not (ox - 4 <= x <= ox + W0 + 4 and oy - 4 <= y <= oy + H0 + 4):
+                continue
+            # nur Rampen, die zur Wand hin ansteigen, brauchen eine Rückwand (sonst wird die Kante einfach ein Drop)
+            if script != "ramp":
+                continue
+            d = props.get("dir", "")
+            if d == "N" and y <= oy + 16 + reach: occ["N"].append((x - pad, x + w + pad))
+            if d == "S" and y + h >= oy + H0 - 16 - reach: occ["S"].append((x - pad, x + w + pad))
+            if d == "W" and x <= ox + 16 + reach: occ["W"].append((y - pad, y + h + pad))
+            if d == "E" and x + w >= ox + W0 - 16 - reach: occ["E"].append((y - pad, y + h + pad))
+        def merge(iv, lo, hi):
+            out = []
+            for (a, b) in sorted(iv):
+                a, b = max(a, lo), min(b, hi)
+                if b <= a: continue
+                if out and a <= out[-1][1] + 40:
+                    out[-1] = (out[-1][0], max(out[-1][1], b))
+                else:
+                    out.append((a, b))
+            return out
+        res = []
+        if oy > 0:
+            for (a, b) in merge(occ["N"], ox, ox + W0): res.append((a, oy + 16 - thick, b - a, thick))
+        if oy + H0 < HT:
+            for (a, b) in merge(occ["S"], ox, ox + W0): res.append((a, oy + H0 - 16, b - a, thick))
+        if ox > 0:
+            for (a, b) in merge(occ["W"], oy + 16, oy + H0 - 16): res.append((ox + 16 - thick, a, thick, b - a))
+        if ox + W0 < WD:
+            for (a, b) in merge(occ["E"], oy + 16, oy + H0 - 16): res.append((ox + W0 - 16, a, thick, b - a))
+        for r in res:
+            self.block(*r, look)
+        self.off = save
+        return res
+
     def old_walls(self, W0, H0, east_open=(), south_open=(), look="wall", thick=32, east_to=None, south_to=None):
         """Alte Ost-/Südwand des ursprünglichen Levels als Mauer stehen lassen – mit Durchgängen (Listen von (von, bis))."""
         def segs(a, b, opens):

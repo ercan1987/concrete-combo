@@ -188,7 +188,7 @@ def expand(m, W0, H0):
     m.off = (0, 0)
     ox, oy = OFF
     sp.free(m, ox, oy - 16, W0 + 16, H0 + 16, "Altbereich")
-    m.frame(ox, oy, W0, H0, {"N": [(180, 540), (1150, 1220)], "E": [(oy + 16, oy + 150), (oy + 340, oy + 460), (oy + 500, oy + 840)]})
+    m.frame_auto(ox, oy, W0, H0, look="wall")
 
     # ---- Umriss ----
     sp.steps(m, 16, 16, 420, 328, 3, "green", "NW")

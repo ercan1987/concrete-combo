@@ -78,6 +78,14 @@ func _ready() -> void:
 		var gc := Node.new()
 		gc.set_script(load("res://scripts/dev/gapcheck.gd"))
 		add_child(gc)
+	if "--exittest" in OS.get_cmdline_user_args():
+		var et := Node.new()
+		et.set_script(load("res://scripts/dev/exittest.gd"))
+		add_child(et)
+	if "--reach" in OS.get_cmdline_user_args():
+		var rc := Node.new()
+		rc.set_script(load("res://scripts/dev/reach.gd"))
+		add_child(rc)
 	if "--vistest" in OS.get_cmdline_user_args():
 		var vt := Node.new()
 		vt.set_script(load("res://scripts/dev/vistest.gd"))

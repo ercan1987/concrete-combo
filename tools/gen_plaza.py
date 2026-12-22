@@ -139,7 +139,7 @@ def expand(m, W0, H0):
     m.base_floor("pavers")
     ox, oy = OFF
     sp.free(m, ox - 16, oy - 16, W0 + 16, H0 + 16, "Altbereich")
-    m.frame(ox, oy, W0, H0, {"W": [(oy + 220, oy + 540), (oy + 800, oy + 1184)]}, look="roofs")
+    m.frame_auto(ox, oy, W0, H0, look="roofs")
     # ---- Umriss ----
     sp.block(m, 3000, 16, 1200, 280, "roofs")                        # Rathaus
     sp.claim(m, 2880, 296, 1320, 104, "Rathaus-Terrasse")

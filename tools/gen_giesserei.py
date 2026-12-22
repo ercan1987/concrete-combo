@@ -136,8 +136,7 @@ def expand(m, W0, H0):
     m.base_floor("concrete")
     ox, oy = OFF
     sp.free(m, ox - 16, oy - 16, W0 + 32, H0 + 16, "Altbereich")
-    m.frame(ox, oy, W0, H0, {"N": [(ox + 16, ox + W0 - 16)], "W": [(oy + 16, oy + 580), (oy + 680, oy + 712)],
-                             "E": [(oy + 16, oy + 580), (oy + 1100, oy + 1284)]}, look="roofs")
+    m.frame_auto(ox, oy, W0, H0, look="roofs")
     # ---- Umriss ----
     sp.steps(m, 16, 16, 700, 640, 3, "roofs", "NW")
     sp.block(m, 3700, 16, 784, 420, "roofs")

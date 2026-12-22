@@ -151,7 +151,7 @@ def expand(m, W0, H0):
     m.base_floor("smooth")
     sp.free(m, 0, 0, W0 + 16, H0 + 16, "Altbereich")
     # alte Wände mit Durchgängen
-    m.old_walls(W0, H0, east_open=[(24, 280)], south_open=[(460, 1180), (1490, 1690)])
+    m.frame_auto(0, 0, W0, H0)
     # ---- Außenbereiche (unregelmäßiger Umriss) ----
     sp.block(m, 3700, 16, 784, 690, "roofs")          # Werkshallen NO
     sp.block(m, 4200, 706, 284, 1000, "roofs")        # Stufe Ost

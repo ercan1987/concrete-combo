@@ -1305,113 +1305,53 @@ kind = "manhole"
 
 [node name="Aussen1" type="Node2D" parent="Ground"]
 script = ExtResource("block")
-position = Vector2(2700, 1184)
-size = Vector2i(250, 32)
-look = "wall"
-
-[node name="Aussen2" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(3190, 1184)
-size = Vector2i(40, 32)
-look = "wall"
-
-[node name="Aussen3" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(3450, 1184)
-size = Vector2i(560, 32)
-look = "wall"
-
-[node name="Aussen4" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(4090, 1184)
-size = Vector2i(170, 32)
-look = "wall"
-
-[node name="Aussen5" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(4390, 1184)
-size = Vector2i(110, 32)
-look = "wall"
-
-[node name="Aussen6" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(2684, 16)
-size = Vector2i(32, 4)
-look = "wall"
-
-[node name="Aussen7" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(2684, 115)
-size = Vector2i(32, 30)
-look = "wall"
-
-[node name="Aussen8" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(2684, 205)
-size = Vector2i(32, 95)
-look = "wall"
-
-[node name="Aussen9" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(2684, 1000)
-size = Vector2i(32, 35)
-look = "wall"
-
-[node name="Aussen10" type="Node2D" parent="Ground"]
-script = ExtResource("block")
-position = Vector2(2684, 1105)
-size = Vector2i(32, 35)
-look = "wall"
-
-[node name="Aussen11" type="Node2D" parent="Ground"]
-script = ExtResource("block")
 position = Vector2(16, 16)
 size = Vector2i(684, 161)
 look = "roofs"
 
-[node name="Aussen12" type="Node2D" parent="Ground"]
+[node name="Aussen2" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(16, 177)
 size = Vector2i(456, 161)
 look = "roofs"
 
-[node name="Aussen13" type="Node2D" parent="Ground"]
+[node name="Aussen3" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(16, 338)
 size = Vector2i(228, 162)
 look = "roofs"
 
-[node name="Aussen14" type="Node2D" parent="Ground"]
+[node name="Aussen4" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(16, 1250)
 size = Vector2i(300, 460)
 look = "roofs"
 
-[node name="Aussen15" type="Node2D" parent="Ground"]
+[node name="Aussen5" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(16, 2400)
 size = Vector2i(294, 194)
 look = "roofs"
 
-[node name="Aussen16" type="Node2D" parent="Ground"]
+[node name="Aussen6" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(16, 2594)
 size = Vector2i(589, 195)
 look = "roofs"
 
-[node name="Aussen17" type="Node2D" parent="Ground"]
+[node name="Aussen7" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(16, 2789)
 size = Vector2i(884, 195)
 look = "roofs"
 
-[node name="Aussen18" type="Node2D" parent="Ground"]
+[node name="Aussen8" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(3900, 2560)
 size = Vector2i(584, 424)
 look = "roofs"
 
-[node name="Aussen19" type="Node2D" parent="Ground"]
+[node name="Aussen9" type="Node2D" parent="Ground"]
 script = ExtResource("block")
 position = Vector2(1040, 1700)
 size = Vector2i(380, 300)

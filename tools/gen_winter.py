@@ -128,7 +128,7 @@ def expand(m, W0, H0):
     m.base_floor("snow")
     ox, oy = OFF
     sp.free(m, ox - 16, 0, W0 + 32, H0 + 16, "Altbereich")
-    m.frame(ox, oy, W0, H0, {"W": [(16, 270), (770, 1184)], "E": [(460, 890), (1030, 1184)], "S": [(ox + 16, ox + W0 - 16)]}, look="snow")
+    m.frame_auto(ox, oy, W0, H0, look="snow")
     # ---- Umriss: verschneiter Wald ----
     sp.steps(m, 16, 16, 760, 560, 3, "snow", "NW")
     sp.steps(m, 3500, 16, 4234, 600, 2, "snow", "NE")

@@ -350,9 +350,7 @@ def expand(m, W0, H0):
     m.base_floor("pavers")
     ox, oy = OFF
     sp.free(m, ox - 16, 0, W0 + 32, H0 + 16, "Altbereich")
-    m.frame(ox, oy, W0, H0, {"W": [(420, 460), (500, 850), (890, 1030), (1120, 1264)],
-                             "E": [(360, 390), (430, 460), (500, 640), (880, 1140), (1220, 1264)],
-                             "S": [(ox + 16, ox + 320), (ox + 360, ox + 540), (ox + 1330, ox + 1540)]}, look="green")
+    m.frame_auto(ox, oy, W0, H0, look="green")
     # ---- Umriss: Hecken ----
     sp.steps(m, 16, 16, 560, 400, 2, "green", "NW")
     sp.steps(m, 3900, 16, 4584, 500, 2, "green", "NE")
