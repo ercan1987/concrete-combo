@@ -131,5 +131,12 @@ Manuell geht es auch: in Godot „Projekt → Exportieren → Web" mit Ziel `bui
 - Ergebnisse werden über die Server-Funktion `submit_score` eingetragen (Supabase). Sie prüft Obergrenzen je Modus, Mindest-Laufzeit, Punkte pro Sekunde und begrenzt auf einen Eintrag alle 20 s bzw. 80 pro Tag. Direktes Schreiben in die Tabelle ist gesperrt.
 - Jeder Spieler hat eine anonyme Kennung und einen geheimen **Übertragungscode** (Optionen → Cloud-Spielstand). Damit lässt sich der Spielstand online sichern (`save_put`) und auf einem anderen Gerät laden (`save_get`).
 
+### Datenbank
+Supabase-Projekt **„games“** (Organisation „Games“, früher „concrete-combo“; Adresse und Schlüssel sind gleich geblieben). Seit 24.12.2026 hat jedes Spiel dort einen eigenen Bereich:
+- Schema `concrete_combo`: `scores`, `players`, `saves`, `play_events`, `parks`, `park_likes`
+- Schema `lumora_saga`: Tabellen von Lumora Saga
+- `public`: nur die Schnittstelle – Funktionen, die die Spiele aufrufen, und die lesbare Ansicht `scores`. Neue Tabellen gehören immer in das Schema ihres Spiels.
+- Crew Brawl nutzt nur die Live-Verbindung (Realtime, Kanäle `cb-…`; Concrete Combo: `cc-…`) und hat keine Tabellen.
+
 ## Lizenzen
 Alle Level, Figuren, Namen, Musik und Sounds sind eigene Inhalte. Fremd-Komponenten (Godot Engine, Schriften) und ihre Lizenzen: [LIZENZEN.md](LIZENZEN.md) – im Spiel unter **Optionen → Credits & Lizenzen**.
