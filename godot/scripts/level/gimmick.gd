@@ -59,11 +59,12 @@ func _draw() -> void:
 		"car": _d_car(gz)
 	if label != "" and kind in ["car", "cannon", "tube", "bell", "fuse"] and not st.get("busy", false):
 		var f: Font = Art.font_bold
-		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		var ly: float = gz - {"car": 34.0, "cannon": 40.0, "tube": 30.0, "bell": 82.0, "fuse": 24.0}[kind]
+		var txt: String = Loc.T(label) if not Engine.is_editor_hint() else label
+		var lw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var ly: float = gz - {"car": 34.0, "cannon": 40.0, "tube": 30.0, "bell": 96.0, "fuse": 24.0}[kind]
 		if Vector2(st.get("px", 1e9), st.get("py", 1e9)).distance_to(global_position) < 140:
-			draw_string_outline(f, Vector2(-lw / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, INK)
-			draw_string(f, Vector2(-lw / 2, ly), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffd166"))
+			draw_string_outline(f, Vector2(-lw / 2, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, INK)
+			draw_string(f, Vector2(-lw / 2, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#ffd166"))
 
 
 # ---------------------------------------------------------------- Trampolin
@@ -343,7 +344,7 @@ func _d_car(gz: float) -> void:
 	var a: float = st.get("hd", dir)
 	var z: float = st.get("z", ground_z)
 	var dz: float = round(-z)
-	var L := float(size.x); var D := float(size.y)
+	var L := float(size.x) * 1.35; var D := float(size.y) * 1.35
 	var u := Vector2(cos(a), sin(a) * 0.75)
 	var v := Vector2(-sin(a), cos(a) * 0.75)
 	var c := Vector2(0, dz)

@@ -586,10 +586,19 @@ func _up_car(dt: float) -> void:
 	var blocked: bool = mvv.length() > 0.001 and not _car_free(nx, ny, st.z, mvv)
 	if blocked:
 		# an Wänden entlanggleiten statt abprallen
-		if absf(nx - q.x) > 0.01 and _car_free(nx, q.y, st.z, Vector2(nx - q.x, 0)):
-			ny = q.y; blocked = false
-		elif absf(ny - q.y) > 0.01 and _car_free(q.x, ny, st.z, Vector2(0, ny - q.y)):
-			nx = q.x; blocked = false
+		var xfirst := absf(nx - q.x) >= absf(ny - q.y)
+		for k in 2:
+			if blocked and (k == 0) == xfirst and absf(nx - q.x) > 0.01 and _car_free(nx, q.y, st.z, Vector2(nx - q.x, 0)):
+				ny = q.y; blocked = false
+			elif blocked and (k == 0) != xfirst and absf(ny - q.y) > 0.01 and _car_free(q.x, ny, st.z, Vector2(0, ny - q.y)):
+				nx = q.x; blocked = false
+		if blocked and mvv.length() > 0.2:
+			# schmales Hindernis (Laterne, Pfosten) genau voraus: seitlich daran vorbeischieben
+			var perp := Vector2(-mvv.y, mvv.x).normalized()
+			for side in [1.0, -1.0]:
+				var tq: Vector2 = q + perp * side * 1.5 + mvv * 0.6
+				if blocked and _car_free(tq.x, tq.y, st.z, tq - q):
+					nx = tq.x; ny = tq.y; blocked = false
 		if not blocked:
 			s *= 1.0 - 1.5 * dt
 			gq = g.geo.ground_at(nx, ny)
@@ -645,6 +654,31 @@ func _up_car(dt: float) -> void:
 		st.z = gm.ground_z
 		g.hazard_hit("water")
 		return
+	# im Rennen festgefahren: nach 4 s zurück ans letzte Tor
+	if not race.is_empty() and race.gm == gm and Ctl.dir_vec() != Vector2.ZERO:
+		if q.distance_to(st.get("ref", Vector2(-1e9, -1e9))) > 45.0:
+			st.ref = q
+			st.stuck_t = 0.0
+		st.stuck_t = st.get("stuck_t", 0.0) + dt
+		race.since = race.get("since", 0.0) + dt
+		if st.stuck_t > 4.0 or race.since > 14.0:
+			race.since = 0.0
+			st.stuck_t = 0.0
+			st.rev = 0.0
+			var gts: Array = race.gates
+			var back: Vector2 = gts[race.i - 1] if race.i > 0 else Vector2(gm.get_meta("home")) - g.level.global_position
+			var nxt: Vector2 = gts[race.i]
+			q = back
+			var bq: LevelGeo.Ground = g.geo.ground_at(q.x, q.y)
+			h = 0.0 if bq.h >= CC.WALL else bq.h
+			st.z = h
+			st.hd = (nxt - back).angle()
+			s = 0.0
+			st.ref = q
+			g.popup("ZURÜCK ZUM LETZTEN TOR", Color("#ffd166"), 10.0)
+			g.dust(q.x, q.y, h, 12)
+	else:
+		st.stuck_t = 0.0
 	st.s = s
 	gm.position = q + g.level.global_position
 	gm.ground_z = h
@@ -661,9 +695,21 @@ func _up_car(dt: float) -> void:
 	if not race.is_empty() and race.gm == gm:
 		race.t += dt
 		var gates: Array = race.gates
+		var hit := -1
+		for j in range(race.i, mini(race.i + 4, gates.size())):
+			if q.distance_to(gates[j]) < 48:
+				hit = j
+				break
+		if hit > race.i:
+			# Tore ausgelassen: je Tor 3 Sekunden Strafe (wie beim Torlauf)
+			var miss: int = hit - race.i
+			race.t += 3.0 * miss
+			g.popup("TOR VERPASST +%d s" % (3 * miss), Color("#ff6b81"), 10.0)
+			race.i = hit
 		var gp: Vector2 = gates[race.i]
-		if q.distance_to(gp) < 48:
+		if hit >= 0:
 			race.i += 1
+			race.since = 0.0
 			Audio.play("gate", 1.0, 1.0 + race.i * 0.02)
 			g.ring(gp.x, gp.y, h, 34, Color("#3ddc97"), 0.5)
 			if race.i >= gates.size():
@@ -679,13 +725,14 @@ func _up_car(dt: float) -> void:
 func _car_free(x: float, y: float, z: float, mv := Vector2.ZERO) -> bool:
 	for o: Vector2 in [Vector2.ZERO, Vector2(11, 0), Vector2(-11, 0), Vector2(0, 11), Vector2(0, -11), Vector2(8, 8), Vector2(-8, 8), Vector2(8, -8), Vector2(-8, -8)]:
 		# nur die Vorderkante in Bewegungsrichtung prüfen (Dinge, die man schon berührt, halten nicht fest)
-		if mv != Vector2.ZERO and o.dot(mv) < -0.01:
+		if mv != Vector2.ZERO and o.dot(mv.normalized()) < -5.0:
 			continue
 		var cq: LevelGeo.Ground = g.geo.ground_at(x + o.x, y + o.y)
-		if cq.h >= CC.WALL or cq.h - z > 12.0:
+		# Kanten bis 12 px nimmt das Fahrzeug, Rampen auch steiler (dann fliegt es oben ab)
+		if cq.h >= CC.WALL or cq.h - z > (26.0 if cq.ramp != null else 12.0):
 			return false
 		# Wasser, Lava, Abgrund: Bordstein-Effekt, das Fahrzeug fährt nicht hinein (auf gleicher Höhe)
-		if cq.h < 2 and z < 4 and CC.HAZ.has(g.geo.mat_at(x + o.x, y + o.y)):
+		if cq.h < 2 and CC.HAZ.has(g.geo.mat_at(x + o.x, y + o.y)):
 			return false
 	return true
 
@@ -827,16 +874,24 @@ func hud_lines() -> Array:
 # ======================================================================= Rennstrecke bauen
 ## Strecke für das Fahrzeug: befahrbares Raster ab dem Startplatz, 7 weit auseinanderliegende Ankerpunkte im Kreis,
 ## dazwischen kürzeste Wege; alle GATE_STEP Pixel ein Tor, das letzte Tor ist wieder am Start.
-## Prüfpunkte je Rasterzelle: 5 × 5 im Abstand von 8 px (findet auch schmale Ledges)
-const _OFFS := [Vector2(-16, -16), Vector2(-8, -16), Vector2(0, -16), Vector2(8, -16), Vector2(16, -16),
-	Vector2(-16, -8), Vector2(-8, -8), Vector2(0, -8), Vector2(8, -8), Vector2(16, -8),
-	Vector2(-16, 0), Vector2(-8, 0), Vector2(8, 0), Vector2(16, 0),
-	Vector2(-16, 8), Vector2(-8, 8), Vector2(0, 8), Vector2(8, 8), Vector2(16, 8),
-	Vector2(-16, 16), Vector2(-8, 16), Vector2(0, 16), Vector2(8, 16), Vector2(16, 16)]
+## Prüfpunkte je Rasterzelle: 5 × 5 im Abstand von 10 px (findet auch schmale Ledges, hält Abstand zu Hindernissen)
+const _OFFS := [Vector2(-20, -20), Vector2(-10, -20), Vector2(0, -20), Vector2(10, -20), Vector2(20, -20), Vector2(-20, -10), Vector2(-10, -10), Vector2(0, -10), Vector2(10, -10), Vector2(20, -10), Vector2(-20, 0), Vector2(-10, 0), Vector2(10, 0), Vector2(20, 0), Vector2(-20, 10), Vector2(-10, 10), Vector2(0, 10), Vector2(10, 10), Vector2(20, 10), Vector2(-20, 20), Vector2(-10, 20), Vector2(0, 20), Vector2(10, 20), Vector2(20, 20)]
 
 
 func _build_course(gm) -> Dictionary:
-	var t0 := Time.get_ticks_msec()
+	var best := {}
+	for r in [COURSE_R, COURSE_R * 0.8, COURSE_R * 0.65, COURSE_R * 0.5]:
+		var c := _build_course_r(gm, r)
+		if c.get("gates", []).is_empty():
+			continue
+		if best.is_empty() or c.len < best.len:
+			best = c
+		if c.len <= 8600.0:
+			return c
+	return best if not best.is_empty() else {"gates": [], "limit": 0}
+
+
+func _build_course_r(gm, radius: float) -> Dictionary:
 	var geo: LevelGeo = g.geo
 	var C := CAR_GRID
 	var cw := int(geo.W / C); var chh := int(geo.H / C)
@@ -865,9 +920,9 @@ func _build_course(gm) -> Dictionary:
 					bestd = dx * dx + dy * dy; s0 = c
 	var reach := _bfs(hs, cw, chh, s0)
 	var cells: Array = []
-	var R2 := float(COURSE_R / C) * float(COURSE_R / C)
+	var R2 := float(radius / C) * float(radius / C)
 	for i in reach.dist.size():
-		if reach.dist[i] >= 0 and Vector2(i % cw - s0.x, i / cw - s0.y).length_squared() < R2:
+		if reach.dist[i] >= 0 and Vector2(i % cw - s0.x, i / cw - s0.y).length_squared() < R2 and reach.dist[i] * C < radius * 1.25:
 			cells.append(i)
 	if cells.size() < 200:
 		return {"gates": [], "limit": 0}
@@ -903,6 +958,20 @@ func _build_course(gm) -> Dictionary:
 		if not path.is_empty():
 			seg.pop_front()
 		path.append_array(seg)
+	# kurze Sackgassen herausschneiden: kehrt der Weg nach wenigen Zellen über dieselbe Zelle zurück, fällt das Stück weg (keine Wenden auf engem Raum)
+	var clean: Array = []
+	var seen := {}
+	for c in path:
+		var key: int = c.y * cw + c.x
+		if seen.has(key) and c != path[path.size() - 1] and clean.size() - int(seen[key]) < 16:
+			var k: int = seen[key]
+			for j in range(k + 1, clean.size()):
+				seen.erase(clean[j].y * cw + clean[j].x)
+			clean.resize(k + 1)
+		else:
+			seen[key] = clean.size()
+			clean.append(c)
+	path = clean
 	if path.size() < 10:
 		return {"gates": [], "limit": 0}
 	var gates: Array = []
@@ -922,7 +991,7 @@ func _build_course(gm) -> Dictionary:
 				acc = 0.0
 				gates.append(pt)
 	gates.append(Vector2(path[path.size() - 1]) * C + Vector2(C, C) / 2.0)
-	var limit := ceilf(total / 175.0 / 5.0) * 5.0
+	var limit := ceilf((total / 150.0 + 10.0) / 5.0) * 5.0
 	var pts: Array = []
 	for c in path:
 		pts.append(Vector2(c) * C + Vector2(C, C) / 2.0)

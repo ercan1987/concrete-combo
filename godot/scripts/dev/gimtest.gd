@@ -201,24 +201,46 @@ func _drive(g, gm, res: Dictionary) -> bool:
 		# dem Streckenpfad folgen (nächster Punkt voraus, 3 Zellen Vorschau)
 		var me := Vector2(g.p.x, g.p.y)
 		var bi := pi
-		for j in range(pi, mini(pi + 12, path.size())):
-			if me.distance_to(path[j]) < me.distance_to(path[bi]):
+		if me.distance_to(path[pi]) > 120:
+			# zurückgesetzt: nächsten Pfadpunkt neu suchen
+			for j in path.size():
+				if me.distance_to(path[j]) < me.distance_to(path[pi]):
+					pi = j
+		for j in range(maxi(0, pi - 4), mini(pi + 30, path.size())):
+			if me.distance_to(path[j]) < me.distance_to(path[bi]) - 1.0:
 				bi = j
 		pi = bi
-		var tgt: Vector2 = path[mini(pi + 2, path.size() - 1)]
+		var tgt: Vector2 = path[mini(pi + 2, path.size() - 1)] if me.distance_to(path[pi]) < 20 else path[pi]
 		var d := tgt - me
 		Ctl.ana = d.normalized()
 		# vor Kurven bremsen (Gegenrichtung drücken)
 		var far: Vector2 = path[mini(pi + 7, path.size() - 1)]
 		var hv := Vector2(cos(gm.st.hd), sin(gm.st.hd))
-		if gm.st.s > 170 and absf(hv.angle_to(far - me)) > 0.7:
+		if gm.st.s > 170 and absf(hv.angle_to(far - me)) > 0.7 and absf(hv.angle_to(d)) < 0.5:
 			Ctl.ana = -hv
 		await _f(1)
-		if f % 60 == 0 and f < 600:
+		if f % 300 == 0:
 			print("   car t=", f / 60, " p=", Vector2(g.p.x, g.p.y).round(), " z=", g.p.z, " s=", gm.st.s, " air=", gm.st.air, " gate=", g.gim.race.get("i", -1), " pi=", pi, "/", path.size(), " st=", g.p.st)
 		if f % 30 == 0:
 			if Vector2(g.p.x, g.p.y).distance_to(lastp) < 6:
 				stuck += 1
+				if stuck == 3:
+					var st2: Dictionary = gm.st
+					print("   DBG free_n=", g.gim._car_free(g.p.x, g.p.y - 4, st2.z, Vector2(0, -4)), " free_s=", g.gim._car_free(g.p.x, g.p.y + 4, st2.z, Vector2(0, 4)), " z=", st2.z, " mat=", g.geo.mat_at(g.p.x, g.p.y - 11), " h=", g.geo.ground_at(g.p.x, g.p.y - 11).h, " air=", st2.air, " rev=", st2.get("rev", 0))
+					for yy in range(-60, 61, 6):
+						var ln := ""
+						for xx in range(-90, 61, 5):
+							var gq3: LevelGeo.Ground = g.geo.ground_at(g.p.x + xx, g.p.y + yy)
+							var ch := "."
+							if gq3.h >= CC.WALL: ch = "#"
+							elif gq3.ramp != null: ch = "r" if gq3.h < 15 else "R"
+							elif gq3.h > 12: ch = "B"
+							elif gq3.h > 0: ch = "b"
+							for pq in path:
+								if Vector2(g.p.x + xx, g.p.y + yy).distance_to(pq) < 3.5: ch = "o"
+							if xx == 0 and yy == 0: ch = "@"
+							ln += ch
+						print("   MAP ", ln)
 				if stuck % 4 == 1:
 					var row := ""
 					for o in [Vector2(-24, 0), Vector2(24, 0), Vector2(0, -24), Vector2(0, 24), Vector2(-16, -16), Vector2(16, 16), Vector2(16, -16), Vector2(-16, 16)]:

@@ -14,7 +14,7 @@ T = {
     "Fahrzeug-Sprung": "Vehicle Jump", "PLATSCH!": "SPLASH!", "Rennsieg": "Race Win", "Ziel": "Finish",
     "Rennen abgebrochen": "Race aborted", "Rennen abgebrochen – zu langsam": "Race aborted – too slow",
     "TOR %d/%d": "GATE %d/%d", "Rennen": "Race", "Tor": "Gate", "Mondschwerkraft": "Moon gravity", "Turbo": "Turbo",
-    "ZIEL": "FINISH",
+    "ZIEL": "FINISH", "ZURÜCK ZUM LETZTEN TOR": "BACK TO THE LAST GATE", "TOR VERPASST +%d s": "GATE MISSED +%d s",
     "KANONE": "CANNON", "ROHRPOST": "PNEUMATIC TUBE", "HAU DEN LUKAS": "HIGH STRIKER", "ZÜNDER": "DETONATOR",
     "GOLFWAGEN-RENNEN": "GOLF CART RACE", "KART-RENNEN": "KART RACE", "STAPLER-RENNEN": "FORKLIFT RACE",
     "EINKAUFSWAGEN-RENNEN": "SHOPPING CART RACE", "RASENMÄHER-RENNEN": "LAWN MOWER RACE", "SCHLITTEN-RENNEN": "SLED RACE",

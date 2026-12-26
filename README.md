@@ -6,7 +6,7 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 
 ## Inhalt
 - 5 Skater mit eigenen Stärken (Artstil aus dem eigenen Sprite-Sheet), Outfits und Boards
-- 10 Level mit je 10 Zielen, Geld und Freischaltungen
+- 10 Level (stark erweitert) mit je über 20 Zielen, Geld und Freischaltungen
 - Über 90 Tricks (Flips, Grabs, Grinds, Lip Tricks, Specials) – im Shop kaufen und im Trickset auf Tasten legen
 - 3 Schwierigkeitsstufen (Einsteiger / Normal / Profi)
 - Jukebox mit 10 Tracks (je ca. 3 Min, 3 Sek Pause dazwischen)
@@ -17,6 +17,7 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 - Spielmodi: Combo-Jagd, Graffiti, Checkpoint-Rennen – mit eigenem Ghost
 - Skater-Level mit XP, 31 Erfolge, 4 Sponsoren mit Aufträgen und Sponsor-Boards
 - Lebendige Level: Passanten (Hürdenlauf!), Gold-Kanten, doppelte Punkte, Geldregen
+- **Highlights in jedem Level** (seit Dez. 2026, nach dem Vorbild von Depot 9): Fahrzeug mit Tore-Rennen (Golfwagen, Kart, Gabelstapler, Einkaufswagen, Rasenmäher, Schlitten), Kanonen mit Zielscheibe, Rohrpost-Stationen quer durchs Level, Trampoline, Turbo-Lüfter, Drehscheiben, Flipper-Bumper, Hau den Lukas, Zünder (Mondschwerkraft, Turbo, Feuerwerk, Geldregen), zerbrechliche Dinge und Tauben zum Aufscheuchen
 - **Online** mit eigenen Räumen (bis 8 Spieler), Raumliste, Challenges mit Bereit-Check und Chat
 - **Adventure-Modus**: großer Open-World-Flughafen mit startenden und landenden Flugzeugen, Geschäften, WCs, Bahnhof, Verkehr, Figuren und Aufträgen
 - Vollbild-Button (auch Taste F)
@@ -108,6 +109,14 @@ Die Level liegen in `godot/scenes/levels/`. Jedes Teil ist ein eigener Node und 
 - Ziele: im Level-Node unter „Ziele" (`SkateGoal`-Einträge: Typ, Wert, Tag, Text, Belohnung).
 - Wasser, Lava und Abgrund (`void`) sind gefährlich – dort stürzt man und startet neu.
 - Neues Level: eine vorhandene Level-Szene duplizieren, umbauen und in `godot/scripts/autoload/data.gd` bei `LEVELS` eintragen.
+
+### Highlights (Gimmicks)
+- Knoten `SkateGimmick` (`godot/scripts/level/gimmick.gd`, zeichnet sich selbst): `kind` = tramp, fan, spin, bumper, smash, birds, bell, fuse, tube, cannon, car; dazu `size`, `param` (z. B. Fahrzeugart, Zünder-Ereignis, Lüfterhöhe), `dir`, `target` (Ziel der Rohrpost), `label`.
+- Logik: `godot/scripts/game/gimmicks.gd` (Fahrten setzen den Spieler in den Zustand `ride`).
+- Verteilung in den Leveln: `tools/highlights.py`, aufgerufen in jedem `tools/gen_<level>.py` vor dem Auffüllen.
+- Rennstrecken werden vorberechnet: `Godot --headless --path godot -- --courses` schreibt `godot/scripts/game/courses_data.gd` (nach jeder Level-Änderung neu ausführen; sonst rechnet das Spiel die Strecke beim ersten Einsteigen selbst, das dauert ein paar Sekunden).
+- Test: `Godot --headless --path godot --fixed-fps 60 -- --gimtest [level] [art]` probiert jedes Objekt aus und fährt das Rennen mit einem Autopiloten ab.
+- Geräusche: `python3 tools/sfx_gim.py`, englische Texte: `tools/i18n_gim.py` (danach `python3 tools/i18n_en.py`).
 
 ### Weitere Stellen
 - **Tricks, Preise, Skater, Boards, Schwierigkeit:** `godot/scripts/autoload/data.gd`

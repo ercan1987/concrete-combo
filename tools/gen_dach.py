@@ -323,6 +323,9 @@ def expand(m, W0, H0):
     gaps = []
     connect(m, rnd, north, gaps, drop_p=0.4); connect(m, rnd, east, gaps, drop_p=0.4)
     import highlights as HL
+    for rects in taken.values():
+        for (ux, uy, uw, uh) in rects:
+            m.__dict__.setdefault("occ", []).append((ux - 10, uy - 10, uw + 20, uh + 20, "Dachaufbau", "solid", None))
     HL.roofs(m, "dach", list(north.values()) + list(east.values()), seed=11)
     furnish(m, rnd, north, taken=taken, dense=True); furnish(m, rnd, east, taken=taken, dense=True)
     # Verbindungen Altbereich ↔ neue Dächer (Stege nach Norden und Osten)

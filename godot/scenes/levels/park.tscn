@@ -187,6 +187,42 @@ tag = ""
 text = "Platin-Score: 200.000"
 cash = 1500
 
+[sub_resource type="Resource" id="goal_20"]
+script = ExtResource("goal")
+id = "h1"
+type = "race"
+value = 0
+tag = ""
+text = "Gewinne das Rasenmäher-Rennen (unter der Zielzeit)"
+cash = 750
+
+[sub_resource type="Resource" id="goal_21"]
+script = ExtResource("goal")
+id = "h2"
+type = "smash"
+value = 8
+tag = ""
+text = "Zerlege 8 Dinge"
+cash = 400
+
+[sub_resource type="Resource" id="goal_22"]
+script = ExtResource("goal")
+id = "h3"
+type = "bull"
+value = 0
+tag = ""
+text = "Volltreffer: Lande mit der Kanone auf der Zielscheibe"
+cash = 600
+
+[sub_resource type="Resource" id="goal_23"]
+script = ExtResource("goal")
+id = "h4"
+type = "bell"
+value = 0
+tag = ""
+text = "Hau den Lukas: Läute die Glocke"
+cash = 400
+
 [node name="Park" type="Node2D"]
 script = ExtResource("level")
 level_id = "park"
@@ -195,7 +231,7 @@ theme = "park"
 size = Vector2i(4500, 3000)
 collect_name = "Kugellager"
 collect_icon = "bearing"
-goals = Array[ExtResource("goal")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3"), SubResource("goal_4"), SubResource("goal_5"), SubResource("goal_6"), SubResource("goal_7"), SubResource("goal_8"), SubResource("goal_9"), SubResource("goal_10"), SubResource("goal_11"), SubResource("goal_12"), SubResource("goal_13"), SubResource("goal_14"), SubResource("goal_15"), SubResource("goal_16"), SubResource("goal_17"), SubResource("goal_18"), SubResource("goal_19")])
+goals = Array[ExtResource("goal")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3"), SubResource("goal_4"), SubResource("goal_5"), SubResource("goal_6"), SubResource("goal_7"), SubResource("goal_8"), SubResource("goal_9"), SubResource("goal_10"), SubResource("goal_11"), SubResource("goal_12"), SubResource("goal_13"), SubResource("goal_14"), SubResource("goal_15"), SubResource("goal_16"), SubResource("goal_17"), SubResource("goal_18"), SubResource("goal_19"), SubResource("goal_20"), SubResource("goal_21"), SubResource("goal_22"), SubResource("goal_23")])
 
 [node name="Start" type="Marker2D" parent="."]
 position = Vector2(900, 400)
