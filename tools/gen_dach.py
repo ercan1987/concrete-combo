@@ -142,6 +142,10 @@ def build():
     m.goal("x9", "grind", "Grinde einen Steg zwischen zwei Dächern", 350, tag="Steg")
     m.goal("x10", "line", "Linie: Turm-Seilbahn, dann Straßensprung", 700, tag="Turm-Seilbahn+Straßensprung")
     m.goal("x11", "score", "Platin-Score: 220.000", 1500, 220000)
+    m.goal("h1", "race", "Gewinne das Golfwagen-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((240, 1060, UP))
 
@@ -233,6 +237,11 @@ def connect(m, rnd, roofs, gaps_out, drop_p=0.3):
                     m.ramp(px, y0, 70, g, aH, N, "bank", base=bH, mat="metal", tag="Dachrampe")
 
 
+def _hl_free(m, x, y, w, h):
+    import highlights as HL
+    return HL._free(m, x, y, w, h, 20)
+
+
 def furnish(m, rnd, roofs, skip=(), taken=None, dense=False):
     """Auf jedes Dach Street-Spots: Ledges, Rails (quer und längs), Lüfter, Oberlichter, Manual-Pads, Kicker, Funboxen.
     dense=True (Erweiterung): Anzahl nach Dachfläche, 3–7 pro Dach."""
@@ -264,6 +273,8 @@ def furnish(m, rnd, roofs, skip=(), taken=None, dense=False):
                 x = rnd.randint(a + 40, a + w - ww - 40); y = rnd.randint(c + 40, c + h - hh - 50)
                 pad = 30 if not dense else 26
                 if any(x < ux + uw + pad and ux < x + ww + pad and y < uy + uh + pad and uy < y + hh + pad for (ux, uy, uw, uh) in used):
+                    continue
+                if dense and not _hl_free(m, x, y, ww, hh):
                     continue
                 used.append((x, y, ww, hh))
                 if kind == "ledge":
@@ -311,6 +322,8 @@ def expand(m, W0, H0):
     place_roofs(m, north, rnd, taken); place_roofs(m, east, rnd, taken)
     gaps = []
     connect(m, rnd, north, gaps, drop_p=0.4); connect(m, rnd, east, gaps, drop_p=0.4)
+    import highlights as HL
+    HL.roofs(m, "dach", list(north.values()) + list(east.values()), seed=11)
     furnish(m, rnd, north, taken=taken, dense=True); furnish(m, rnd, east, taken=taken, dense=True)
     # Verbindungen Altbereich ↔ neue Dächer (Stege nach Norden und Osten)
     old_top = [(40, 470, 50), (540, 960, 72), (1030, 1360, 96), (1430, 1760, 60)]
@@ -368,6 +381,11 @@ def expand(m, W0, H0):
             m.ramp(x0, py, x1 - x0, 70, max(aH, SH), E if SH > aH else W, "bank", base=min(aH, SH), mat="metal", tag="Dachrampe")
         else:
             m.ramp(x0, py, x1 - x0, 70, max(aH, SH), W if SH > aH else E, "bank", base=min(aH, SH), mat="metal", tag="Dachrampe")
+    # Stadion: Golfwagen-Rennen und Kanone
+    import highlights as HL
+    HL.gim(m, sx + 720, sy + 260, "car", size=(30, 18), param="golf", label="GOLFWAGEN-RENNEN", dir=3.1416, tint=4)
+    HL.gim(m, sx + 200, sy + 720, "cannon", dir=3.1416, label="KANONE")
+    HL.gim(m, sx + 700, sy + 640, "bell", label="HAU DEN LUKAS")
     # Stadion-Drop: von der Tribünenkante (Nordquarter-Deck) runter aufs Dach eines Nachbarn ist zu weit – Drop von der Podest-Kante
     m.gap("Stadion-Drop", 450, (sx + 360, sy + 650, 200, 40), (sx + 300, sy + 520, 320, 120))
 

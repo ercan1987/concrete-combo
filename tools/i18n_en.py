@@ -775,6 +775,9 @@ def _worlds():
 
 if __name__ == "__main__":
     _worlds()
+    import i18n_gim
+    for k, v in i18n_gim.T.items():
+        EN.setdefault(k, v)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot", "scripts", "autoload", "loc_en.gd")
     with open(out, "w") as fh:
         fh.write(HEADER)

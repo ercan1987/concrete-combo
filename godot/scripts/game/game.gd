@@ -66,6 +66,7 @@ var run := {}
 var p := P.new()
 var combo := {"tricks": [], "base": 0.0}
 var special_on := false
+var gim := Gimmicks.new()   ## Spaß-Objekte (Trampolin, Kanone, Fahrzeuge …)
 const CHARGE_RATE := 1.45      ## Sprung aufladen: volle Höhe nach ~0,7 s gedrückt halten
 const AIR_ACC := 170.0         ## Lenken in der Luft (Pfeiltasten / Stick)
 var trick_log: Array = []     ## letzte Tricknamen (Test-Hilfe)
@@ -211,6 +212,7 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	p.skip_release = Ctl.held.ollie
 	_make_views()
 	_spawn_walkers()
+	gim.setup(self)
 	if mode == "adv":
 		Adv.enter(self, lv, str(opts.get("adv", "eg")))
 		for k in 10:
@@ -508,6 +510,8 @@ func _living(dt: float) -> void:
 			Prog.add("hurdles")
 			stars(w.x, w.y, 30, 6, Color("#ffd166"))
 			popup("HÜRDENLAUF!", Color("#ffd166"), 9.0)
+	if active and p.st != "bail":
+		gim.tick(dt)
 	# Schalter / Geheimtore
 	var lp := level.global_position
 	for sw in geo.switches:
@@ -619,7 +623,7 @@ func _load_online_ghost() -> void:
 
 
 func grav() -> float:
-	return CC.G * (0.6 if mods.has("moon") else 1.0)
+	return CC.G * (0.6 if mods.has("moon") else 1.0) * gim.grav_mul()
 
 
 func stop() -> void:
@@ -794,6 +798,11 @@ func goal_done(g: SkateGoal) -> bool:
 		"lip": return run.lips.has(g.tag)
 		"line": return run.lines.has(g.tag)
 		"clean": return int(run.get("clean", 0)) >= g.value
+		"race": return run.get("race_ok", false)
+		"smash": return int(run.get("smash", 0)) >= g.value
+		"bull": return run.get("bull", false)
+		"bell": return run.get("bell", false)
+		"bumper": return int(run.get("bumpers", 0)) >= g.value
 	return false
 
 
@@ -1971,6 +1980,13 @@ func game_event(e: Dictionary) -> void:
 	var a: String = e.a
 	if mode == "adv" and not Adv.ko.is_empty():
 		return
+	if p.st == "ride":
+		if e.d and a == "ollie":
+			gim.on_jump()
+			p.skip_release = true
+		elif e.d and a == "grab":
+			gim.on_grab()
+		return
 	if e.d:
 		prev_press[a] = last_press.get(a, -9.0)
 		last_press[a] = now
@@ -2076,8 +2092,9 @@ func _sim(dt: float) -> bool:
 		"manual": up_manual(dt)
 		"lip": up_lip(dt)
 		"bail": up_bail(dt)
+		"ride": gim.up_ride(dt)
 	# Eingrenzung: nie außerhalb der Welt oder in Objekten
-	if p.st != "bail":
+	if p.st != "bail" and p.st != "ride":
 		var gq := geo.ground_at(p.x, p.y)
 		if gq.h >= CC.WALL or (gq.box != null and p.z < gq.h - 6):
 			p.x = p.safe_x; p.y = p.safe_y; p.vx = 0; p.vy = 0
@@ -2104,6 +2121,8 @@ func _sim(dt: float) -> bool:
 	if p.st != "bail":
 		collect_items()
 	var timed := rule in ["career", "score", "graffiti", "combo"]
+	if timed and time_left <= 0 and p.st == "ride":
+		gim.force_exit()
 	if timed and time_left <= 0 and p.st == "ground" and p.land_win <= 0:
 		bank_combo()
 		end_run()

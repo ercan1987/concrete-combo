@@ -123,6 +123,10 @@ def build():
     m.goal("x9", "gap", "Gap: Tram-Sprung über den Boulevard", 500, tag="Tram-Sprung")
     m.goal("x10", "line", "Linie: Rathaus-Mittelhandlauf, dann Rathaustreppe-Gap", 700, tag="Rathaus-Mittelhandlauf+Rathaustreppe-Gap")
     m.goal("x11", "score", "Platin-Score: 200.000", 1500, 200000)
+    m.goal("h1", "race", "Gewinne das Kart-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((900, 320, UP + 3.14159))
 
@@ -233,6 +237,8 @@ def expand(m, W0, H0):
         m.light(x, y + 20, 140, NEON[k % len(NEON)])
     PL = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant"), ("box", "vending", 50, 30, 22, "Automat")]
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "plaza", [(16, 16, 2700, 1190), (2700, 16, 4484, 1790), (16, 1580, 2700, 2984)], alt=(OFF[0], OFF[1], W0, H0))
     K = {'mat': 'concrete', 'wood': 'wood'}
     sp.autofill3(m, 16, 16, 2700, 1190, "Kunstplatz", seed=842, kit=K)
     sp.autofill3(m, 2700, 16, 4484, 1790, "Rathausplatz", seed=843, kit=K)

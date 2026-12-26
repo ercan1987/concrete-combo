@@ -66,6 +66,7 @@ var _wall := Ground.new()
 
 
 var switches: Array = []
+var gimmicks: Array = []
 
 
 func _lp(n: Node2D) -> Vector2:

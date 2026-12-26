@@ -8,7 +8,7 @@ import math
 import os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
-SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch", "block"]
+SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch", "block", "gimmick"]
 
 
 def f(v):

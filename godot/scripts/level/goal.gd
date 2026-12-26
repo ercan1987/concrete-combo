@@ -7,7 +7,7 @@ extends Resource
 ## manual (value Sekunden), spin (Grad ≥ value), air (Höhe ≥ value px), lip (Lip Trick auf Rampe „tag“)
 
 @export var id := "goal"
-@export_enum("score", "skate", "items", "tape", "combo", "gap", "grind", "grindtime", "manual", "spin", "air", "lip", "line", "clean") var type := "score"
+@export_enum("score", "skate", "items", "tape", "combo", "gap", "grind", "grindtime", "manual", "spin", "air", "lip", "line", "clean", "race", "smash", "bull", "bell", "bumper") var type := "score"
 @export var value := 0.0
 @export var tag := ""
 @export var text := "Neues Ziel"

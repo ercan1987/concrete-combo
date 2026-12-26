@@ -68,6 +68,37 @@ func _draw() -> void:
 				var lbl := str(i + 1)
 				draw_string_outline(f0, Vector2(cp.x - 4, cp.y - 50), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0.05, 0.04, 0.12))
 				draw_string(f0, Vector2(cp.x - 4, cp.y - 50), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#3ddc97"))
+	# Fahrzeug-Rennen: nächste Tore (gelb-grün), Linie zum nächsten Tor
+	if game.gim and not game.gim.race.is_empty():
+		var rc: Dictionary = game.gim.race
+		var gates: Array = rc.gates
+		for i in range(rc.i, mini(rc.i + 3, gates.size())):
+			var gp: Vector2 = gates[i]
+			var gq2: LevelGeo.Ground = game.geo.ground_at(gp.x, gp.y)
+			var gy: float = gp.y - (0.0 if gq2.h >= CC.WALL else gq2.h)
+			var nx2: bool = i == rc.i
+			var last: bool = i == gates.size() - 1
+			var col2 := (Color("#ffd166") if last else Color("#3ddc97")) if nx2 else Color(0.24, 0.86, 0.6, 0.3)
+			var pul2 := 1.0 + 0.12 * sin(t * 7) if nx2 else 1.0
+			# Torpfosten
+			draw_rect(Rect2(round(gp.x - 30 * pul2) - 1, round(gy - 30), 3, 30), col2.darkened(0.3))
+			draw_rect(Rect2(round(gp.x + 30 * pul2) - 1, round(gy - 30), 3, 30), col2.darkened(0.3))
+			draw_line(Vector2(gp.x - 30 * pul2, gy - 30), Vector2(gp.x + 30 * pul2, gy - 30), col2, 2.0)
+			_ring(gp.x, gy, 30 * pul2, 12 * pul2, col2, 2.0 if nx2 else 1.0)
+			if nx2:
+				var f1 := Art.font_bold
+				var lb := "ZIEL" if last else str(i + 1)
+				draw_string_outline(f1, Vector2(gp.x - 6, gy - 34), lb, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0.05, 0.04, 0.12))
+				draw_string(f1, Vector2(gp.x - 6, gy - 34), lb, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col2)
+				# Richtungspfeil am Spieler
+				var pv := Vector2(game.p.x, game.p.y - game.p.z)
+				var dd := Vector2(gp.x, gy) - pv
+				if dd.length() > 90:
+					var u := dd.normalized()
+					var tip := pv + u * 44
+					draw_line(pv + u * 30, tip, Color(0.24, 0.86, 0.6, 0.8), 3.0)
+					draw_line(tip, tip - u.rotated(0.6) * 7, Color(0.24, 0.86, 0.6, 0.8), 3.0)
+					draw_line(tip, tip - u.rotated(-0.6) * 7, Color(0.24, 0.86, 0.6, 0.8), 3.0)
 	for r in game.rings:
 		var k: float = 1.0 - r.t / r.max
 		var rad: float = r.r * (0.3 + 0.7 * sqrt(k))

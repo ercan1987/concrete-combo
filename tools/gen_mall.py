@@ -141,6 +141,10 @@ def build():
     m.goal("x9", "gap", "Gap: Foodtruck-Sprung", 450, tag="Foodtruck-Sprung")
     m.goal("x10", "line", "Linie: Parkhaus-Geländer, dann Parkdeck-Drop", 700, tag="Parkhaus-Geländer+Parkdeck-Drop")
     m.goal("x11", "score", "Platin-Score: 180.000", 1500, 180000)
+    m.goal("h1", "race", "Gewinne das Einkaufswagen-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((800, 920, UP))
 
@@ -229,6 +233,8 @@ def expand(m, W0, H0):
 
     MK = sp.STREET + [("box", "car", 110, 50, 24, "Auto"), ("decor", "hydrant"), ("box", "vending", 50, 30, 22, "Automat")]
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "mall", [(16, 16, 3984, 840), (16, 600, 1190, 2784), (2810, 600, 3984, 2784), (900, 1960, 3300, 2784)], alt=(OFF[0], OFF[1], W0, H0))
     K = {'mat': 'concrete', 'wood': 'metal'}
     sp.autofill3(m, 16, 16, 3984, 840, "Parkhaus", seed=568, kit=K)
     sp.autofill3(m, 16, 600, 1190, 2784, "Kinoplatz", seed=569, kit=K)

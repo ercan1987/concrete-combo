@@ -332,6 +332,8 @@ func _collect(n: Node, g: LevelGeo) -> void:
 			g.pickups.append(c)
 		elif c is SkateSwitch:
 			g.switches.append(c)
+		elif c is SkateGimmick:
+			g.gimmicks.append(c)
 		elif c is SkateGap:
 			g.gaps.append({"name": c.gap_name, "pts": c.points, "a": [c.takeoff.position.x, c.takeoff.position.y, c.takeoff.size.x, c.takeoff.size.y], "b": [c.landing.position.x, c.landing.position.y, c.landing.size.x, c.landing.size.y]})
 			if c.both_ways:

@@ -115,6 +115,10 @@ def build():
     m.goal("x9", "air", "Air: 110 px hoch", 600, 110)
     m.goal("x10", "line", "Linie: Slope-Kicker 2, dann Slope-Kicker 3", 700, tag="Slope-Kicker 2+Slope-Kicker 3")
     m.goal("x11", "score", "Platin-Score: 220.000", 1500, 220000)
+    m.goal("h1", "race", "Gewinne das Schlitten-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((300, 520, RIGHT))
 
@@ -200,6 +204,8 @@ def expand(m, W0, H0):
     WN = [("decor", "pine"), ("decor", "pine"), ("decor", "snowman"), ("box", "snowbox", 80, 40, 16, "Schneehaufen"),
           ("decor", "lamp"), ("box", "bench", 70, 22, 10, "Bank")]
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "winter", [(16, 16, 1250, 2300), (2950, 16, 4234, 2400), (16, 1200, 4234, 2984)], alt=(OFF[0], OFF[1], W0, H0))
     K = {'mat': 'wood', 'wood': 'wood', 'box': 'snowbox', 'ledge': 'snowbox', 'plat': 'snowbox', 'planter': 'snowbox', 'deck': 'snowbox'}
     sp.autofill3(m, 16, 16, 1250, 2300, "Bergwald", seed=891, kit=K)
     sp.autofill3(m, 2950, 16, 4234, 2400, "Slope", seed=892, kit=K)

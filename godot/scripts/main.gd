@@ -95,6 +95,16 @@ func _ready() -> void:
 		dn.set_script(load("res://scripts/dev/density.gd"))
 		add_child(dn)
 		return
+	if "--courses" in OS.get_cmdline_user_args():
+		var crs := Node.new()
+		crs.set_script(load("res://scripts/dev/courses.gd"))
+		add_child(crs)
+		return
+	if "--gimtest" in OS.get_cmdline_user_args():
+		var gt := Node.new()
+		gt.set_script(load("res://scripts/dev/gimtest.gd"))
+		add_child(gt)
+		return
 	if "--bottest" in OS.get_cmdline_user_args():
 		var bt := Node.new()
 		bt.set_script(load("res://scripts/dev/bottest.gd"))

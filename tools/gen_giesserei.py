@@ -123,6 +123,10 @@ def build():
     m.goal("x9", "grind", "Grinde das Erzgleis", 350, tag="Erzgleis")
     m.goal("x10", "line", "Linie: Walzwerk-Träger, dann Schlackenbach-Sprung", 700, tag="Walzwerk-Träger+Schlackenbach-Sprung")
     m.goal("x11", "score", "Platin-Score: 240.000", 1500, 240000)
+    m.goal("h1", "race", "Gewinne das Stapler-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((950, 900, UP))
 
@@ -229,6 +233,8 @@ def expand(m, W0, H0):
           ("box", "container", 160, 60, 40, "Container"), ("decor", "forklift")]
     m.decor(1600, 480, "crane"); m.decor(2600, 1290, "crane")
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "giesserei", [(16, 16, 2216, 1840), (2216, 16, 4484, 1840), (16, 1850, 1300, 3134), (3200, 1850, 4484, 3134)], alt=(OFF[0], OFF[1], W0, H0))
     K = {'mat': 'steel', 'wood': 'steel', 'box': 'crate', 'plat': 'deck', 'table': 'crate', 'planter': 'crate', 'deck': 'deck'}
     sp.autofill3(m, 16, 16, 2216, 1840, "Schrott", seed=870, kit=K)
     sp.autofill3(m, 2216, 16, 4484, 1840, "Walzwerk", seed=871, kit=K)

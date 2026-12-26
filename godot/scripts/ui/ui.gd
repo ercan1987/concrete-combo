@@ -1146,6 +1146,10 @@ func hud() -> void:
 		ut("%d Tags" % game.tags.size(), VW - right_pad, 25, 8, Color("#ff4fd8"), "right")
 	elif r == "combo":
 		ut("Nur EINE Combo!", VW - right_pad, 25, 7, Color("#ffd166"), "right", 600)
+	if game.gim:
+		var gl: Array = game.gim.hud_lines()
+		for i in gl.size():
+			ut(gl[i][0], VW - right_pad, 38 + i * 10, 8 if i == 0 else 7, gl[i][1], "right", 700)
 	if game.mode == "tutorial":
 		var tt: String = game.tut_text()
 		var tz := 11.0 if int(Save.d.get("tsize", 0)) == 1 else 9.0

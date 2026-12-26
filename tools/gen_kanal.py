@@ -134,6 +134,10 @@ def build():
     m.goal("x9", "lip", "Lip Trick am Brachen-Quarter", 400, tag="Brachen-Quarter")
     m.goal("x10", "line", "Linie: Fernwärmeleitung, dann Kaskade", 700, tag="Fernwärmeleitung+Kaskade")
     m.goal("x11", "score", "Platin-Score: 200.000", 1500, 200000)
+    m.goal("h1", "race", "Gewinne das Kart-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((700, 60, DOWN))
 
@@ -224,6 +228,8 @@ def expand(m, W0, H0):
 
     KN = sp.STREET + [("decor", "barrel"), ("decor", "cone"), ("box", "crate", 40, 40, 18, "Kiste")]
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "kanal", [(16, 16, 1400, 1700), (2800, 16, 4184, 1700), (16, 1700, 4184, 3384)], alt=(OFF[0], OFF[1], W0, H0))
     K = {'mat': 'concrete', 'wood': 'wood'}
     sp.autofill3(m, 16, 16, 1400, 1700, "Garten", seed=519, kit=K)
     sp.autofill3(m, 2800, 16, 4184, 1700, "Brache", seed=520, kit=K)

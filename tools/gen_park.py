@@ -139,6 +139,10 @@ def build():
     m.goal("x9", "gap", "Gap: Förderturm-Drop", 450, tag="Förderturm-Drop")
     m.goal("x10", "line", "Linie: Hochweg-Sprung, dann Contest-Spine-Transfer", 700, tag="Hochweg-Sprung+Contest-Spine-Transfer")
     m.goal("x11", "score", "Platin-Score: 200.000", 1500, 200000)
+    m.goal("h1", "race", "Gewinne das Rasenmäher-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((900, 400, UP))
 
@@ -241,6 +245,8 @@ def expand(m, W0, H0):
     m.decal(3400, 2480, "graffiti", text="CONTEST", color=0, scale_px=3, length=150)
 
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "park", [(1816, 16, 3700, 1200), (16, 1216, 1800, 2984), (1816, 1216, 4484, 2984)], alt=((0, 0)[0], (0, 0)[1], W0, H0))
     K = {"mat": "concrete", "wood": "wood"}
     sp.autofill3(m, 1816, 16, 3700, 1200, "Kieswerk", seed=401, kit=K)
     sp.autofill3(m, 16, 1216, 1800, 2984, "Ufer", seed=402, kit=K)

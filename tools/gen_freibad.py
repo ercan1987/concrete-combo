@@ -29,7 +29,7 @@ OFF = (1380, 0)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
 OUT = os.path.join(ROOT, "scenes", "levels", "freibad.tscn")
-SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch", "block"]
+SCRIPTS = ["level", "ramp", "box", "rail", "zone", "decor", "light", "paint", "decal", "pickup", "gap", "goal", "switch", "block", "gimmick"]
 
 
 def f(v):
@@ -337,6 +337,10 @@ def build():
     m.goal("x9", "gap", "Gap: Klettergerüst-Transfer", 450, tag="Klettergerüst-Transfer")
     m.goal("x10", "line", "Linie: Riesenrutsche, dann Sportbecken-Drop", 700, tag="Riesenrutsche+Sportbecken-Drop")
     m.goal("x11", "score", "Platin-Score: 160.000", 1500, 160000)
+    m.goal("h1", "race", "Gewinne das Golfwagen-Rennen (unter der Zielzeit)", 750)
+    m.goal("h2", "smash", "Zerlege 8 Dinge", 400, 8)
+    m.goal("h3", "bull", "Volltreffer: Lande mit der Kanone auf der Zielscheibe", 600)
+    m.goal("h4", "bell", "Hau den Lukas: Läute die Glocke", 400)
 
     m.write((960, 730, -math.pi / 2), m.size)
 
@@ -434,6 +438,8 @@ def expand(m, W0, H0):
     FB = [("decor", "palm"), ("decor", "umbrella"), ("decor", "lounger"), ("decor", "lamp"), ("decor", "bin"),
           ("box", "bench", 70, 22, 10, "Bank"), ("decor", "shower")]
     # Auffüllen: viele zusätzliche Spots in alle freien Flächen
+    import highlights as HL
+    HL.place(m, "freibad", [(16, 16, 1380, 2600), (3220, 16, 4584, 2500), (1100, 1280, 3300, 2220), (1100, 2220, 3800, 3184)], alt=(OFF[0], OFF[1], W0, H0))
     K = {'mat': 'pool', 'wood': 'wood', 'box': 'pooldeck', 'plat': 'pooldeck', 'deck': 'pooldeck'}
     sp.autofill3(m, 16, 16, 1380, 2600, "Sportbad", seed=557, kit=K)
     sp.autofill3(m, 3220, 16, 4584, 2500, "Liegewiese", seed=558, kit=K)
