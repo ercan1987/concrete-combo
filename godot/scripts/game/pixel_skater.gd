@@ -32,11 +32,10 @@ uniform sampler2D pal : filter_nearest, repeat_disable;
 uniform vec4 aura = vec4(0.0);
 uniform float bob = 0.0;
 uniform float cut = 0.0;
-vec4 px(sampler2D t, vec2 uv) { return texture(t, uv); }
 void fragment() {
 	vec2 uv = UV;
 	if (uv.y < cut) { uv.y -= bob * TEXTURE_PIXEL_SIZE.y; }
-	vec4 t = px(TEXTURE, uv);
+	vec4 t = texture(TEXTURE, uv);
 	if (t.a > 0.5) {
 		float i = floor(t.r * 255.0 / 7.0 + 0.5);
 		COLOR = vec4(texture(pal, vec2((i + 0.5) / 40.0, 0.5)).rgb, 1.0);
@@ -45,8 +44,8 @@ void fragment() {
 		if (aura.a > 0.0) {
 			for (int k = 1; k <= 2; k++) {
 				vec2 d = TEXTURE_PIXEL_SIZE * float(k);
-				n = max(n, px(TEXTURE, uv + vec2(d.x, 0.0)).a); n = max(n, px(TEXTURE, uv - vec2(d.x, 0.0)).a);
-				n = max(n, px(TEXTURE, uv + vec2(0.0, d.y)).a); n = max(n, px(TEXTURE, uv - vec2(0.0, d.y)).a);
+				n = max(n, texture(TEXTURE, uv + vec2(d.x, 0.0)).a); n = max(n, texture(TEXTURE, uv - vec2(d.x, 0.0)).a);
+				n = max(n, texture(TEXTURE, uv + vec2(0.0, d.y)).a); n = max(n, texture(TEXTURE, uv - vec2(0.0, d.y)).a);
 			}
 		}
 		COLOR = vec4(aura.rgb, aura.a * step(0.5, n));
