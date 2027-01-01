@@ -33,7 +33,7 @@ const REITER := [
 	["Mütze", [["hut", KOPF]], [["Farbe 1", "hut1"], ["Farbe 2", "hut2"]], false],
 	["Brille", [["brille", KOPF]], [["Gestell", "brille1"], ["Glas", "brille2"]], false],
 	["Hals", [["hals", KOPFHALS]], [["Farbe 1", "hals1"], ["Farbe 2", "hals2"]], true],
-	["Oberteil", [["top", RUMPF]], [["Farbe 1", "top1"], ["Farbe 2", "top2"], ["Shirt darunter", "top3"]], false],
+	["Oberteil", [["top", RUMPF]], [["Farbe 1", "top1"], ["Farbe 2", "top2"], ["Shirt innen", "top3"]], false],
 	["Muster", [["topm", RUMPF]], [["Farbe 1", "top1"], ["Farbe 2", "top2"]], false],
 	["Hose", [["hose", BEINE], ["hosem", BEINE]], [["Farbe 1", "hose1"], ["Farbe 2", "hose2"]], false],
 	["Schuhe", [["schuh", FUESSE], ["socke", FUESSE]], [["Schuhe", "schuh1"], ["Akzent", "schuh2"], ["Socken", "socke1"]], false],

@@ -94,11 +94,18 @@ func _run() -> void:
 			if r.vert and r.w > 60: ramp = r
 	print("TS Platz ", at, " Rail ", rail != null, " Rampe ", ramp != null)
 	var fa := face * PI / 4.0
+	var looks := []                            # --looks=mila,<Code>,…: je Trick die nächste Figur
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--looks="):
+			for c in a.substr(8).split(","): looks.append(Look.vorlage(c) if Look.VORLAGEN.has(c) else Look.lesen(c))
+	var nr := 0
 	for t in Data.TRICK_LIST:
 		var id: String = t[0]
 		if only.size() > 0 and not (id in only): continue
 		var tr: Dictionary = Data.TRICKS[id]
 		var ty: String = tr.get("sub", tr.t)
+		if not looks.is_empty():
+			Save.d.look = looks[nr % looks.size()]; Save.d.board = nr % Data.BOARDS.size(); nr += 1
 		_clear()
 		await _f(2)
 		p = g.p

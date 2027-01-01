@@ -6,7 +6,7 @@ T = {
 "Upgrades, Tricks und Boards": "Upgrades, tricks and boards", "Skater umbauen": "Edit skater", "Upgrades für deinen Skater": "Upgrades for your skater", "Neue Boards zum Fahren": "New boards to ride",
 "Verwandlungskünstler": "Shapeshifter", "Fahre mit 5 verschiedenen Looks": "Ride with 5 different looks",
 "Vorlagen": "Presets", "Körper": "Body", "Gesicht": "Face", "Haare": "Hair", "Bart": "Beard", "Mütze": "Hats", "Brille": "Eyewear", "Hals": "Neck", "Oberteil": "Top", "Muster": "Pattern", "Hose": "Pants", "Schuhe": "Shoes", "Extras": "Extras", "Rücken": "Back",
-"Hautton": "Skin tone", "Augen": "Eyes", "Haarfarbe": "Hair color", "Strähnen": "Highlights", "Bartfarbe": "Beard color", "Farbe 1": "Color 1", "Farbe 2": "Color 2", "Gestell": "Frame", "Glas": "Lens", "Shirt darunter": "Undershirt", "Akzent": "Accent", "Socken": "Socks", "Schoner": "Pads", "Bänder": "Bands",
+"Hautton": "Skin tone", "Augen": "Eyes", "Haarfarbe": "Hair color", "Strähnen": "Highlights", "Bartfarbe": "Beard color", "Farbe 1": "Color 1", "Farbe 2": "Color 2", "Gestell": "Frame", "Glas": "Lens", "Shirt innen": "Undershirt", "Akzent": "Accent", "Socken": "Socks", "Schoner": "Pads", "Bänder": "Bands",
 "Zufall": "Random", "Fertig ✓": "Done ✓", "Stehen": "Stand", "Dein Skater": "Your skater", "Steckt unter der Kleidung": "Hidden under your clothes", "Kaufen": "Buy", "Gekauft!": "Bought!", "Nicht gekaufte Teile wieder abgelegt": "Unpurchased items taken off again",
 "Fahrstil": "Riding style", "bestimmt die Grundwerte, jederzeit änderbar": "sets your base stats, change it anytime",
 "Männlich": "Male", "Weiblich": "Female", "Entspannt": "Relaxed", "Grinsen": "Grin", "Entschlossen": "Determined", "Müde": "Tired", "Staunen": "Amazed",

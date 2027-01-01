@@ -1,5 +1,5 @@
 extends Node
-## Bilder vom Baukasten: --looktest <ordner> [menue|reihe|schirme]
+## Bilder vom Baukasten: --looktest <ordner> [menue|reihe|schirme|film]
 ##   menue  jeden Reiter öffnen und fotografieren (menue_<nr>.png)
 ##   reihe  Vorlagen und Zufallsfiguren in verschiedenen Haltungen nebeneinander (reihe_<nr>.png)
 
@@ -78,5 +78,42 @@ func _ready() -> void:
 			main.state = st
 			for k in 50: await get_tree().process_frame
 			await _shot("%s/schirm_%s.png" % [dir, st])
+	if was == "film":
+		await _film(dir)
 	print("LT fertig")
 	get_tree().quit()
+
+
+## Ein Durchgang durch den Baukasten, 30 Bilder je Sekunde: film_0000.png …
+func _film(dir: String) -> void:
+	Loc.set_lang("de")
+	Save.d.cash = 9000; Save.d.look = Look.vorlage("kai"); Save.d.name = "Ercan"
+	var b = main.ui.bau
+	b.oeffnen()
+	var n := 0
+	var R := func(name: String) -> int:
+		for i in b.REITER.size():
+			if b.REITER[i][0] == name: return i
+		return 0
+	var plan := [["", "", 20], ["k", "w", 18], ["#haut", 5, 10], ["#haut", 1, 14],
+		["R", "Haare", 10], ["haar", "pferd", 12], ["haar", "afro", 12], ["haar", "iro", 12], ["haar", "ohren", 12], ["#haar1", 13, 8], ["#haar1", 27, 8], ["#haar1", 16, 12],
+		["R", "Mütze", 10], ["hut", "cap", 12], ["hut", "pudel", 12], ["hut", "krone", 12], ["hut", "katze", 14],
+		["R", "Oberteil", 10], ["top", "bomber", 12], ["top", "flanell", 12], ["top", "hoodie", 10], ["#top1", 24, 12],
+		["R", "Muster", 10], ["topm", "camo", 12], ["topm", "flammen", 14],
+		["R", "Hose", 10], ["hose", "shorts", 12], ["hose", "latz", 12], ["hose", "baggy", 12], ["#hose1", 5, 12],
+		["R", "Rücken", 10], ["ruecken", "umhang", 14], ["ruecken", "fluegel", 20], ["T", "", 60], ["T", "", 6],
+		["R", "Vorlagen", 14], ["Z", "", 20], ["Z", "", 20], ["Z", "", 20], ["Z", "", 20], ["Z", "", 20], ["Z", "", 20], ["Z", "", 30]]
+	for s in plan:
+		if s[0] == "R": b._reiter(R.call(s[1]))
+		elif s[0] == "T": b.trick = not b.trick
+		elif s[0] == "Z": b._rng.seed = 40 + n; b.zufall(); b.reiter = 1
+		elif str(s[0]).begins_with("#"): b.farbe(str(s[0]).substr(1), s[1])
+		elif s[0] != "":
+			for f in Look.FELDER:
+				if f[0] == s[0] and not (s[1] in f[2]): print("LT unbekannt ", s)
+			b.nimm(s[0], s[1])
+		for k in int(s[2]) * 2:
+			b.blick += 0.012
+			await get_tree().process_frame
+			if k % 2 == 1:
+				await _shot("%s/film_%04d.png" % [dir, n]); n += 1

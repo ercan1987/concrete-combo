@@ -1740,7 +1740,7 @@ const T := {
 	"Farbe 2": "Color 2",
 	"Gestell": "Frame",
 	"Glas": "Lens",
-	"Shirt darunter": "Undershirt",
+	"Shirt innen": "Undershirt",
 	"Akzent": "Accent",
 	"Socken": "Socks",
 	"Schoner": "Pads",
