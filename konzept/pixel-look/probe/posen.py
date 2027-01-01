@@ -53,7 +53,8 @@ def body(p):
     return S
 DIR=[i*np.pi/4 for i in range(8)]
 CELL=(480,720); ORG=(240,600); SC=11.0
-def sheet(key,**k): 
-    b=body(POSE[key]); t=[render(b,d,SC,*CELL,ORG) for d in DIR]; return np.vstack([np.hstack(t[:4]),np.hstack(t[4:])])
+DIR2=[(i+.5)*np.pi/4 for i in range(8)]      # Zwischen-Ansichten (zusammen 16)
+def sheet(key,dirs=None):
+    b=body(POSE[key]); t=[render(b,d,SC,*CELL,ORG) for d in (dirs or DIR)]; return np.vstack([np.hstack(t[:4]),np.hstack(t[4:])])
 if __name__=='__main__':
     for k in (sys.argv[1:] or POSE): cv2.imwrite(f'ref_{k}.png',sheet(k))
