@@ -52,10 +52,3 @@ def classify(im,fg,refm,T):
     yel=(h>=28)&(h<60)&(s>.55)&(v>.5); wht=(s<.24)&(v>.42)
     out[fg]=6; out[fg&wht]=4; out[fg&skin]=1; out[fg&red]=2; out[fg&yel]=5; out[fg&blue]=3
     return out,blue
-def load(key):
-    im=cv2.imread(f'gemalt/{key}.jpg'); fg=fgmask(im); refs=[refmap(key,d) for d in posen.DIR]; mat,_=classify(im,fg,None,None); iou,s,off=align(fg,refs,mat); return im,fg,refs,iou,s,off
-if __name__=='__main__':
-    D={}
-    for key in posen.POSE:
-        im,fg,refs,iou,s,off=load(key); D[key]=(s,off); print(key,'Deckung %.3f  Maßstab %.2f'%(iou,s),off)
-    json.dump({k:[float(s),[[int(a) for a in o] for o in off]] for k,(s,off) in D.items()},open('align.json','w'))
