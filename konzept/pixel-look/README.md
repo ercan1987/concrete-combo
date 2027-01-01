@@ -44,7 +44,7 @@ Outfits über Palettentausch. Spielfenster 640 × 360, jetzige Skaterbilder rund
 - **Welcher Trick welche Pose zeigt:** Tabellen `FLIPP`, `GRABP`, `GRINDP`, `LIPP` oben in `pixel_skater.gd`.
 - **Board:** gehört zur Haltung (`brd`: Mitte f/s/u + yaw/pitch/roll) und wird zwischen hintere und vordere Körperhälfte gezeichnet. Nur bei
   Flips kommt die Drehung aus dem Skelett (TrickAnims); Ausnahme Impossible: wickelt sich eng um den hinteren Fuß.
-- **Erkennbarkeit:** Bei Grabs dreht sich die Figur so ein, dass Board und Griff zu sehen sind (`blick`, aus `blick.py`). Quer-Slides stehen bewusst
+- **Erkennbarkeit:** Bei Grabs dreht sich die Figur so ein, dass Board und Griff zu sehen sind (`blick`, aus `blick.py`; der Method am weitesten, damit man immer die Unterseite des Boards sieht). Quer-Slides stehen bewusst
   nur rund 65° statt 90° quer. Flips ziehen einen Schweif, das Griptape hat einen farbigen Rand, der Trickname springt über dem Kopf auf
   (abschaltbar: Optionen → Barrierefreiheit → „Trickname über dem Skater“, `Save.d.trick_tag`).
 - **Noch alt:** zu Fuß (Zustand `walk`) wird die alte Figur gezeichnet.
@@ -64,7 +64,7 @@ größere Eingabepuffer. Messen: `--headless --fixed-fps 60 -- --steuertest`.
 | Sprung auf die Rail, größter Ruck | 16,7 px | 8,5 px |
 
 ### Ansehen und prüfen
-- `--trickshow <Ordner> [ids] [Richtung 0–7] [--voll]` führt Tricks im echten Level vor und speichert jedes Bild; `probe/streifen.py` macht daraus Bilderreihen.
+- `--trickshow <Ordner> [ids] [Richtung 0–7] [--voll]` führt Tricks im echten Level vor und speichert jedes Bild; `probe/streifen.py` macht daraus Bilderreihen, `probe/film3.py` ein Video mit Namen.
   Sonder-ids: manual, nosemanual, sturz, sturz_hart, sturz_sitz, jubel, spin, wallride.
 - `--pxtest <Ordner>` nimmt alle 8 Richtungen und eine Kurvenfahrt auf, `--pxtest <Ordner> 0 menu` die Menüs.
 

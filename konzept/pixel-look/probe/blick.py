@@ -10,4 +10,6 @@ for k in KEYS:
     if k in tricks.GRABS or k in('tweak','roastbeef','seatbelt','crail','delmar','rchrist'):
         pen=26 if k not in('christ','rchrist') else 40
         out[k]=[max(range(-3,4),key=lambda o:vis[(d+o)%16]-pen*abs(o)) for d in range(16)]; print(k,[int(x) for x in vis],out[k])
+# Method: nur mit der Board-Unterseite zur Kamera (Ansichten 6-10) sofort zu erkennen, darum darf sie sich weiter eindrehen
+out['method']=[min((6,7,8,9,10),key=lambda q:abs((q-d+8)%16-8))-d for d in range(16)]; out['method']=[(o+8)%16-8 for o in out['method']]; print('method',out['method'])
 json.dump(out,open('blick.json','w'))
