@@ -58,7 +58,7 @@ def prep4(key):
     """Trick-Bogen laden, auf den Maßstab der Puppe bringen (1 Einheit = SC Bildpunkte)"""
     if key not in PREP:
         import tempfile
-        PREP.clear(); im=cv2.imread(f'gemalt/{key}.jpg'); f=SC/(posen.scale4(key)*im.shape[1]/1920); im=cv2.resize(im,None,fx=f,fy=f,interpolation=cv2.INTER_CUBIC)
+        PREP.clear(); im=cv2.imread(f'src/{key}.png'); f=SC/(posen.scale4(key)*im.shape[1]/1920); im=cv2.resize(im,None,fx=f,fy=f,interpolation=cv2.INTER_CUBIC)
         fg=fgmask(im); mat,_=classify(im,fg,None,None); L=cv2.cvtColor(im,cv2.COLOR_BGR2LAB)[...,0].astype(np.float32)
         near=cv2.dilate((~fg).astype(np.uint8),np.ones((11,11),np.uint8))>0; edge=cv2.dilate((~fg).astype(np.uint8),np.ones((5,5),np.uint8))>0
         hsv=cv2.cvtColor(im,cv2.COLOR_BGR2HSV); hairy=(hsv[...,0]>97)&(hsv[...,0]<109)&(hsv[...,1]>140)&(hsv[...,2]>95)&fg
@@ -245,7 +245,7 @@ def align_all():
     raw={}; 
     for key in list(posen.POSE)+[k+'_b' for k in posen.POSE]+['push1_neu','flip_neu']:
         base=key.split('_')[0]; dirs=posen.DIR2 if key.endswith('_b') else posen.DIR
-        im=cv2.imread(f'gemalt/{key}.jpg'); fg=fgmask(im); refs=[refmap(base,d) for d in dirs]; mat,_=classify(im,fg,None,None); q,s,off=align(fg,refs,mat)
+        im=cv2.imread(f'src/{key}.png'); fg=fgmask(im); refs=[refmap(base,d) for d in dirs]; mat,_=classify(im,fg,None,None); q,s,off=align(fg,refs,mat)
         hsv=cv2.cvtColor(im,cv2.COLOR_BGR2HSV); hairy=(hsv[...,0]>97)&(hsv[...,0]<109)&(hsv[...,1]>140)&(hsv[...,2]>95)&fg; yy,xx=np.mgrid[0:im.shape[0],0:im.shape[1]]; P=[]
         for i,(m,part) in enumerate(refs):
             cx,cy=(i%4)*CW,(i//4)*CH; dx,dy=off[i]; M=np.float32([[s,0,cx+OX-OX*s+dx*s],[0,s,cy+OY-OY*s+dy*s]])
@@ -298,5 +298,5 @@ def align_tricks(keys):
     json.dump(ALIGN4,open('align4.json','w'))
 if __name__=='__main__':
     if len(sys.argv)>1 and sys.argv[1]=='align': align_all(); sys.exit()
-    if len(sys.argv)>1 and sys.argv[1]=='align4': align_tricks(sys.argv[2:] or [k for k in tricks.TRICK if os.path.exists(f'gemalt/{k}.jpg')]); sys.exit()
+    if len(sys.argv)>1 and sys.argv[1]=='align4': align_tricks(sys.argv[2:] or [k for k in tricks.TRICK if os.path.exists(f'src/{k}.png')]); sys.exit()
     I=main(); np.savez_compressed('idx16.npz',**{f'{a}|{b}|{t:.4f}|{d}':v.astype(np.int16) for (a,b,t,d),v in I.items()}); print(len(I),'Bilder')

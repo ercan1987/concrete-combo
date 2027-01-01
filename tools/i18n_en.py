@@ -76,7 +76,7 @@ EN = {
 "Weiter ›": "Next ›",
 "  ·  Ende": "  ·  Ending",
 "Pumpenhaus": "Pump House",
-"10 Kapitel: Die Crew kämpft mit Clips gegen das Skateverbot der Stadt. Schalte Spots, Crew-Mitglieder, Tricks und Boards frei.": "10 chapters: the crew fights the city's skating ban with clips. Unlock spots, crew members, tricks and boards.",
+"10 Kapitel: Die Crew kämpft mit Clips gegen das Skateverbot der Stadt. Schalte Spots, Tricks und Boards frei.": "10 chapters: the crew fights the city's skating ban with clips. Unlock spots, tricks and boards.",
 " ist jetzt in deiner Crew!": " is now in your crew!",
 "Kapitel komplett! Board „": "Chapter complete! Board “",
 "“ freigeschaltet": "” unlocked",
@@ -776,8 +776,10 @@ def _worlds():
 if __name__ == "__main__":
     _worlds()
     import i18n_gim
-    for k, v in i18n_gim.T.items():
-        EN.setdefault(k, v)
+    import i18n_look
+    for src in (i18n_gim.T, i18n_look.T):
+        for k, v in src.items():
+            EN.setdefault(k, v)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot", "scripts", "autoload", "loc_en.gd")
     with open(out, "w") as fh:
         fh.write(HEADER)

@@ -1,4 +1,4 @@
-"""Gemalte Bögen (gemalt/<pose>.jpg) -> echte Pixel-Sprites: auf die Posenvorlage ausrichten, festes Raster, feste Farbstufen je Material."""
+"""Gemalte Bögen (src/<pose>.png) -> echte Pixel-Sprites: auf die Posenvorlage ausrichten, festes Raster, feste Farbstufen je Material."""
 import numpy as np, cv2, json, sys
 import puppe, posen
 K=1343/1440; PX=1.5; SC=posen.SC*K; CELL=SC/PX
@@ -53,7 +53,7 @@ def classify(im,fg,refm,T):
     out[fg]=6; out[fg&wht]=4; out[fg&skin]=1; out[fg&red]=2; out[fg&yel]=5; out[fg&blue]=3
     return out,blue
 def load(key):
-    im=cv2.imread(f'gemalt/{key}.jpg'); fg=fgmask(im); refs=[refmap(key,d) for d in posen.DIR]; mat,_=classify(im,fg,None,None); iou,s,off=align(fg,refs,mat); return im,fg,refs,iou,s,off
+    im=cv2.imread(f'src/{key}.png'); fg=fgmask(im); refs=[refmap(key,d) for d in posen.DIR]; mat,_=classify(im,fg,None,None); iou,s,off=align(fg,refs,mat); return im,fg,refs,iou,s,off
 if __name__=='__main__':
     D={}
     for key in posen.POSE:

@@ -20,26 +20,26 @@ var is_touch := false
 
 ## Hauptmenü in Gruppen (Einträge ohne "sub" starten direkt)
 const MAIN := [
-	{"id": "Karriere", "icon": "★", "desc": "10 Kapitel: Die Crew kämpft mit Clips gegen das Skateverbot der Stadt. Schalte Spots, Crew-Mitglieder, Tricks und Boards frei."},
+	{"id": "Karriere", "icon": "★", "desc": "10 Kapitel: Die Crew kämpft mit Clips gegen das Skateverbot der Stadt. Schalte Spots, Tricks und Boards frei."},
 	{"id": "Adventure", "icon": "✈", "desc": "Open World: ein riesiger Flughafen mit Leuten, Aufträgen und Flugverkehr."},
 	{"id": "Schnelles Spiel", "icon": "▶", "desc": "Ohne Druck fahren oder eine Challenge für zwischendurch.", "sub": ["Free Skate", "Spielmodi", "Tages-Challenge", "Tutorial"]},
 	{"id": "Online", "icon": "◉", "desc": "Räume mit bis zu 8 Spielern, Free Skate oder Challenges, mit Chat."},
-	{"id": "Skater & Shop", "icon": "♦", "desc": "Skater wählen, Tricks belegen, Upgrades, Outfits und Boards kaufen.", "sub": ["Skater wählen", "Trickset", "Shop"]},
+	{"id": "Skater & Shop", "icon": "♦", "desc": "Deinen Skater bauen, Tricks belegen, Upgrades und Boards kaufen.", "sub": ["Mein Skater", "Trickset", "Shop"]},
 	{"id": "Extras", "icon": "✚", "desc": "Eigene Parks bauen und teilen, Parks der Community fahren, Erfolge ansehen, Musik hören.", "sub": ["Park-Editor", "Community-Parks", "Profil & Erfolge", "Jukebox"]},
 	{"id": "Optionen", "icon": "⚙", "desc": "Sprache, Schwierigkeit, Lautstärke, Tasten, Cloud-Spielstand."},
 ]
 var msub := -1     ## geöffnetes Untermenü (Index in MAIN) oder -1
 var ssub := 0      ## Auswahl im Untermenü
-const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Community-Parks", "Skater wählen", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
+const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmodi", "Free Skate", "Online", "Park-Editor", "Community-Parks", "Mein Skater", "Trickset", "Shop", "Profil & Erfolge", "Jukebox", "Optionen"]
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "look", "access", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "access", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
-	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "look": "Kai im neuen Look (Probe)", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
+	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
 	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung", "stats": "Anonyme Statistik", "access": "Barrierefreiheit"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
-	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "look": "Probe der neuen Pixelgrafik. Aus = alte Figur", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
+	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
 	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen",
@@ -67,9 +67,10 @@ var opriv := false             ## privater Raum mit Code?
 var ocode := ""
 var chat_edit: LineEdit
 var onl
+var bau
 var advui
 var comm
-const SHOPTABS := ["Skills", "Tricks", "Outfits", "Boards"]
+const SHOPTABS := ["Skills", "Tricks", "Boards"]
 const PAUSE := ["Weiter", "Neustart", "Level-Auswahl", "Hauptmenü"]
 const RESULT := ["Nochmal", "Level-Auswahl", "Shop", "Trickset", "Hauptmenü"]
 const GRID := ["ul", "u", "ur", "l", "", "r", "dl", "d", "dr"]
@@ -84,6 +85,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	jsel = Audio.idx
 	onl = load("res://scripts/ui/online_ui.gd").new(self)
+	bau = load("res://scripts/ui/baukasten.gd").new(self)
 	advui = load("res://scripts/ui/adv_ui.gd").new(self)
 	comm = load("res://scripts/ui/community_ui.gd").new(self)
 	chat_edit = LineEdit.new()
@@ -310,19 +312,19 @@ func portrait_draw(ci: int, skin: int, x: float, y: float, h: float, key := "") 
 const CHAR_COL := {"kai": "#4f8cff", "mila": "#ff6b9a", "theo": "#3ddc97", "yuki": "#b48cff", "bruno": "#ffa24c"}
 
 
-func rig_idle(key: String, ci: int, skin: int, cx: float, y: float, h: float) -> void:
+func rig_idle(key: String, ci: int, skin: int, cx: float, y: float, h: float, hd := NAN) -> void:
 	if not _prev.has(key):
 		var cv := RigCanvas.new()
 		add_child(cv)
 		_prev[key] = {"cv": cv, "setup": "", "ph": randf() * 6.0}
 	var e: Dictionary = _prev[key]
 	var cv: RigCanvas = e.cv
-	var sk := "%d|%d|%d" % [ci, skin, int(Save.d.board)]
+	var sk := "%d|%d|%d|%d" % [ci, skin, int(Save.d.board), hash(Save.d.get("look", 0)) if ci >= Data.ME else 0]
 	if e.setup != sk:
 		cv.rig.setup(ci, skin, int(Save.d.board))
 		e.setup = sk
 	var tt: float = t + float(e.ph)
-	var st := {"st": "idle", "hd": 1.0 + sin(tt * 0.55) * 0.5, "speed": 0.0, "crouch": 0.0}
+	var st := {"st": "idle", "hd": (1.0 + sin(tt * 0.55) * 0.5) if is_nan(hd) else hd, "speed": 0.0, "crouch": 0.0}
 	var dt := get_process_delta_time()
 	cv.rig.update(dt, st)
 	cv.rig.update_hair(dt, Vector3.ZERO)
@@ -333,7 +335,8 @@ func rig_idle(key: String, ci: int, skin: int, cx: float, y: float, h: float) ->
 	var sc := h / rh
 	var src := Rect2(RigCanvas.ORIGIN - Vector2(rw / 2, rh - 12), Vector2(rw, rh))
 	if cv.sprites_on():
-		src = Rect2(RigCanvas.ORIGIN - Vector2(27, 76), Vector2(54, 90.8))      # Sprite-Figur ist größer
+		src = Rect2(RigCanvas.ORIGIN - Vector2(38, 86), Vector2(76, 100))      # Sprite-Figur ist größer, dazu Hüte und Flügel
+		rw = 76.0 * rh / 100.0
 	draw_texture_rect_region(tex, Rect2((cx + ox - rw / 2 * sc) * s, y * s, rw * sc * s, h * s), src)
 
 
@@ -361,7 +364,7 @@ func rig_preview(key: String, ci: int, skin: int, x: float, y: float, sc: float,
 		_prev[key] = {"cv": cv, "setup": ""}
 	var e: Dictionary = _prev[key]
 	var cv: RigCanvas = e.cv
-	var sk := "%d|%d|%d" % [ci, skin, int(Save.d.board)]
+	var sk := "%d|%d|%d|%d" % [ci, skin, int(Save.d.board), hash(Save.d.get("look", 0)) if ci >= Data.ME else 0]
 	if e.setup != sk:
 		cv.rig.setup(ci, skin, int(Save.d.board))
 		e.setup = sk
@@ -418,9 +421,6 @@ func shop_rows() -> Array:
 		arr.sort_custom(func(a, b): return order.call(a.t) < order.call(b.t) or (order.call(a.t) == order.call(b.t) and a.c < b.c))
 		for tr in arr:
 			out.append({"label": tr.n, "tr": tr, "owned": Save.d.tricks.has(tr.id), "cost": int(tr.c)})
-	elif tab == 2:
-		for i in ch.skins.size():
-			out.append({"label": ch.skins[i].name, "i": i, "owned": _has(cs.skins, i), "eq": int(cs.skin) == i, "cost": int(ch.skins[i].cost)})
 	else:
 		for i in Data.BOARDS.size():
 			var b: Dictionary = Data.BOARDS[i]
@@ -462,11 +462,6 @@ func shop_buy() -> void:
 		if pay.call(row.cost):
 			Save.d.tricks.append(row.tr.id)
 			flash(row.label + " gekauft! Im Trickset zuweisen")
-	elif tab == 2:
-		if row.owned:
-			cs.skin = row.i; Audio.play("ui"); flash(row.label + " angezogen")
-		elif pay.call(row.cost):
-			cs.skins.append(row.i); cs.skin = row.i; flash(row.label + " gekauft!")
 	else:
 		if row.get("story", "") != "":
 			flash(LD("Belohnung: alle Ziele in Kapitel %d", "Reward: all goals in chapter %d") % Story.CH[row.story].n); Audio.play("deny"); return
@@ -606,7 +601,7 @@ func menu_act(i: int) -> void:
 		"Online": onl.open_browser()
 		"Park-Editor": Audio.play("ui"); main.editor.begin()
 		"Community-Parks": comm.open()
-		"Skater wählen": csel = int(Save.d.char); main.go("chars")
+		"Mein Skater": bau.oeffnen()
 		"Trickset": tcat = 0; tslot = 0; tfocus = 0; main.go("tricks")
 		"Shop": tab = 0; ssel = 0; scroll = 0; main.go("shop")
 		"Profil & Erfolge": ptab = 0; pscroll = 0; main.go("profile")
@@ -633,7 +628,6 @@ func opt_act(id: String) -> void:
 		"vmus", "vsfx": opt_adj(id, 1, true); return
 		"ghost": Save.d.ghost = not Save.d.get("ghost", true)
 		"land": Save.d.land_hint = not Save.d.get("land_hint", true)
-		"look": Save.d.px_look = not Save.d.get("px_look", true)
 		"vib": Save.d.vib = not Save.d.get("vib", true)
 		"fx": Save.d.fx = posmod(int(Save.d.get("fx", 2)) - 1, 3)
 		"name": Net.ask_name()
@@ -679,7 +673,7 @@ func opt_adj(id: String, dirv: int, wrap := false) -> void:
 			Save.d.diff = posmod(int(Save.d.diff) + dirv, 3); Save.persist(); Audio.play("ui")
 		"fx":
 			Save.d.fx = clampi(int(Save.d.get("fx", 2)) + dirv, 0, 2); Save.persist(); Audio.play("ui")
-		"lang", "ghost", "land", "look", "vib", "window":
+		"lang", "ghost", "land", "vib", "window":
 			opt_act(id)
 
 
@@ -729,11 +723,11 @@ func ui_event(e: Dictionary) -> void:
 		if ok or nav == "tap":
 			if is_touch and not main.is_fs and main.fs_supported():
 				main.toggle_fullscreen()
-			# Allererster Start: direkt aufs Brett statt ins Menü – das Tutorial ist das erste Level
+			# Allererster Start: eigenen Skater bauen, dann direkt aufs Brett – das Tutorial ist das erste Level
 			if not Save.d.get("tut_done", false) and not Save.d.get("onboarded", false) and int(Save.d.get("stats_runs", 0)) == 0:
 				Save.d.onboarded = true
 				Save.persist()
-				main.start_level(0, "tutorial")
+				bau.oeffnen("tutorial")
 				return
 			main.go("menu")
 		return
@@ -873,27 +867,19 @@ func ui_event(e: Dictionary) -> void:
 			main.start_level(lsel, pmode)
 		return
 	if st == "chars":
-		if nav == "left": csel = (csel + 4) % 5; Audio.play("ui")
-		elif nav == "right": csel = (csel + 1) % 5; Audio.play("ui")
-		elif back or (tap is String and tap == "back"): main.go("menu")
-		elif ok or tap != null:
-			if tap != null and not (tap is String and tap == "go") and tap != csel:
-				csel = tap; Audio.play("ui"); return
-			if not Story.char_unlocked(csel):
-				flash(LD("Kommt ab %d Zielen in die Crew", "Joins the crew at %d goals") % Story.CHAR_NEED[csel]); Audio.play("deny"); return
-			Save.d.char = csel; Save.persist(); Audio.play("buy"); flash(Data.CHARS[csel].name + " gewählt"); main.go("menu")
+		bau.event(nav, ok, back, tap)
 		return
 	if st == "shop":
 		var n := shop_rows().size()
-		if nav == "left": tab = (tab + 3) % 4; ssel = 0; scroll = 0; Audio.play("ui")
-		elif nav == "right": tab = (tab + 1) % 4; ssel = 0; scroll = 0; Audio.play("ui")
+		if nav == "left": tab = (tab + 2) % 3; ssel = 0; scroll = 0; Audio.play("ui")
+		elif nav == "right": tab = (tab + 1) % 3; ssel = 0; scroll = 0; Audio.play("ui")
 		elif nav == "up": ssel = posmod(ssel - 1, n); Audio.play("ui")
 		elif nav == "down": ssel = (ssel + 1) % n; Audio.play("ui")
 		elif back or (tap is String and tap == "back"): main.go("menu")
 		elif tap is String and tap == "up": ssel = maxi(0, ssel - 7)
 		elif tap is String and tap == "dn": ssel = mini(n - 1, ssel + 7)
 		elif tap is String and tap.begins_with("tab"): tab = int(tap.substr(3)); ssel = 0; scroll = 0; Audio.play("ui")
-		elif tap is String and tap == "char": csel = int(Save.d.char); main.go("chars")
+		elif tap is String and tap == "char": bau.oeffnen()
 		elif ok or tap != null:
 			if tap != null and tap != ssel:
 				ssel = tap; Audio.play("ui")
@@ -1067,7 +1053,7 @@ func _draw() -> void:
 			"title": draw_title()
 			"menu": draw_menu()
 			"levels": draw_levels()
-			"chars": draw_chars()
+			"chars": bau.draw()
 			"shop": draw_shop()
 			"tricks": draw_tricks()
 			"music": draw_music()
@@ -1316,7 +1302,7 @@ func draw_profile() -> void:
 			var cy := 122 + (i / 2) * 22
 			ut(rows[i][0], cx, cy, 7, Color("#7cc4ff"), "left", 600)
 			ut(rows[i][1], cx, cy + 9, 9, Color.WHITE)
-		portrait_draw(int(Save.d.char), int(Save.char_save(Data.ch().id).skin), 380, 58, 64)
+		portrait_draw(Data.ME, 0, 380, 58, 64)
 	elif ptab == 1:
 		var n := Prog.ACH.size()
 		for k in range(pscroll * 2, mini(n, pscroll * 2 + 16)):
@@ -1458,7 +1444,6 @@ func draw_options() -> void:
 			"vsfx": sub = "%d %%" % (int(Save.d.get("vol_sfx", 8)) * 10)
 			"ghost": sub = "An" if Save.d.get("ghost", true) else "Aus"
 			"land": sub = "An" if Save.d.get("land_hint", true) else "Aus"
-			"look": sub = "An" if Save.d.get("px_look", true) else "Aus"
 			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
 			"fx": sub = ["Aus", "Mittel", "Hoch"][int(Save.d.get("fx", 2))]
 			"name": sub = Save.d.get("name", "—")
@@ -1601,7 +1586,6 @@ func access_adj(id: String, dirv: int) -> void:
 		"flash": Save.d.flash = not Save.d.get("flash", true)
 		"tsize": Save.d.tsize = posmod(int(Save.d.get("tsize", 0)) + dirv, 2)
 		"ttag": Save.d.trick_tag = not Save.d.get("trick_tag", true)
-		"look": Save.d.px_look = not Save.d.get("px_look", true)
 		"vib": Save.d.vib = not Save.d.get("vib", true)
 	Save.persist()
 	Audio.play("ui")
@@ -1619,7 +1603,6 @@ func draw_access() -> void:
 			"flash": sub = "Normal" if Save.d.get("flash", true) else "Reduziert"
 			"tsize": sub = ["Normal", "Groß"][int(Save.d.get("tsize", 0))]
 			"ttag": sub = "An" if Save.d.get("trick_tag", true) else "Aus"
-			"look": sub = "An" if Save.d.get("px_look", true) else "Aus"
 			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
 		btn(i, AOPT_LABEL[id], 16, 40 + i * 22, 262, 18, asel == i, sub)
 	panel(290, 40, 174, 100, 0.88)
@@ -1738,7 +1721,7 @@ func draw_story() -> void:
 	if ci >= 0:
 		var cc := Color(CHAR_COL.get(sp, "#ffd166"))
 		grad(22, 92, 92, 166, cc.darkened(0.55), Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.95))
-		portrait_draw(ci, int(Save.char_save(sp).skin), px, 96, 160, "story_" + sp)
+		portrait_draw(ci, 0, px, 96, 160, "story_" + sp)
 		tx = 124
 	elif sp == "kranz":
 		grad(22, 92, 92, 166, Color("#3a3f52"), Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.95))
@@ -1874,8 +1857,9 @@ func draw_modes() -> void:
 func draw_title() -> void:
 	ut("CONCRETE", 240, 24 + sin(t * 2) * 2, 40, Color("#ffd166"), "center")
 	ut("COMBO", 240, 66 + sin(t * 2 + 0.5) * 2, 40, Color("#7cc4ff"), "center")
-	for i in 5:
-		rig_preview("title%d" % i, i, int(Save.char_save(Data.CHARS[i].id).skin), 80 + i * 80, 214, 1.6, i * 0.45)
+	for i in 4:
+		rig_idle("title%d" % i, i + 1, 0, [64, 148, 332, 416][i], 132, 84)
+	rig_preview("title", Data.ME, 0, 240, 222, 1.7, 0.0)
 	if int(t * 2) % 2 == 0:
 		ut("Tippen zum Starten" if is_touch else "Enter oder Leertaste", 240, 240, 12, Color.WHITE, "center")
 	fs_btn()
@@ -1896,7 +1880,7 @@ func _menu_sub(name: String) -> String:
 		"Community-Parks": return "NEU" if not Save.d.get("comm_seen", false) else ""
 		"Adventure": return "NEU" if not Save.d.has("adv") else "%d Aufträge" % Adv.done_count()
 		"Karriere": return "%d/%d" % [Save.total_goals(), Data.goal_count()]
-		"Skater wählen": return Data.CHARS[int(Save.d.char)].name
+		"Mein Skater": return Data.STILE[Data.stil()] if Save.d.get("bau_gesehen", false) else "NEU"
 	return ""
 
 
@@ -1913,6 +1897,7 @@ func draw_menu() -> void:
 		var on := sel == i and msub < 0
 		var open := msub == i
 		var sb := "›" if m.has("sub") else _menu_sub(m.id)
+		if m.id == "Skater & Shop" and not Save.d.get("bau_gesehen", false): sb = "NEU"
 		btn(i, str(m.icon) + "  " + m.id, 18, y0 + i * 27, 168, 23, on or open, sb)
 	# Untermenü
 	var info_x := 200.0
@@ -1949,7 +1934,7 @@ func draw_menu() -> void:
 
 const SUB_DESC := {"Free Skate": "Ohne Zeitlimit üben", "Spielmodi": "Combo-Jagd, Graffiti oder Checkpoint-Rennen",
 	"Tages-Challenge": "Jeden Tag neu – gleiche Aufgabe für alle", "Tutorial": "Die Grundlagen in 3 Minuten",
-	"Skater wählen": "5 Skater mit eigenen Stärken", "Trickset": "Welche Taste welchen Trick auslöst", "Shop": "Upgrades, Tricks, Outfits und Boards",
+	"Mein Skater": "Baue deine Figur: Körper, Frisur, Kleidung, Farben", "Trickset": "Welche Taste welchen Trick auslöst", "Shop": "Upgrades, Tricks und Boards",
 	"Park-Editor": "Eigene Parks bauen, veröffentlichen und als Link teilen", "Community-Parks": "Parks anderer Spieler fahren, liken und Bestzeiten jagen", "Profil & Erfolge": "Skater-Level, Erfolge und Sponsoren", "Jukebox": "Alle Songs anhören und auswählen"}
 
 
@@ -1963,8 +1948,8 @@ func _menu_desc(name: String) -> String:
 
 
 func _menu_info(focus: String, m: Dictionary) -> void:
-	var ci := int(Save.d.char)
-	var ch: Dictionary = Data.CHARS[ci]
+	var ci := Data.ME
+	var ch: Dictionary = Data.char_at(ci)
 	var cs := Save.char_save(ch.id)
 	panel(200, 46, 264, 182, 0.88)
 	portrait_draw(ci, int(cs.skin), 206, 52, 132)
@@ -2050,62 +2035,14 @@ func draw_levels() -> void:
 		btn("go", "Start (2:00)" if pmode == "career" else "Start", 250, 238, 206, 20, true)
 
 
-func draw_chars() -> void:
-	header("Skater wählen")
-	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
-	for i in Data.CHARS.size():
-		var ch: Dictionary = Data.CHARS[i]
-		var cx := 16 + i * 90
-		var on := csel == i
-		var cc := Color(CHAR_COL.get(ch.id, "#ffd166"))
-		# Karte: dunkler Grund mit Charakterfarbe, ausgewählt hell umrandet
-		RR(cx + 1, 36, 84, 100, Color(0, 0, 0, 0.35), 3)
-		grad(cx, 34, 84, 100, cc.darkened(0.55), Color(16 / 255.0, 14 / 255.0, 36 / 255.0, 0.95))
-		R(cx, 34, 84, 3, cc)
-		for k2 in 3:
-			R(cx + 6 + k2 * 26, 44 + k2 * 9, 2, 60, Color(cc.r, cc.g, cc.b, 0.08))
-		if on:
-			R(cx - 1, 33, 86, 1, Color("#ffd166")); R(cx - 1, 134, 86, 1, Color("#ffd166"))
-			R(cx - 1, 33, 1, 102, Color("#ffd166")); R(cx + 84, 33, 1, 102, Color("#ffd166"))
-			rig_preview("chars", i, int(Save.char_save(ch.id).skin), cx + 42, 108, 1.0, 0.0)
-		else:
-			rig_idle("card%d" % i, i, int(Save.char_save(ch.id).skin), cx + 42, 42, 78)
-		R(cx, 114, 84, 20, Color(0, 0, 0, 0.45))
-		ut(ch.name.split(" ")[0], cx + 42, 116, 9, Color("#ffd166") if on else Color.WHITE, "center", 700)
-		ut(ch.tag, cx + 42, 126, 6, cc.lightened(0.3), "center", 600)
-		if not Story.char_unlocked(i):
-			R(cx, 34, 84, 80, Color(0.04, 0.03, 0.1, 0.62))
-			RR(cx + 14, 62, 56, 22, Color(0.05, 0.04, 0.12, 0.9), 2)
-			ut(LD("GESPERRT", "LOCKED"), cx + 42, 64, 6.5, Color.WHITE, "center", 700)
-			ut(LD("ab %d Zielen", "at %d goals") % Story.CHAR_NEED[i], cx + 42, 72, 6.5, Color("#ffd166"), "center", 700)
-		rects.append({"id": i, "x": cx, "y": 34, "w": 84, "h": 100})
-	var ch2: Dictionary = Data.CHARS[csel]
-	var cs := Save.char_save(ch2.id)
-	panel(16, 140, 448, 122, 0.92)
-	ut(ch2.name, 26, 146, 14, Color.WHITE)
-	ut(ch2.tag, 26, 164, 9, Color("#7cc4ff"), "left", 600)
-	ut(ch2.bio, 26, 178, 8, Color.WHITE, "left", 600)
-	for i in Data.STATS.size():
-		var k: String = Data.STATS[i][0]
-		var col := 0 if i < 4 else 1
-		var yy := 196 + (i % 4) * 14
-		var xx := 26 + col * 220
-		ut(Data.STATS[i][1], xx, yy, 8, Color.WHITE, "left", 600)
-		bars(xx + 92, yy + 2, int(ch2.stats[k]), mini(10, int(ch2.stats[k]) + int(cs.up.get(k, 0))) - int(ch2.stats[k]), 90)
-	if not Story.char_unlocked(csel):
-		btn("go", LD("Ab %d Zielen in der Crew", "Joins at %d goals") % Story.CHAR_NEED[csel], 262, 236, 196, 20, true)
-	else:
-		btn("go", "Ausgewählt" if int(Save.d.char) == csel else "Diesen Skater nehmen", 262, 236, 196, 20, true)
-
-
 func draw_shop() -> void:
 	header("Shop")
 	ut(CC.money(Save.d.cash), 80, 12, 13, Color("#ffd166"))
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in SHOPTABS.size():
 		btn("tab%d" % i, SHOPTABS[i], 16 + i * 62, 32, 58, 18, tab == i)
-	var ci := int(Save.d.char)
-	var ch: Dictionary = Data.CHARS[ci]
+	var ci := Data.ME
+	var ch: Dictionary = Data.char_at(ci)
 	var cs := Save.char_save(ch.id)
 	var rows := shop_rows()
 	panel(16, 54, 300, 208, 0.92)
@@ -2130,7 +2067,7 @@ func draw_shop() -> void:
 		else:
 			ut(r.label, 26, y + 6, 9, Color.WHITE)
 			ut((LD("Kapitel %d", "Chapter %d") % Story.CH[r.story].n) if r.get("story", "") != "" else "Sponsor" if r.get("sponsor", false) else ("Aktiv" if r.eq else ("Besitzt du" if r.owned else CC.money(r.cost))), 306, y + 6, 9, Color("#3ddc97") if r.eq else (Color("#7cc4ff") if r.owned else (Color("#ffd166") if cash >= r.cost else Color("#ff6b81"))), "right")
-			if tab == 3:
+			if tab == 2:
 				var b: Dictionary = r.b
 				R(150, y + 9, 70, 4, CC.rgb(CC.hsv2rgb(b.h, b.s, minf(1, 0.75 * b.vm))))
 				R(150, y + 8, 70, 1, Color("#2a2236"))
@@ -2139,22 +2076,21 @@ func draw_shop() -> void:
 		btn("dn", "▼", 290, 32, 26, 18, false)
 		btn("up", "▲", 262, 32, 26, 18, false)
 	panel(324, 54, 140, 208, 0.92)
-	var skin_prev: int = rows[ssel].i if (tab == 2 and ssel < rows.size()) else int(cs.skin)
-	portrait_draw(ci, skin_prev, 354, 60, 130)
+	portrait_draw(ci, 0, 354, 60, 130)
 	ut(ch.name, 394, 194, 9, Color.WHITE, "center")
-	btn("char", "Skater wechseln", 330, 236, 128, 20, false)
-	ut(["Upgrades für diesen Skater", "Danach im Trickset zuweisen", "Outfits für diesen Skater", "Boards für alle Skater"][tab], 394, 208, 6, Color(1, 1, 1, 0.75), "center", 600)
+	btn("char", "Skater umbauen", 330, 236, 128, 20, false)
+	ut(["Upgrades für deinen Skater", "Danach im Trickset zuweisen", "Neue Boards zum Fahren"][tab], 394, 208, 6, Color(1, 1, 1, 0.75), "center", 600)
 	ut("Tippen: wählen · nochmal: kaufen" if is_touch else "←→ Tab · ↑↓ wählen · Enter kaufen", 394, 220, 6, Color(1, 1, 1, 0.6), "center", 600)
 
 
 func draw_tricks() -> void:
-	var ci := int(Save.d.char)
-	header("Trickset · " + Data.CHARS[ci].name)
+	var ci := Data.ME
+	header("Trickset")
 	btn("back", "‹ Zurück", 380, 8, 84, 18, false)
 	for i in Data.TCATS.size():
 		btn("cat%d" % i, Data.TCATS[i][1], 16 + i * 90, 32, 86, 18, tcat == i)
 	var cat: String = Data.TCATS[tcat][0]
-	var sl: Dictionary = Save.char_save(Data.CHARS[ci].id).slots[cat]
+	var sl: Dictionary = Save.char_save(Data.char_at(ci).id).slots[cat]
 	var slots := t_slots()
 	panel(16, 56, 250, 206, 0.92)
 	if cat == "special":
@@ -2169,12 +2105,14 @@ func draw_tricks() -> void:
 			ut(lab[k], 30, y + 4, 8, INK if inv else Color("#7cc4ff"), "left", 600, inv)
 			var tr = Data.TRICKS.get(sl.get(k, ""), null)
 			ut(tr.n if tr else "—", 30, y + 18, 11, INK if inv else Color.WHITE, "left", 700, inv)
-		var sg := Data.sig_trick(Data.CHARS[ci].id)
-		if not sg.is_empty():
-			var have := Save.total_goals()
-			var free: bool = have >= int(sg.need)
-			var cond := ("  (from %d goals, now %d)" if Loc.lang == "en" else "  (ab %d Zielen, jetzt %d)") % [int(sg.need), have]
-			ut(Loc.RAW + "Signature: " + Loc.T(sg.n) + (" ✓" if free else cond), 30, 234, 7, Color("#ff9ff3"), "left", 700)
+		# Signature-Tricks der Crew: der nächste, der noch fehlt
+		var have := Save.total_goals()
+		var line := Loc.RAW + ("All signature tricks unlocked ✓" if Loc.lang == "en" else "Alle Signature-Tricks frei ✓")
+		for sg in Data.sig_tricks():
+			if have < int(sg.need):
+				line = Loc.RAW + "Signature: " + Loc.T(sg.n) + ("  (from %d goals, now %d)" if Loc.lang == "en" else "  (ab %d Zielen, jetzt %d)") % [int(sg.need), have]
+				break
+		ut(line, 30, 234, 7, Color("#ff9ff3"), "left", 700)
 		ut("Special nur bei vollem Special-Balken", 30, 246, 7, Color(1, 1, 1, 0.65), "left", 600)
 	else:
 		var key := {"flip": "J", "grab": "K", "grind": "L", "lip": "L"}

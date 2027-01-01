@@ -62,6 +62,14 @@ func _ready() -> void:
 			var mt := Node.new()
 			mt.set_script(load("res://scripts/dev/mptest.gd"))
 			add_child(mt)
+	if "--looktest" in OS.get_cmdline_user_args():
+		var lkt := Node.new()
+		lkt.set_script(load("res://scripts/dev/looktest.gd"))
+		add_child(lkt)
+	if "--bautest" in OS.get_cmdline_user_args():
+		var bt := Node.new()
+		bt.set_script(load("res://scripts/dev/bautest.gd"))
+		add_child(bt)
 	if "--trickshow" in OS.get_cmdline_user_args():
 		var tsw := Node.new()
 		tsw.set_script(load("res://scripts/dev/trickshow.gd"))
@@ -426,8 +434,8 @@ func _process(d: float) -> void:
 			ui.ui_event(e)
 	if state == "loading":
 		load_req.t += 1
-		if load_req.t == 1 and Save.d.get("px_look", true) and PixelSkater.TABLE.has(Data.CHARS[int(Save.d.char)].id):
-			PixelSkater.load_net(Data.CHARS[int(Save.d.char)].id)
+		if load_req.t == 1:
+			PixelSkater.load_net(Look.mein().k, true)
 		if load_req.t == 2:
 			if load_req.opts.has("park"):
 				set_level(Park.build(load_req.opts.park))
@@ -528,7 +536,7 @@ func _dbg(cmd: String) -> void:
 		if dbg_ov > 0:
 			SkatePiece.lazy_pump(Rect2(-100000, -100000, 200000, 200000), 0)
 	elif cmd.begins_with("char:"):
-		Save.d.char = int(cmd.substr(5))
+		Save.d.look = Look.vorlage(["kai", "mila", "theo", "yuki", "bruno"][clampi(int(cmd.substr(5)), 0, 4)])
 	elif cmd == "bail":
 		game.bail()
 	elif cmd.begins_with("hp:"):

@@ -371,8 +371,8 @@ func leave() -> void:
 
 
 func _meta() -> Dictionary:
-	var ci := int(Save.d.char)
-	return {"n": my_name(), "c": ci, "k": int(Save.char_save(Data.CHARS[ci].id).skin), "b": int(Save.d.board), "v": VERSION, "r": me.get("r", false), "j": me.get("j", 0)}
+	var ci := Data.ME
+	return {"n": my_name(), "c": ci, "k": Data.stil(), "lk": Look.code(Look.mein()), "b": int(Save.d.board), "v": VERSION, "r": me.get("r", false), "j": me.get("j", 0)}
 
 
 func set_ready(r: bool) -> void:
@@ -548,7 +548,8 @@ func _presence_join(k: String, v) -> void:
 	var mt: Dictionary = metas[-1]
 	var p: Dictionary = peers.get(k, {"buf": [], "last": now, "sc": 0})
 	p.n = Chat.clean_name(str(mt.get("n", "Skater")))
-	p.c = clampi(int(mt.get("c", 0)), 0, Data.CHARS.size() - 1)
+	p.c = clampi(int(mt.get("c", 0)), 0, Data.ME)
+	p.lk = str(mt.get("lk", "")).left(80)
 	p.k = clampi(int(mt.get("k", 0)), 0, 5)
 	p.b = clampi(int(mt.get("b", 0)), 0, Data.BOARDS.size() - 1)
 	p.r = bool(mt.get("r", false))

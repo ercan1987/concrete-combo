@@ -8,7 +8,7 @@ func _f(n: int) -> void:
 func _run() -> void:
 	var main = get_parent()
 	Save.d.diff = 1
-	Save.d.char = 0
+	Save.d.look = Look.vorlage("kai")
 	await _f(5)
 	main.start_level(0, "free")
 	await _f(12)
@@ -31,10 +31,10 @@ func _run() -> void:
 	Save.d.goals = {"x": {"a": true, "b": true, "c": true, "d": true, "e": true, "f": true}}
 	print("FT sig kai owns=%s" % Data.owns_trick("sig_kai"))
 	g._sig_unlock_check()
-	print("FT sig slot=%s" % Save.char_save("kai").slots.special.flip)
+	print("FT sig slot=%s" % Save.char_save("me").slots.special.flip)
 	Save.d.char = 1
 	print("FT sig als mila owns=%s" % Data.owns_trick("sig_kai"))
-	Save.d.char = 0
+	Save.d.look = Look.vorlage("kai")
 	Save.d.goals = keep
 	# 3) Statistik
 	Stats.set_consent(true)

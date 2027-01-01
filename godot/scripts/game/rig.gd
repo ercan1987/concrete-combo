@@ -48,6 +48,8 @@ var prims: Array = []
 var show_board := true
 ## Gezeichneter Sprite-Satz (siehe pixel_skater.gd); leer = Figur wird aus Formen gezeichnet
 var sheet := ""
+## Aussehen aus dem Baukasten (Look); leer = alte Darstellung aus Formen (Passanten, Figuren im Adventure)
+var look := {}
 var skin := 0
 var last_st := {}
 
@@ -95,8 +97,10 @@ func has_x(x: String) -> bool:
 func setup(char_idx: int, skin_idx: int, board_idx: int) -> void:
 	ci = char_idx
 	skin = skin_idx
-	var ch: Dictionary = Data.CHARS[char_idx]
+	var ch: Dictionary = Data.char_at(char_idx)
 	sheet = ch.id
+	# der eigene Skater trägt, was im Baukasten eingestellt ist, die Crew ihre Vorlage
+	look = Look.mein() if char_idx >= Data.ME else Look.vorlage(ch.id)
 	var sk: Dictionary = ch.skins[skin] if skin < ch.skins.size() else ch.skins[0]
 	hair_style = HAIR.get(ch.id, "spiky")
 	k = SCALE.get(ch.id, 1.0)
@@ -128,6 +132,7 @@ func setup(char_idx: int, skin_idx: int, board_idx: int) -> void:
 ## Passanten: schlichtes, zufällig variiertes Design (damit sie nicht wie die Profis aussehen)
 func generic(seed_v: int) -> void:
 	sheet = ""
+	look = {}
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_v
 	D = GENERIC.duplicate()
@@ -143,6 +148,7 @@ func generic(seed_v: int) -> void:
 ## Eigenes Aussehen für Figuren (NPCs): Farben [r,g,b] pro Teil + Frisur + Größe
 func set_look(lk: Dictionary) -> void:
 	sheet = ""
+	look = {}
 	D = GENERIC.duplicate()
 	for key in ["top", "sleeve", "pants", "shoe"]:
 		if lk.get(key + "_t", null) is String:

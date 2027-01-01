@@ -150,8 +150,8 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 	paused = false
 	now = 0.0
 	time_left = 90.0 if rule == "combo" else 120.0
-	ci = int(Save.d.char)
-	PS = Data.derive(Data.CHARS[ci])
+	ci = Data.ME
+	PS = Data.derive(Data.char_at(ci))
 	if mods.has("turbo"):
 		PS.maxPush *= 1.3
 	if mods.has("pop"):
@@ -865,10 +865,13 @@ func _career_unlocks(lid: String, before: int) -> void:
 				toast(Loc.RAW + (("Chapter complete! Board “%s” unlocked" if Loc.lang == "en" else "Kapitel komplett! Board „%s“ freigeschaltet") % Loc.T(Data.BOARDS[bi].name)), Color("#ff9ff3"))
 
 
-## Signature-Trick der aktuellen Figur gerade freigeschaltet? Dann melden und in den Special-Slot legen.
+## Signature-Trick eines Crew-Mitglieds gerade freigeschaltet? Dann melden und in den Special-Slot legen.
 func _sig_unlock_check() -> void:
-	var tr := Data.sig_trick(Data.ch().id)
-	if tr.is_empty() or Save.total_goals() != int(tr.need):
+	var tr := {}
+	for q in Data.sig_tricks():
+		if Save.total_goals() == int(q.need):
+			tr = q
+	if tr.is_empty():
 		return
 	var sl: Dictionary = Save.char_save(Data.ch().id).slots
 	sl["special"][tr.sub] = tr.id
@@ -2508,7 +2511,7 @@ func _post_online() -> void:
 		return
 	post_state = "Wird eingetragen …"
 	var gh := rec.encode() if mode == "daily" else ""
-	var ok: bool = await Net.post(board, "career" if board.begins_with("park-") else mode, final_score, Data.CHARS[ci].id, gh, now)
+	var ok: bool = await Net.post(board, "career" if board.begins_with("park-") else mode, final_score, Data.CHARS[Data.stil()].id, gh, now)
 	if ok:
 		post_state = "In der Bestenliste eingetragen!"
 	elif Net.last_post == "implausible":

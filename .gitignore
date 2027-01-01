@@ -4,3 +4,4 @@ godot/.godot/
 build/
 *.tmp
 dist/
+__pycache__/

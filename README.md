@@ -5,7 +5,7 @@ Top-Down-Pixel-Skateboardspiel, gebaut mit der **Godot Engine 4.7** und als Web-
 **Spielen:** https://ercan1987.github.io/concrete-combo/
 
 ## Inhalt
-- 5 Skater mit eigenen Stärken (Artstil aus dem eigenen Sprite-Sheet), Outfits und Boards
+- Ein eigener Skater aus dem Baukasten „Mein Skater“: männlich oder weiblich, Gesicht, Frisur, Bart, Mütze, Brille, Kleidung, Muster, Farben, Rückenteile; 5 Fahrstile, Boards
 - 10 Level (stark erweitert) mit je über 20 Zielen, Geld und Freischaltungen
 - Über 90 Tricks (Flips, Grabs, Grinds, Lip Tricks, Specials) – im Shop kaufen und im Trickset auf Tasten legen
 - 3 Schwierigkeitsstufen (Einsteiger / Normal / Profi)
@@ -44,7 +44,7 @@ Hauptmenü → **Online**:
 
 Challenges: Alle außer dem Host drücken **Bereit**. Der Host kann erst starten, wenn **mindestens 2 Spieler** da und **alle bereit** sind. Dann laden alle dasselbe Level, Countdown 3-2-1, Live-Rangliste rechts oben, am Ende Ergebnisliste (Sieger +300 $). Der Host holt alle zurück in den Raum. Verlässt der Host den Raum, wird automatisch der nächste Spieler Host. Free-Skate-Sessions: Wer später kommt, steigt direkt ein.
 
-- Mitspieler mit Outfit, Board, Namensschild und Trick-Animationen; Pfeile am Bildrand zeigen, wo die anderen sind.
+- Mitspieler mit ihrem selbst gebauten Skater, Board, Namensschild und Trick-Animationen; Pfeile am Bildrand zeigen, wo die anderen sind.
 - Chat: **Enter** oder **T** (Handy: Sprechblase). Filter für Schimpfwörter und Links, Stummschalten im Raum oder Pausemenü. Nichts wird gespeichert.
 - Technik: Supabase Realtime (Presence + Broadcast) direkt aus Godot (`scripts/autoload/mp.gd`, Oberfläche `scripts/ui/online_ui.gd`). Raumliste = Presence im Kanal `cc-lobby`. Gratis-Tarif: 200 Verbindungen, 100 Nachrichten/s, 2 Mio./Monat – die Senderate passt sich der Raumgröße an.
 - Lokaler Test ohne Internet: `python3 tools/mock_realtime.py`, dann Instanzen mit `-- --mptest2=A` … `D --mp=ws://127.0.0.1:8765`.
@@ -121,7 +121,7 @@ Die Level liegen in `godot/scenes/levels/`. Jedes Teil ist ein eigener Node und 
 ### Weitere Stellen
 - **Tricks, Preise, Skater, Boards, Schwierigkeit:** `godot/scripts/autoload/data.gd`
 - **Musik:** `.ogg`-Dateien in `godot/assets/music/` legen und in `data.gd` bei `TRACKS` eintragen
-- **Skater-Grafik:** `godot/assets/art/skater_atlas.png` (+ `skater_frames.json` für die Frame-Positionen)
+- **Skater-Grafik und Baukasten:** `godot/scripts/figur/look.gd`, `godot/assets/figur/` – Anleitung in `konzept/pixel-look/README.md`, Abschnitt „Baukasten“ (`skater_atlas.png` zeichnet nur noch Passanten)
 - **Bodentexturen:** `godot/assets/art/materials/*.png` (kachelbar, frei übermalbar)
 - **Physik & Tricklogik:** `godot/scripts/game/game.gd`, Menüs & HUD: `godot/scripts/ui/ui.gd`
 

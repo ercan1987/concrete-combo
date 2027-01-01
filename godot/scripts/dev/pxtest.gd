@@ -54,7 +54,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var main = get_parent()
 	Save.d.diff = 1
-	Save.d.char = 0
+	Save.d.look = Look.vorlage("kai")
 	if "menu" in OS.get_cmdline_user_args():
 		for m in ["chars", "options", "shop", "title"]:
 			main.go(m)
@@ -90,7 +90,7 @@ func _run() -> void:
 			if f == 56: Ctl.release("ollie")
 			if f == 62:
 				Ctl.release_all()
-				var sl: Dictionary = Save.char_save("kai").slots.flip
+				var sl: Dictionary = Save.char_save("me").slots.flip
 				for sk in sl:
 					if sl[sk] == "kickflip" and p.st == "air": g._start_flip(sk)
 			await get_tree().process_frame

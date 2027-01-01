@@ -1,18 +1,19 @@
 class_name PixelSkater
 extends Node2D
-## Skater als gezeichnete Pixel-Sprites (Look „Modern“, seit Jan. 2027 als Probe für Kai).
-## Körper: Sprite-Seiten mit Farbnummern (assets/art/kai_modern_<n>.bin = WebP, Tabelle kai_modern.json), erzeugt mit konzept/pixel-look/probe.
-##   Bildpunkt 0 = leer, 1–33 = Farbnummer + 1, +64 = liegt vor dem Board.
-## Board: wird als kleines 3D-Brett zwischen die hintere und die vordere Körperhälfte gezeichnet. Seine Lage gehört zur Haltung
-##   (net.brd: Mitte f/s/u, Drehung yaw/pitch/roll); bei Flips kommt die Drehung aus dem Skelett (TrickAnims), darum passt jeder Flip.
+## Die Spielfigur als Pixel-Sprites (Look „Modern“), zusammengesetzt aus dem Baukasten (scripts/figur/look.gd).
+## Körper: assets/figur/koerper_<m|w>_<n>.bin (WebP). Ein Bildpunkt ist keine Farbe, sondern eine Stelle am Körper (16 Bit):
+##   R = Glied << 4 | Länge t      G = Seite φ << 5 | Stufe << 3 | Stoffrand << 2 | vor dem Board << 1 | vor dem Kopf
+##   Welche Farbe dort liegt, steht im Schnittmuster (Look.kleid); „Stoffrand“ wird nur bei weiter Kleidung gezeigt (sonst schmale, nackte Arme/Beine).
+## Kopf: je Teil (Gesicht, Haare, Mütze …) ein Bogen mit allen Kopfhaltungen, im Shader nach Tiefe übereinandergelegt.
+## Board: kleines 3D-Brett zwischen hinterer und vorderer Körperhälfte. Seine Lage gehört zur Haltung (net.brd: Mitte f/s/u, yaw/pitch/roll);
+##   bei Flips kommt die Drehung aus dem Skelett (TrickAnims), darum passt jeder Flip.
+## Erzeugt mit konzept/pixel-look/probe (koerper.py, koepfe.py, packen2.py).
 ##
 ## Bewegung: Die Haltungen bilden ein Wegenetz (Schlüsselposen + Zwischenbilder je Übergang). _pick sagt, wo auf dem Netz
 ## die Figur gerade sein soll (_on/_at), _walk läuft auf dem kürzesten Weg dorthin. So springt sie nie von Pose zu Pose.
 ## Welcher Trick welche Haltung zeigt, steht in FLIPP, GRABP, GRINDP und LIPP.
 
-const TABLE := {"kai": "res://assets/art/kai_modern.json"}
-const PAGE := "res://assets/art/%s_modern_%d.bin"
-const ANCHOR := Vector2(56, 90)
+const DIR_ := "res://assets/figur/"
 const PX := 1.5          ## Bildpunkte je Skelett-Einheit
 const FORE := 0.75       ## Verkürzung in die Tiefe (Kamera schaut schräg von oben)
 const OUT := Color("#141021")
@@ -61,49 +62,96 @@ const LIPP := {
 	"sp_eggplant": ["one", 180, null], "sig_mila": ["split", 0, null], "sp_onefoot": ["one", 0, null],
 }
 const HAND := {"invert": Vector3(-2.5, 2.5, 0.6), "one": Vector3(-2.5, 2.5, 0.6), "split": Vector3(0, 1.5, 0.6)}      ## stützende Hand beim Handstand
-## Farbstufen im Atlas: Werkstoff × 4 + Stufe (dunkel → hell), 32 = Kontur
-const RAMP := [
-	["#12306e", "#1758a8", "#1f86d8", "#5cb6f2"],   # 0 Haare
-	["#8a4a3a", "#c47a58", "#eba982", "#eba982"],   # 1 Haut
-	["#5e1020", "#8e1722", "#bb2026", "#db4038"],   # 2 Oberteil
-	["#161c40", "#222b5c", "#303c7c", "#46569c"],   # 3 Hose
-	["#7c7f98", "#bcbfd0", "#f2f1ee", "#f2f1ee"],   # 4 Schuhe
-	["#a8641c", "#eaa62c", "#eaa62c", "#eaa62c"],   # 5 Akzent
-	["#141021", "#33344f", "#747a9c", "#747a9c"],   # 6 Kopfhörer
-	["#7c7f98", "#bcbfd0", "#f2f1ee", "#f2f1ee"],   # 7 Hemd
-]
-const PART := {0: "hair", 1: "skin", 2: "jacket", 3: "pants", 5: "acc", 7: "shirt"}
-const SHADER := "shader_type canvas_item;
+const SH_KOERPER := "shader_type canvas_item;
+uniform sampler2D blatt : filter_nearest, repeat_disable;
+uniform sampler2D kleid : filter_nearest, repeat_disable;
 uniform sampler2D pal : filter_nearest, repeat_disable;
 uniform vec4 aura = vec4(0.0);
-uniform float layer = 0.0;
+uniform float lage = 0.0;
+vec4 lies(vec2 uv) {
+	vec2 q = floor(texture(blatt, uv).rg * 255.0 + 0.5);
+	if (q.r < 16.0) return vec4(-1.0);
+	float ph = floor(q.g / 32.0); float r = q.g - ph * 32.0;
+	float st = floor(r / 8.0); r -= st * 8.0;
+	float rand = floor(r / 4.0); r -= rand * 4.0;
+	float fb = floor(r / 2.0);
+	vec3 k = floor(texture(kleid, vec2((q.r + 0.5) / 256.0, (ph + 0.5) / 8.0)).rgb * 255.0 + 0.5);
+	if (rand > 0.5 && k.b < 0.5) return vec4(-1.0);
+	float s = k.g > 7.5 ? k.g - 8.0 : (k.g > 1.5 ? min(st + 1.0, 3.0) : (k.g > 0.5 ? max(st - 1.0, 0.0) : st));
+	return vec4(k.r * 4.0 + s, fb, r - fb * 2.0, 1.0);
+}
+bool dran(vec4 v) { return v.w > 0.0 && (lage > 1.5 ? v.z > 0.5 : abs(v.y - lage) < 0.5); }
 void fragment() {
-	float v = floor(texture(TEXTURE, UV).r * 255.0 + 0.5);
-	float f = step(64.0, v);
+	vec4 v = lies(UV);
 	COLOR = vec4(0.0);
-	if (v > 0.5) {
-		if (abs(f - layer) < 0.5) COLOR = vec4(texture(pal, vec2((v - f * 64.0 - 0.5) / 40.0, 0.5)).rgb, 1.0);
-	} else if (layer < 0.5 && aura.a > 0.0) {
-		float n = 0.0;
-		for (int k = 1; k <= 2; k++) {
-			vec2 d = TEXTURE_PIXEL_SIZE * float(k);
-			n = max(n, texture(TEXTURE, UV + vec2(d.x, 0.0)).r); n = max(n, texture(TEXTURE, UV - vec2(d.x, 0.0)).r);
-			n = max(n, texture(TEXTURE, UV + vec2(0.0, d.y)).r); n = max(n, texture(TEXTURE, UV - vec2(0.0, d.y)).r);
+	if (v.w > 0.0) {
+		if (dran(v)) COLOR = vec4(texture(pal, vec2((v.x + 0.5) / 128.0, 0.5)).rgb, 1.0);
+	} else {
+		vec2 p = TEXTURE_PIXEL_SIZE;
+		vec4 a = lies(UV + vec2(p.x, 0.0)); vec4 b = lies(UV - vec2(p.x, 0.0)); vec4 c = lies(UV + vec2(0.0, p.y)); vec4 d = lies(UV - vec2(0.0, p.y));
+		if (dran(a) || dran(b) || dran(c) || dran(d)) COLOR = vec4(0.078, 0.063, 0.129, 1.0);
+		else if (lage < 0.5 && aura.a > 0.0) {
+			p *= 2.0;
+			if (max(max(lies(UV + vec2(p.x, 0.0)).w, lies(UV - vec2(p.x, 0.0)).w), max(lies(UV + vec2(0.0, p.y)).w, lies(UV - vec2(0.0, p.y)).w)) > 0.0) COLOR = aura;
 		}
-		COLOR = vec4(aura.rgb, aura.a * step(0.001, n));
+	}
+}"
+const SH_KOPF := "shader_type canvas_item;
+uniform sampler2DArray teile : filter_nearest, repeat_disable;
+uniform int anzahl = 1;
+uniform sampler2D pal : filter_nearest, repeat_disable;
+uniform vec4 zelle = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec4 aura = vec4(0.0);
+uniform float lage = 2.0;
+vec3 lies(vec2 uv) {
+	vec3 o = vec3(-1.0, 0.0, 0.0);
+	if (uv.x < zelle.x || uv.y < zelle.y || uv.x > zelle.z || uv.y > zelle.w) return o;
+	float tief = 0.0;
+	for (int i = 0; i < 6; i++) {
+		if (i >= anzahl) break;
+		vec2 q = floor(textureLod(teile, vec3(uv, float(i)), 0.0).rg * 255.0 + 0.5);
+		if (q.r > 0.5 && q.g >= tief) { tief = q.g; o = vec3(floor(q.r / 4.0), mod(q.r, 2.0), 1.0); }
+	}
+	return o;
+}
+bool dran(vec3 v) { return v.z > 0.0 && (lage > 1.5 || abs((1.0 - v.y) - lage) < 0.5); }
+void fragment() {
+	vec3 v = lies(UV);
+	COLOR = vec4(0.0);
+	if (v.z > 0.0) {
+		if (dran(v)) COLOR = vec4(texture(pal, vec2((v.x + 0.5) / 128.0, 0.5)).rgb, 1.0);
+	} else {
+		vec2 p = TEXTURE_PIXEL_SIZE;
+		if (dran(lies(UV + vec2(p.x, 0.0))) || dran(lies(UV - vec2(p.x, 0.0))) || dran(lies(UV + vec2(0.0, p.y))) || dran(lies(UV - vec2(0.0, p.y)))) COLOR = vec4(0.078, 0.063, 0.129, 1.0);
+		else if (lage < 0.5 && aura.a > 0.0) {
+			p *= 2.0;
+			if (max(max(lies(UV + vec2(p.x, 0.0)).z, lies(UV - vec2(p.x, 0.0)).z), max(lies(UV + vec2(0.0, p.y)).z, lies(UV - vec2(0.0, p.y)).z)) > 0.0) COLOR = aura;
+		}
 	}
 }"
 
-static var _sh: Shader
-static var _net := {}     ## Wegenetz je Sprite-Satz (Namen, Kanten, kürzeste Wege, Bildtabelle, Board-Lagen)
-static var _tex := {}     ## Sprite-Seiten je Satz
+static var _shk: Shader
+static var _shh: Shader
+static var _netz := {}    ## gemeinsames Wegenetz (Namen, Kanten, kürzeste Wege, Kopf- und Rumpfhaltung je Bild)
+static var _net := {}     ## je Körper (m/w): Wegenetz + Bildtabelle, Board-Lagen
+static var _tex := {}     ## Körper-Seiten je Körper, geladen bei Bedarf
+static var _bild0 := {}   ## erste Körper-Seite als Rohdaten (für kleine Vorschaubilder)
+static var _teil := {}    ## geladene Kopf- und Rückenteile (Image)
+static var _looks := {}   ## fertige Texturen je Aussehen: {kleid, pal, kpal, rpal, kopf, n, rueck}
+static var _reihe: Array = []
 var holder: Node2D        ## dreht Körper und Board gemeinsam (Salto, Sturzrolle)
+var ruck0: Sprite2D       ## Rucksack, Flügel … hinter dem Körper
+var kopf0: Sprite2D       ## lange Haare hinter dem Körper
 var back: Sprite2D        ## Körperteile hinter dem Board
 var deck_n: Node2D
 var front: Sprite2D       ## Körperteile vor dem Board
+var ruck1: Sprite2D       ## Rucksack … vor dem Körper (man sieht den Rücken)
+var kopf1: Sprite2D
+var vorn: Sprite2D        ## Arme und Beine vor dem Kopf
 var fx_n: Node2D
-var mat: ShaderMaterial
-var mat_f: ShaderMaterial
+var _mk: Array = []       ## Materialien Körper, Kopf, Rücken
+var _mh: Array = []
+var _mr: Array = []
 var net := {}
 # Ort im Wegenetz: zwischen Pose a und b, u Bilder von a entfernt (a == b: genau auf der Pose)
 var na := 0
@@ -122,7 +170,7 @@ var deck_b := Basis.IDENTITY
 var off := Vector2.ZERO   ## Verschiebung, damit die richtige Stelle des Boards auf Rail, Coping oder Boden liegt
 var _grip := 0.0
 var _want_off := Vector2.ZERO
-var _pal_key := ""
+var _look_key := ""
 var _flipped_air := false   ## in diesem Sprung schon geflippt: danach Beine ausstrecken, nicht noch einmal anziehen
 var _pitch := 0.0           ## Restneigung des Boards beim Übergang Absprung -> Flip
 var _last_t := -1.0
@@ -139,31 +187,37 @@ var _aura := Color(0, 0, 0, 0)
 
 
 static func has(rig: SkaterRig) -> bool:
-	return rig.sheet != "" and TABLE.has(rig.sheet) and rig.last_st.get("st", "") != "walk" and Save.d.get("px_look", true)
+	return not rig.look.is_empty() and rig.last_st.get("st", "") != "walk"
 
 
 func _init() -> void:
-	if _sh == null:
-		_sh = Shader.new()
-		_sh.code = SHADER
+	if _shk == null:
+		_shk = Shader.new()
+		_shk.code = SH_KOERPER
+		_shh = Shader.new()
+		_shh.code = SH_KOPF
 	holder = Node2D.new()
 	add_child(holder)
-	mat = ShaderMaterial.new()
-	mat.shader = _sh
-	mat_f = ShaderMaterial.new()
-	mat_f.shader = _sh
-	mat_f.set_shader_parameter("layer", 1.0)
-	back = _sprite(mat)
+	ruck0 = _sprite(_shh, 2.0, _mr)
+	kopf0 = _sprite(_shh, 0.0, _mh)
+	back = _sprite(_shk, 0.0, _mk)
 	deck_n = Node2D.new()
 	holder.add_child(deck_n)
 	deck_n.draw.connect(_draw_deck)
-	front = _sprite(mat_f)
+	front = _sprite(_shk, 1.0, _mk)
+	ruck1 = _sprite(_shh, 2.0, _mr)
+	kopf1 = _sprite(_shh, 1.0, _mh)
+	vorn = _sprite(_shk, 2.0, _mk)
 	fx_n = Node2D.new()
 	add_child(fx_n)
 	fx_n.draw.connect(_draw_fx)
 
 
-func _sprite(m: ShaderMaterial) -> Sprite2D:
+func _sprite(sh: Shader, lage: float, liste: Array) -> Sprite2D:
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("lage", lage)
+	liste.append(m)
 	var b := Sprite2D.new()
 	b.centered = false
 	b.region_enabled = true
@@ -173,37 +227,94 @@ func _sprite(m: ShaderMaterial) -> Sprite2D:
 	return b
 
 
-## Farben des Outfits: gezeichnete Stufen auf die Outfit-Farbe übertragen (Original-Outfit = Farben wie gezeichnet)
-func _palette(rig: SkaterRig) -> void:
-	var key := "%d|%d" % [rig.ci, rig.skin]
-	if key == _pal_key:
+# ---------- Aussehen ----------
+
+static func teil(art: String, name: String) -> Image:
+	var k := art + "_" + name
+	if not _teil.has(k):
+		var img := Image.new()
+		img.load_webp_from_buffer(FileAccess.get_file_as_bytes(DIR_ + "teile/" + k + ".bin"))
+		img.convert(Image.FORMAT_RG8)
+		_teil[k] = img
+	return _teil[k]
+
+
+## Welche Bögen ein Aussehen braucht: [[art, name], …]
+static func kopfteile(l: Dictionary) -> Array:
+	var o := [["gesicht", "%s_%s" % [l.k, l.gesicht]]]
+	if l.haar != "":
+		o.append(["haarhut" if l.hut in MUETZEN else "haar", l.haar])
+	for a in ["bart", "brille", "hals", "hut"]:
+		if l[a] != "":
+			o.append([a, l[a]])
+	return o
+
+
+## Kopfbedeckungen, unter denen die Haare flach anliegen
+const MUETZEN := ["cap", "caph", "trucker", "beanie", "pudel", "bucket", "helm", "kapuze", "bandana", "cowboy", "zylinder", "wikinger"]
+
+
+## Texturen zu einem Aussehen (zwischengespeichert, die letzten zwölf bleiben im Speicher)
+static func texturen(l: Dictionary) -> Dictionary:
+	var k := Look.code(l)
+	if _looks.has(k):
+		return _looks[k]
+	var t := {"kleid": ImageTexture.create_from_image(Look.kleid(l)), "pal": ImageTexture.create_from_image(Look.palette(Look.farben_koerper(l))),
+		"kpal": ImageTexture.create_from_image(Look.palette(Look.farben_kopf(l)))}
+	var bilder: Array[Image] = []
+	for x in kopfteile(l):
+		bilder.append(teil(x[0], x[1]))
+	var ta := Texture2DArray.new()
+	ta.create_from_images(bilder)
+	t.kopf = ta
+	t.n = bilder.size()
+	t.flach = ImageTexture.create_from_image(Image.create(bilder[0].get_width(), bilder[0].get_height(), false, Image.FORMAT_L8))
+	if l.ruecken != "":
+		var r := teil("ruecken", l.ruecken)
+		var rb: Array[Image] = [r]
+		var ra := Texture2DArray.new()
+		ra.create_from_images(rb)
+		t.rueck = ra
+		t.rpal = ImageTexture.create_from_image(Look.palette(Look.farben_ruecken(l)))
+		t.rflach = ImageTexture.create_from_image(Image.create(r.get_width(), r.get_height(), false, Image.FORMAT_L8))
+	_looks[k] = t
+	_reihe.append(k)
+	if _reihe.size() > 12:
+		_looks.erase(_reihe.pop_front())
+	return t
+
+
+func _anziehen(l: Dictionary) -> void:
+	var k := Look.code(l)
+	if k == _look_key:
 		return
-	_pal_key = key
-	var img := Image.create(40, 1, false, Image.FORMAT_RGBA8)
-	for m in RAMP.size():
-		var mid := Color(RAMP[m][2])
-		for j in 4:
-			var c := Color(RAMP[m][j])
-			if rig.skin > 0 and PART.has(m) and rig.C.has(PART[m]):
-				var t: Color = rig.C[PART[m]]
-				if t.v < 0.24:
-					t.v = 0.24       # sonst verschwinden die Falten in der Kontur
-				var s := clampf(t.s + (c.s - mid.s) * 0.5, 0, 1)
-				c = Color.from_hsv(fposmod(t.h + wrapf(c.h - mid.h, -0.5, 0.5) * 0.4, 1.0) if t.s > 0.05 else t.h, s if t.s > 0.05 else t.s, clampf(t.v * c.v / mid.v, 0, 1))
-			img.set_pixel(m * 4 + j, 0, c)
-	img.set_pixel(32, 0, OUT)
-	var tx := ImageTexture.create_from_image(img)
-	mat.set_shader_parameter("pal", tx)
-	mat_f.set_shader_parameter("pal", tx)
+	_look_key = k
+	var t := texturen(l)
+	for m in _mk:
+		m.set_shader_parameter("kleid", t.kleid)
+		m.set_shader_parameter("pal", t.pal)
+	for m in _mh:
+		m.set_shader_parameter("teile", t.kopf)
+		m.set_shader_parameter("anzahl", t.n)
+		m.set_shader_parameter("pal", t.kpal)
+	for sp in [kopf0, kopf1]:
+		sp.texture = t.flach
+	if t.has("rueck"):
+		for m in _mr:
+			m.set_shader_parameter("teile", t.rueck)
+			m.set_shader_parameter("anzahl", 1)
+			m.set_shader_parameter("pal", t.rpal)
+		for sp in [ruck0, ruck1]:
+			sp.texture = t.rflach
 
 
 # ---------- Wegenetz ----------
 
-## Tabelle und Sprite-Seiten laden (einmal je Figur; main ruft das im Ladebildschirm auf, damit es im Spiel nicht hakt)
-static func load_net(key: String) -> Dictionary:
-	if _net.has(key):
-		return _net[key]
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TABLE[key]))
+## Wegenetz und Bildtabellen laden (einmal)
+static func _lade_netz() -> void:
+	if not _netz.is_empty():
+		return
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR_ + "figur.json"))
 	var names: Array = d.posen
 	var n := names.size()
 	var id := {}
@@ -236,15 +347,43 @@ static func load_net(key: String) -> Dictionary:
 				if q < dist[i * n + j]:
 					dist[i * n + j] = q
 					hop[i * n + j] = hop[i * n + m]
-	var pages := []
-	for i in int(d.seiten):
-		var img := Image.new()
-		img.load_webp_from_buffer(FileAccess.get_file_as_bytes(PAGE % [key, i]))
-		img.convert(Image.FORMAT_L8)
-		pages.append(ImageTexture.create_from_image(img))
-	_tex[key] = pages
-	_net[key] = {"n": n, "id": id, "names": names, "edge": edge, "dist": dist, "hop": hop, "box": PackedInt32Array(d.box), "dirs": int(d.ansichten), "brd": PackedFloat32Array(d.brd), "blick": d.blick}
+	var tab := FileAccess.get_file_as_bytes(DIR_ + "figur_tab.bin").decompress(int(d.roh), FileAccess.COMPRESSION_DEFLATE).to_int32_array()
+	var nb_ := int(d.bilder) * int(d.ansichten)
+	_netz = {"n": n, "id": id, "names": names, "edge": edge, "dist": dist, "hop": hop, "dirs": int(d.ansichten), "blick": d.blick, "halt": tab.slice(nb_ * 24), "zelle": d.kopf}
+	for f in 2:
+		var key: String = ["m", "w"][f]
+		var brd := PackedFloat32Array(d.brd)
+		var s := float(d.statur[key])
+		for i in brd.size():
+			if i % 6 < 3:
+				brd[i] *= s
+		var o := _netz.duplicate()
+		o.merge({"box": tab.slice(nb_ * 12 * f, nb_ * 12 * (f + 1)), "brd": brd, "seiten": int(d.seiten[key]), "statur": s})
+		_net[key] = o
+		var leer := []
+		leer.resize(int(d.seiten[key]))
+		_tex[key] = leer
+
+
+## Netz eines Körpers ("m"/"w"); alles = auch alle Bildseiten (Ladebildschirm, damit es im Spiel nicht hakt)
+static func load_net(key: String, alles := false) -> Dictionary:
+	_lade_netz()
+	if alles:
+		for i in int(_net[key].seiten):
+			_seite(key, i)
 	return _net[key]
+
+
+static func _seite(key: String, i: int) -> Texture2D:
+	if _tex[key][i] == null:
+		var img := Image.new()
+		img.load_webp_from_buffer(FileAccess.get_file_as_bytes("%skoerper_%s_%d.bin" % [DIR_, key, i]))
+		img.convert(Image.FORMAT_RG8)
+		if i == 0:
+			_bild0[key] = img.get_data()
+			_bild0[key + "w"] = img.get_width()
+		_tex[key][i] = ImageTexture.create_from_image(img)
+	return _tex[key][i]
 
 
 func _len(a: int, b: int) -> float:
@@ -580,23 +719,41 @@ static func rotb(yaw: float, pitch: float, roll: float) -> Basis:
 
 
 func refresh(rig: SkaterRig, o: Vector2, aura: Color) -> void:
-	net = load_net(rig.sheet)
-	_palette(rig)
+	var kp: String = rig.look.k
+	net = load_net(kp)
+	_anziehen(rig.look)
 	var dt := clampf(rig.t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
 	_last_t = rig.t
 	_pick(rig, dt)
 	_rig = rig
 	_o = o + off
 	_aura = aura
-	var q: int = (_frame() * net.dirs + dir) * 7
+	var nr: int = _frame() * net.dirs + dir
+	var q: int = nr * 12
 	var bx: PackedInt32Array = net.box
+	var fuss := o + off
+	var tx := _seite(kp, bx[q])
 	var rg := Rect2(bx[q + 1], bx[q + 2], bx[q + 3], bx[q + 4])
-	var at := o + off + Vector2(bx[q + 5], bx[q + 6]) - ANCHOR       # linke obere Ecke, bezogen auf den Fußpunkt
-	for sp in [back, front]:
-		sp.texture = _tex[rig.sheet][bx[q]]
+	for i in 3:
+		var sp: Sprite2D = [back, front, vorn][i]
+		sp.texture = tx
 		sp.region_rect = rg
-		sp.position = at
-	mat.set_shader_parameter("aura", aura)
+		sp.position = fuss + Vector2(bx[q + 5], bx[q + 6])
+		_mk[i].set_shader_parameter("blatt", tx)
+		_mk[i].set_shader_parameter("aura", aura)
+	# Kopf und Rücken: Haltung aus dem Sammelbuch
+	_teil_setzen([kopf0, kopf1], _mh, net.halt[nr * 2], fuss + Vector2(bx[q + 7], bx[q + 8]), aura)
+	var fl: int = bx[q + 11]
+	var rk: bool = rig.look.ruecken != ""
+	ruck0.visible = rk and (fl & 1) == 0
+	ruck1.visible = rk and (fl & 1) == 1
+	if rk:
+		_teil_setzen([ruck0, ruck1], _mr, net.halt[nr * 2 + 1], fuss + Vector2(bx[q + 9], bx[q + 10]), Color(0, 0, 0, 0))
+	# Board vor dem Kopf (über den Kopf gehalten, hochgezogen)
+	var bv := 1 if (fl & 2) != 0 and not _flip else 0
+	deck_n.z_index = bv
+	front.z_index = bv * 2
+	vorn.z_index = bv * 3
 	# Salto / Rolle: um die Körpermitte, in Blickrichtung vorwärts
 	var r := 0.0
 	if spin != 0.0:
@@ -606,6 +763,103 @@ func refresh(rig: SkaterRig, o: Vector2, aura: Color) -> void:
 	holder.position = piv - piv.rotated(r)
 	deck_n.queue_redraw()
 	fx_n.queue_redraw()
+
+
+func _teil_setzen(sp: Array, mats: Array, nr: int, at: Vector2, aura: Color) -> void:
+	var z: Array = net.zelle
+	var w := float(z[0]); var h := float(z[1])
+	var rg := Rect2(float(nr % int(z[4])) * w, float(nr / int(z[4])) * h, w, h)
+	var gr: Vector2 = sp[0].texture.get_size()
+	var ze := Vector4((rg.position.x + 0.1) / gr.x, (rg.position.y + 0.1) / gr.y, (rg.end.x - 0.1) / gr.x, (rg.end.y - 0.1) / gr.y)
+	for i in sp.size():
+		sp[i].region_rect = rg
+		sp[i].position = at - Vector2(float(z[2]), float(z[3]))
+		mats[i].set_shader_parameter("zelle", ze)
+		mats[i].set_shader_parameter("aura", aura)
+
+
+## Kleines Standbild ohne Grafikkarte (Knöpfe im Baukasten, Listen). pose muss auf der ersten Seite liegen (ride, crouch, push…, land).
+## aus = Ausschnitt in Bildpunkten, bezogen auf den Fußpunkt der Figur
+static func bild(l: Dictionary, aus: Rect2i, pose := "ride", ansicht := 2, koerper := true, kopf := true) -> Image:
+	_lade_netz()
+	var kp: String = l.k
+	_seite(kp, 0)
+	var nt: Dictionary = _net[kp]
+	var nr: int = int(nt.id[pose]) * int(nt.dirs) + ansicht
+	var bx: PackedInt32Array = nt.box
+	var q := nr * 12
+	var W := aus.size.x
+	var H := aus.size.y
+	var px := PackedByteArray()          # RGBA
+	px.resize(W * H * 4)
+	var sch := PackedByteArray()         # 1 = Körper, 2 = Körper vor dem Kopf
+	sch.resize(W * H)
+	if koerper:
+		var kl := Look.kleid(l).get_data()
+		var pal := Look.palette(Look.farben_koerper(l)).get_data()
+		var src: PackedByteArray = _bild0[kp]
+		var bw: int = _bild0[kp + "w"]
+		var ox := bx[q + 5] - aus.position.x
+		var oy := bx[q + 6] - aus.position.y
+		for y in range(maxi(0, -oy), mini(bx[q + 4], H - oy)):
+			var zi := ((bx[q + 2] + y) * bw + bx[q + 1]) * 2
+			var di := (y + oy) * W + ox
+			for x in range(maxi(0, -ox), mini(bx[q + 3], W - ox)):
+				var r := src[zi + x * 2]
+				if r < 16:
+					continue
+				var g := src[zi + x * 2 + 1]
+				var ki := ((g >> 5) * 256 + r) * 4
+				if (g & 4) != 0 and kl[ki + 2] == 0:
+					continue
+				var st := (g >> 3) & 3
+				var m := kl[ki + 1]
+				if m >= 8: st = m - 8
+				elif m == 2: st = mini(st + 1, 3)
+				elif m == 1: st = maxi(st - 1, 0)
+				var pi_ := (kl[ki] * 4 + st) * 4
+				var o := (di + x) * 4
+				px[o] = pal[pi_]; px[o + 1] = pal[pi_ + 1]; px[o + 2] = pal[pi_ + 2]; px[o + 3] = 255
+				sch[di + x] = 2 if (g & 1) != 0 else 1
+	if kopf:
+		var z: Array = nt.zelle
+		var zw := int(z[0]); var zh := int(z[1]); var sp := int(z[4])
+		var lagen := [[kopfteile(l), Look.palette(Look.farben_kopf(l)), int(nt.halt[nr * 2]), bx[q + 7], bx[q + 8], false]]
+		if l.ruecken != "" and koerper:
+			lagen.push_front([[["ruecken", l.ruecken]], Look.palette(Look.farben_ruecken(l)), int(nt.halt[nr * 2 + 1]), bx[q + 9], bx[q + 10], (bx[q + 11] & 1) == 0])
+		for la in lagen:
+			var pal: PackedByteArray = la[1].get_data()
+			var ecke := ((int(la[2]) / sp) * zh * zw * sp + (int(la[2]) % sp) * zw) * 2
+			var bogen: Array[PackedByteArray] = []
+			for x in la[0]:
+				bogen.append(teil(x[0], x[1]).get_data())
+			var ox := int(la[3]) - int(z[2]) - aus.position.x
+			var oy := int(la[4]) - int(z[3]) - aus.position.y
+			for y in range(maxi(0, -oy), mini(zh, H - oy)):
+				for x in range(maxi(0, -ox), mini(zw, W - ox)):
+					var i := ecke + (y * zw * sp + x) * 2
+					var tief := 0
+					var code := 0
+					for b in bogen:
+						if b[i] > 0 and b[i + 1] >= tief:
+							tief = b[i + 1]
+							code = b[i]
+					if code == 0:
+						continue
+					var d := (y + oy) * W + x + ox
+					if sch[d] == 2 or (sch[d] == 1 and ((code & 1) != 0 or la[5])):
+						continue
+					var pi_ := (code >> 2) * 4
+					d *= 4
+					px[d] = pal[pi_]; px[d + 1] = pal[pi_ + 1]; px[d + 2] = pal[pi_ + 2]; px[d + 3] = 255
+	# Kontur
+	var aus_ := px.duplicate()
+	for y in range(1, H - 1):
+		for x in range(1, W - 1):
+			var i := (y * W + x) * 4
+			if px[i + 3] == 0 and (px[i - 1] > 0 or px[i + 7] > 0 or px[i + 3 - W * 4] > 0 or px[i + 3 + W * 4] > 0):
+				aus_[i] = 20; aus_[i + 1] = 16; aus_[i + 2] = 33; aus_[i + 3] = 255
+	return Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, aus_)
 
 
 # ---------- Board ----------

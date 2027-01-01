@@ -67,7 +67,11 @@ func _free(q: Vector2, r: float) -> bool:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	Save.d.diff = 1
-	Save.d.char = 0
+	var lk := Look.vorlage("kai")
+	for a in OS.get_cmdline_user_args():      # --look=mila oder --look=<Code>
+		if a.begins_with("--look="):
+			lk = Look.vorlage(a.substr(7)) if Look.VORLAGEN.has(a.substr(7)) else Look.lesen(a.substr(7))
+	Save.d.look = lk
 	main.start_level(0, "free")
 	await _f(260)
 	g = main.game

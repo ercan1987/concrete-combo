@@ -6,6 +6,9 @@ extends Node
 const STATS := [["air", "Air"], ["ollie", "Ollie"], ["speed", "Speed"], ["spin", "Spin"], ["landing", "Landung"], ["rail", "Rail-Balance"], ["manual", "Manual-Balance"]]
 
 ## Recolor-Parameter je Kleidungsteil: [Farbton, Sättigung, Helligkeitsfaktor]
+## Die Crew (Story, Vorlagen im Baukasten). Gespielt wird immer der eigene Skater: Nummer ME, siehe char_at().
+const ME := 5
+const STILE := ["Allrounder", "Vert", "Street", "Speed & Spin", "Big Air"]
 const CHARS := [
 	{"id": "kai", "name": "Kai Brenner", "tag": "Allrounder", "bio": "Kopfhörer immer auf, Hoodie immer an. Kann von allem etwas – ideal zum Einstieg.",
 	 "stats": {"air": 6, "ollie": 6, "speed": 6, "spin": 6, "landing": 6, "rail": 6, "manual": 6},
@@ -230,7 +233,24 @@ func gaps_found(lid: String) -> Vector2i:
 
 
 func ch() -> Dictionary:
-	return CHARS[int(Save.d.char)]
+	return char_at(ME)
+
+
+## Crew-Mitglied oder (ab ME) der eigene Skater. Seine Grundwerte kommen vom gewählten Stil (= Werte eines Crew-Mitglieds), Upgrades obendrauf.
+func char_at(i: int) -> Dictionary:
+	if i < ME:
+		return CHARS[clampi(i, 0, CHARS.size() - 1)]
+	var s := stil()
+	return {"id": "me", "name": my_name(), "tag": STILE[s], "bio": "", "stats": CHARS[s].stats, "skins": [{"name": "Baukasten", "cost": 0, "c": {}}]}
+
+
+func stil() -> int:
+	return clampi(int(Save.d.get("stil", Save.d.get("char", 0))), 0, STILE.size() - 1)
+
+
+func my_name() -> String:
+	var n: String = str(Save.d.get("name", ""))
+	return n if n.length() >= 2 else ("Your skater" if Loc.lang == "en" else "Dein Skater")
 
 
 func DF() -> Dictionary:
@@ -248,16 +268,18 @@ func upgrade_cost(v: int) -> int:
 func owns_trick(id: String) -> bool:
 	var tr: Dictionary = TRICKS[id]
 	if tr.has("sig"):
-		return tr.sig == ch().id and Save.total_goals() >= int(tr.need)
+		return Save.total_goals() >= int(tr.need)
 	return int(tr.c) == 0 or Save.d.tricks.has(id)
 
 
-## Signature-Trick einer Figur (oder {} wenn keiner)
-func sig_trick(char_id: String) -> Dictionary:
+## Signature-Tricks der Crew, nach nötigen Zielen sortiert
+func sig_tricks() -> Array:
+	var o := []
 	for id in TRICKS:
-		if TRICKS[id].get("sig", "") == char_id:
-			return TRICKS[id]
-	return {}
+		if TRICKS[id].has("sig"):
+			o.append(TRICKS[id])
+	o.sort_custom(func(a, b): return int(a.need) < int(b.need))
+	return o
 
 
 func slot_trick(cat: String, key: String):

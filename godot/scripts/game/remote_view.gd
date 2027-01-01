@@ -18,10 +18,13 @@ func _process(dt: float) -> void:
 	if pe.is_empty():
 		visible = false
 		return
-	var key := "%d-%d-%d" % [pe.c, pe.k, pe.b]
+	var key := "%d-%s-%d" % [pe.c, pe.get("lk", ""), pe.b]
 	if key != _key:
 		canvas.rig = SkaterRig.new()
-		canvas.rig.setup(int(pe.c), int(pe.k), int(pe.b))
+		canvas.rig.setup(mini(int(pe.c), 4), 0, int(pe.b))
+		var lk := Look.lesen(str(pe.get("lk", "")))
+		if not lk.is_empty():
+			canvas.rig.look = lk
 		_key = key
 	_d = MP.peer_state(id)
 	if _d.is_empty():

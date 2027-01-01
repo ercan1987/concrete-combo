@@ -42,8 +42,8 @@ func _process(dt: float) -> void:
 		return
 	var p = game.p
 	var ci: int = game.ci
-	var cs: Dictionary = Save.char_save(Data.CHARS[ci].id)
-	var key := "%d|%d|%d" % [ci, int(cs.skin), int(Save.d.board)]
+	var cs: Dictionary = Save.char_save(Data.char_at(ci).id)
+	var key := "%d|%s|%d" % [ci, str(hash(Save.d.get("look", 0))), int(Save.d.board)]
 	if key != _setup_key:
 		canvas.rig.setup(ci, int(cs.skin), int(Save.d.board))
 		_setup_key = key

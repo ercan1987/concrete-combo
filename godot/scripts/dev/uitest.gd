@@ -24,7 +24,7 @@ func _run() -> void:
 				if st == "profile": ui.ptab = t
 				await _f(3)
 	main.state = "shop"
-	for t in 4:
+	for t in ui.SHOPTABS.size():
 		ui.tab = t
 		await _f(3)
 	for t in 4:

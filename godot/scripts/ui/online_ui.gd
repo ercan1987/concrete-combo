@@ -268,17 +268,17 @@ func draw_room() -> void:
 	ui.panel(16, 40, 210, 176, 0.9)
 	ui.ut("Spieler %d/%d" % [MP.peers.size() + 1, MP.MAX_PLAYERS], 24, 44, 8, Color("#7cc4ff"))
 	var hid := MP.host_id()
-	var rows := [{"id": MP.uid, "n": MP.my_name(), "c": int(Save.d.char), "r": MP.me.r, "me": true}]
+	var rows := [{"id": MP.uid, "n": MP.my_name(), "c": Data.ME, "k": Data.stil(), "r": MP.me.r, "me": true}]
 	for k in MP.peers:
 		var pe: Dictionary = MP.peers[k]
-		rows.append({"id": k, "n": pe.get("n", "?"), "c": int(pe.get("c", 0)), "r": pe.get("r", false), "me": false})
+		rows.append({"id": k, "n": pe.get("n", "?"), "c": int(pe.get("c", 0)), "k": int(pe.get("k", 0)), "r": pe.get("r", false), "me": false})
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var y := 58.0 + i * 19
 		ui.R(22, y, 198, 17, Color(1, 1, 1, 0.06) if not r.me else Color(1, 0.82, 0.4, 0.12))
 		var is_h: bool = r.id == hid
 		ui.ut(str(r.n), 28, y + 2, 8, Color("#ffd166") if is_h else Color.WHITE)
-		ui.ut(Data.CHARS[clampi(int(r.c), 0, 4)].name, 28 + ui.tw(str(r.n), 8) + 6, y + 4, 6, Color(1, 1, 1, 0.5), "left", 600)
+		ui.ut(Data.STILE[clampi(int(r.k), 0, 4)] if int(r.c) >= Data.ME else Data.CHARS[clampi(int(r.c), 0, 4)].name, 28 + ui.tw(str(r.n), 8) + 6, y + 4, 6, Color(1, 1, 1, 0.5), "left", 600)
 		if is_h:
 			ui.ut("Host", 214, y + 4, 7, Color("#ffd166"), "right", 600)
 		elif r.r:

@@ -22,7 +22,7 @@ func _init() -> void:
 func defaults() -> Dictionary:
 	return {"v": 2, "cash": 0, "char": 0, "board": 0, "boards": [0], "chars": {}, "goals": {}, "best": {},
 		"music": true, "sfx": true, "diff": 0, "tricks": [], "track": 0, "name": "", "ghost": true, "lang": "",
-		"vol_music": 8, "vol_sfx": 8, "land_hint": true, "px_look": true, "trick_tag": true, "vib": true, "keys": {}, "window": 0, "tut_done": false,
+		"vol_music": 8, "vol_sfx": 8, "land_hint": true, "trick_tag": true, "vib": true, "keys": {}, "window": 0, "tut_done": false,
 		"touch": {"size": 1, "alpha": 1, "lh": false, "joy": 0, "swipe": true, "haptic": true}}
 
 
@@ -43,11 +43,29 @@ func persist_local() -> void:
 ## Pro-Skater-Daten (Upgrades, Outfits, Trickset)
 func char_save(id: String) -> Dictionary:
 	if not d.chars.has(id):
-		d.chars[id] = {"up": {}, "skin": 0, "skins": [0]}
+		d.chars[id] = _uebernehmen() if id == "me" else {"up": {}, "skin": 0, "skins": [0]}
 	var c: Dictionary = d.chars[id]
 	if not c.has("slots"):
 		c["slots"] = Data.DEFAULT_SLOTS.duplicate(true)
 	return c
+
+
+## Früher gab es fünf einzelne Skater. Der eigene Skater erbt je Wert das beste Upgrade, das Trickset des zuletzt gewählten
+## und das Geld für gekaufte Outfits (die es jetzt im Baukasten gibt).
+func _uebernehmen() -> Dictionary:
+	var me := {"up": {}, "skin": 0, "skins": [0]}
+	var back := 0
+	for i in Data.CHARS.size():
+		var c: Dictionary = d.chars.get(Data.CHARS[i].id, {})
+		for k in c.get("up", {}):
+			me.up[k] = maxi(int(me.up.get(k, 0)), int(c.up[k]))
+		for s in c.get("skins", []):
+			if int(s) < Data.CHARS[i].skins.size():
+				back += int(Data.CHARS[i].skins[int(s)].cost)
+		if i == int(d.get("char", 0)) and c.has("slots"):
+			me["slots"] = c.slots.duplicate(true)
+	d.cash = int(d.cash) + back
+	return me
 
 
 func goals_done(lid: String) -> int:

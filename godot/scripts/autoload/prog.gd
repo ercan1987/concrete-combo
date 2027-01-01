@@ -32,7 +32,7 @@ const ACH := [
 	["cash_10k", "Gut verdient", "Verdiene insgesamt $10.000", "cash_total", 10000, 300],
 	["level_10", "Aufsteiger", "Erreiche Skater-Level 10", "level", 10, 300],
 	["level_25", "Profi", "Erreiche Skater-Level 25", "level", 25, 600],
-	["chars_5", "Team-Player", "Spiele mit allen 5 Skatern", "chars", 5, 250],
+	["chars_5", "Verwandlungskünstler", "Fahre mit 5 verschiedenen Looks", "chars", 5, 250],
 	["bails_100", "Asphaltküsser", "Stürze 100 Mal", "bails", 100, 150],
 	["tapes_5", "Lager-Sammler", "Finde 5 goldene Kugellager", "tapes", 5, 400],
 	["gold_10", "Goldgräber", "Grinde 10 Gold-Kanten", "golds", 10, 300],
@@ -73,7 +73,7 @@ func stat(k: String) -> float:
 	match k:
 		"goals": return Save.total_goals()
 		"level": return level()
-		"chars": return st().get("chars_played", []).size()
+		"chars": return maxi(st().get("chars_played", []).size(), st().get("looks_played", []).size())
 		"gaps": return st().get("gap_names", []).size()
 		"trick_kinds": return st().get("trick_names", []).size()
 		"tapes": return st().get("tapes_found", []).size()
@@ -213,7 +213,8 @@ func finish_run(g) -> Dictionary:
 	x = maxi(x, 25)
 	maxv("best_combo", run.best_combo)
 	add("cash_total", run.cash)
-	add_unique("chars_played", Data.CHARS[g.ci].id)
+	if st().get("looks_played", []).size() < 12:
+		add_unique("looks_played", str(hash(Look.code(Look.mein()))))
 	var ups := give_xp(x)
 	check()
 	Save.persist()
