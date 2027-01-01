@@ -1,6 +1,6 @@
 # Neuer Pixel-Look: Konzeptphase
 
-**Stand 01.01.2027: Look noch nicht entschieden.** Am Spiel selbst ist dafür noch nichts geändert.
+**Stand 01.01.2027: Look entschieden: Nr. 4 Modern.** Als Nächstes folgt die Probe mit Kai (Rollen, Ollie, Kickflip in allen Ansichten).
 
 Auftrag: Die jetzige Grafik, vor allem die Skater, gefällt nicht mehr. Ziel ist echte 2D-Pixel-Art mit sehr vielen
 Sprites für alle Tricks und Ansichten. Zuerst wird nur der Look festgelegt.
