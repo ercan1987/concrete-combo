@@ -20,6 +20,25 @@ func _f(n: int) -> void:
 		await get_tree().process_frame
 
 
+## Ausschnitt um den Skater (Bildschirm-Pixel) speichern; nebenbei mitschreiben, welches Bild gezeigt wird
+var log := PackedStringArray()
+var half := Vector2(110, 130)
+func _shot(nm: String) -> void:
+	await RenderingServer.frame_post_draw
+	var main = get_parent()
+	var g = main.game
+	var img := get_viewport().get_texture().get_image()
+	var k: float = float(img.get_width()) / get_viewport().get_visible_rect().size.x
+	var at2: Vector2 = (main.level.get_global_transform_with_canvas() * Vector2(g.p.x, g.p.y - g.p.z - 30.0)) * k
+	var r := Rect2i(Vector2i((at2 - half).round()), Vector2i(half * 2.0))
+	var out := Image.create(r.size.x, r.size.y, false, img.get_format())
+	out.blit_rect(img, r, Vector2i.ZERO)
+	out.save_png("%s/%s.png" % [dir, nm])
+	var px = g.get("view").canvas.px if g.get("view") != null else null
+	if px != null and px.net.size() > 0:
+		log.append("%s %d %d %s>%s %.2f %s" % [nm, px._frame(), px.dir, px.net.names[px.na], px.net.names[px.nb], px.nu, g.p.st])
+
+
 func _free(g, q: Vector2, r: float) -> bool:
 	var z0: float = g.geo.ground_at(q.x, q.y).h
 	for a in 16:
@@ -75,11 +94,24 @@ func _run() -> void:
 				for sk in sl:
 					if sl[sk] == "kickflip" and p.st == "air": g._start_flip(sk)
 			await get_tree().process_frame
-			if f % 2 == 0:
-				await RenderingServer.frame_post_draw
-				var img := get_viewport().get_texture().get_image()
-				img.save_png("%s/%d_%03d.png" % [dir, d, f / 2])
-				n += 1
+			await _shot("%d_%03d" % [d, f])
+			n += 1
 			if f == 72: print("PX ", d, " st=", p.st, " flip=", p.flip.id if p.flip else "-", " z=", p.z)
+	# Kurvenfahrt: Kreis mit Schub, danach Gegenkurve
+	Ctl.release_all()
+	var pp = g.p
+	pp.st = "ground"; pp.x = at.x - 40; pp.y = at.y + 60; pp.z = 0.0; pp.m = 0.0; pp.hd = 0.0; pp.s = 120.0; pp.vz = 0; pp.flip = null
+	for f in 200:
+		var w := f * 0.035
+		for kk in ["left", "right", "up", "down"]: Ctl.release(kk)
+		if cos(w) > 0.38: Ctl.press("right")
+		if cos(w) < -0.38: Ctl.press("left")
+		if sin(w) > 0.38: Ctl.press("up")
+		if sin(w) < -0.38: Ctl.press("down")
+		await get_tree().process_frame
+		await _shot("k_%03d" % f)
+	Ctl.release_all()
+	var fo := FileAccess.open(dir + "/log.txt", FileAccess.WRITE)
+	fo.store_string("\n".join(log)); fo.close()
 	print("PX DONE ", n)
 	get_tree().quit()

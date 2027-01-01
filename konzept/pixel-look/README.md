@@ -32,29 +32,34 @@ Die Sprites sind Rohlinge: vor dem Einbau Pixel von Hand säubern (Augen, Hände
 Outfits über Palettentausch. Spielfenster 640 × 360, jetzige Skaterbilder rund 48 px hoch.
 
 ## Probe mit Kai (im Spiel)
-- **Was:** 96 gezeichnete Sprites (12 Posen × 8 Ansichten): Fahren, 4 × Anschieben, Aufladen, Absprung, Beine angezogen,
-  Kick, Flip, Fallen, Landen. Rund 62 px hoch, Raster 104 × 112, Anker (52, 88).
-- **Dateien:** `godot/assets/art/kai_modern.png` (Atlas mit Farbnummern: Rotwert / 7 = Nummer, 32 = Kontur),
-  `godot/scripts/game/pixel_skater.gd` (Zustand → Pose/Ansicht, Board, Outfit-Farben), eingehängt in `rig_canvas.gd`.
-- **Board:** wird weiter aus der Board-Stellung des Skeletts gezeichnet, mit Deck, Achsen und Rollen in echten Pixeln.
-  Darum laufen alle 32 Flips schon jetzt mit passender Board-Drehung.
+- **Was:** 1.248 Einzelbilder (78 Haltungen × 16 Ansichten), rund 62 px hoch. 12 gemalte Schlüsselposen, 3 Nebenposen
+  (Mitfedern, Armrudern), 63 Zwischenbilder für 22 Übergänge. Erste Fassung waren 96 Bilder (12 × 8); Ercan fand sie
+  „sehr hakelig“ und wollte doppelt so viele Bilder (01.01.2027).
+- **Dateien:** `godot/assets/art/kai_modern.png` (Atlas mit Farbnummern: Rotwert / 7 = Nummer, 32 = Kontur, 2048 breit),
+  `kai_modern.json` (Posen, Wege, je Bild x/y/b/h/Versatz), `godot/scripts/game/pixel_skater.gd`, eingehängt in `rig_canvas.gd`.
+- **Ablauf:** Die Haltungen bilden ein Wegenetz. `_pick` sagt, wo die Figur sein soll (`_on("pop","kick",0.4)`), `_walk` läuft auf dem
+  kürzesten Weg dorthin. Nie direkt auf eine Pose springen, sonst ruckelt es wieder. Fehlt ein Übergang, in `wege.py` ergänzen.
+- **Board:** wird weiter aus der Board-Stellung des Skeletts gezeichnet, darum laufen alle 32 Flips mit passender Drehung.
 - **Notlösung:** Grabs, Grinds, Manuals, Lip-Tricks und Stürze haben noch keine eigenen Bilder und nutzen die nächstliegende Pose.
   Zu Fuß (Zustand `walk`) wird noch die alte Figur gezeichnet.
 - **Umschalten:** Optionen → „Kai im neuen Look (Probe)“ (`Save.d.px_look`).
-- **Test:** `--pxtest <Ordner>` nimmt alle 8 Richtungen auf, `--pxtest <Ordner> 0 menu` die Menüs.
+- **Test:** `--pxtest <Ordner>` nimmt alle 8 Richtungen und eine Kurvenfahrt auf (je Spielbild ein Ausschnitt + `log.txt` mit gezeigtem Bild),
+  `film2.py` macht daraus ein Video. `--pxtest <Ordner> 0 menu` zeigt die Menüs.
 
 ### So entstehen die Sprites (`probe/`)
-1. `posen.py` rendert je Pose eine Gliederpuppe aus 8 Richtungen (`posen/`), gleiche Projektion wie im Spiel (Tiefe × 0,75).
-2. Canva „Bild erzeugen“ mit zwei Vorlagen: der Posenbogen und das Figurenblatt Modern (MAHfXF2gq8Q).
+1. `posen.py` rendert je Pose eine Gliederpuppe aus 16 Richtungen (`posen/`, `_b` = die acht Zwischen-Ansichten).
+2. Canva „Bild erzeugen“ mit zwei Vorlagen: der Posenbogen und der gemalte Bogen „ride“ (MAHfXlwUK7k, damit die Figur gleich bleibt).
    Auftrag: Puppe durch Kai ersetzen, Anordnung, Pose und Blickrichtung exakt behalten, kein Board. Ergebnis: `gemalt/`.
-   Seiten 15–26 der Canva-Arbeitsdatei DAHfXBpeSDo (Reihenfolge wie in `posen.POSE`).
-3. `bauen.py` richtet die Figuren auf die Puppe aus (Füße zählen am meisten).
-4. `sprites.py` rastert mit festen Farbstufen je Werkstoff, setzt Kontur und Augen → `kai_index.png` (ins Spiel kopieren) und `kai.png`.
+   Canva-Arbeitsdatei DAHfXBpeSDo, Seiten 15–26 (erste acht Ansichten) und 27–40 (`_b`, dazu `push1_neu`, `flip_neu`, die die alten ersetzen).
+3. `zwischen.py align` legt Kopf und Füße jeder Zeichnung auf die Puppe (`align16.json`).
+4. `zwischen.py` erzeugt alle Bilder: Für ein Zwischenbild wird die gemalte Figur Glied für Glied in die Zwischenhaltung bewegt und dann
+   gerastert (feste Farbstufen, Kontur, Augen). Dauer rund 3 Minuten. `reihe.py` zeigt Übergänge als Bilderreihe.
+5. `packen.py` schreibt `kai_modern.png` und `kai_modern.json`, beide nach `godot/assets/art/` kopieren.
 
-Neue Pose = Eintrag in `posen.py`, ein Canva-Bild, Schritte 3 und 4. Neuer Skater = Figurenblatt austauschen, Farbzuordnung in `classify` anpassen.
+Neue Pose = Eintrag in `posen.py` und `wege.py`, zwei Canva-Bilder, Schritte 3 bis 5. Neuer Skater = Figurenblatt austauschen, Farbzuordnung in `classify` anpassen.
 
 ## Nächste Schritte
-1. Rückmeldung von Ercan zur Probe abwarten (Größe, Tempo der Bewegungen, Gesicht).
+1. Rückmeldung von Ercan zur flüssigen Fassung abwarten.
 2. Eigene Posen für Grabs (25), Grinds, Manuals, Lips, Stürze, Gehen.
 3. Mila, Theo, Yuki, Bruno.
 4. Level-Grafik an den Look anpassen.

@@ -14,10 +14,10 @@ def prep(key):
     near_bg=cv2.dilate((~fg).astype(np.uint8),np.ones((11,11),np.uint8))>0
     edge=cv2.dilate((~fg).astype(np.uint8),np.ones((5,5),np.uint8))>0            # Mischfarben zwischen Kontur und Hintergrund
     line=fg&((near_bg&(L<78))|edge); return im,fg,mat,L,line
-SRC={k:prep(k) for k in posen.POSE}
+SRC={}
 def figure(key,i):
     """-> Material- und Helligkeitsraster (H,W)"""
-    im,fg,mat,L,line=SRC[key]; s,off=A[key]; dx,dy=off[i]; cx,cy=(i%4)*CW,(i//4)*CH; rm,part=refmap(key,posen.DIR[i])
+    im,fg,mat,L,line=SRC.setdefault(key,None) or prep(key); s,off=A[key]; dx,dy=off[i]; cx,cy=(i%4)*CW,(i//4)*CH; rm,part=refmap(key,posen.DIR[i])
     # Bogen in den Raum der Puppe holen (nächster Nachbar, damit nichts verschmiert)
     M=np.float32([[s,0,cx+OX-OX*s+dx*s],[0,s,cy+OY-OY*s+dy*s]]); sz=(int(CW)+1,int(CH)+1)
     wp=lambda a,b=0: cv2.warpAffine(a,M,sz,flags=cv2.INTER_NEAREST|cv2.WARP_INVERSE_MAP,borderValue=b)
