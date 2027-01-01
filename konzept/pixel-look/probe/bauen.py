@@ -1,9 +1,9 @@
-"""Gemalte Bögen (src/<pose>.png) -> echte Pixel-Sprites: auf die Posenvorlage ausrichten, festes Raster, feste Farbstufen je Material."""
+"""Gemalte Bögen (gemalt/<pose>.jpg) -> echte Pixel-Sprites: auf die Posenvorlage ausrichten, festes Raster, feste Farbstufen je Material."""
 import numpy as np, cv2, json, sys
 import puppe, posen
 K=1343/1440; PX=1.5; SC=posen.SC*K; CELL=SC/PX
 CW,CH=480*K,720*K; OX,OY=240*K,600*K
-W,H,AX,AY=104,112,52,88                   # Sprite-Leinwand und Ankerpunkt (Boden unter dem Board)
+W,H,AX,AY=112,118,56,90                   # Sprite-Leinwand und Ankerpunkt (Boden unter dem Board)
 MAT=['hair','skin','red','jean','white','yellow','dark']
 REFMAT={'hair':0,'skin':1,'red':2,'redd':2,'jean':3,'shoe':4,'sole':5,'phone':6,'white':4,'eye':6}
 def refmap(key,hd):
@@ -52,3 +52,10 @@ def classify(im,fg,refm,T):
     yel=(h>=28)&(h<60)&(s>.55)&(v>.5); wht=(s<.24)&(v>.42)
     out[fg]=6; out[fg&wht]=4; out[fg&skin]=1; out[fg&red]=2; out[fg&yel]=5; out[fg&blue]=3
     return out,blue
+def load(key):
+    im=cv2.imread(f'gemalt/{key}.jpg'); fg=fgmask(im); refs=[refmap(key,d) for d in posen.DIR]; mat,_=classify(im,fg,None,None); iou,s,off=align(fg,refs,mat); return im,fg,refs,iou,s,off
+if __name__=='__main__':
+    D={}
+    for key in posen.POSE:
+        im,fg,refs,iou,s,off=load(key); D[key]=(s,off); print(key,'Deckung %.3f  Maßstab %.2f'%(iou,s),off)
+    json.dump({k:[float(s),[[int(a) for a in o] for o in off]] for k,(s,off) in D.items()},open('align.json','w'))

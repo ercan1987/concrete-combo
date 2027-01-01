@@ -1,21 +1,66 @@
 class_name PixelSkater
 extends Node2D
 ## Skater als gezeichnete Pixel-Sprites (Look „Modern“, seit Jan. 2027 als Probe für Kai).
-## Körper: Sprite-Atlas mit Farbnummern (assets/art/kai_modern.png + .json, 78 Haltungen × 16 Ansichten, erzeugt mit konzept/pixel-look/probe).
-## Board: wird weiterhin aus der Board-Stellung des Rigs gezeichnet – dadurch passt jeder Flip ohne eigene Bilder.
+## Körper: Sprite-Seiten mit Farbnummern (assets/art/kai_modern_<n>.bin = WebP, Tabelle kai_modern.json), erzeugt mit konzept/pixel-look/probe.
+##   Bildpunkt 0 = leer, 1–33 = Farbnummer + 1, +64 = liegt vor dem Board.
+## Board: wird als kleines 3D-Brett zwischen die hintere und die vordere Körperhälfte gezeichnet. Seine Lage gehört zur Haltung
+##   (net.brd: Mitte f/s/u, Drehung yaw/pitch/roll); bei Flips kommt die Drehung aus dem Skelett (TrickAnims), darum passt jeder Flip.
 ##
 ## Bewegung: Die Haltungen bilden ein Wegenetz (Schlüsselposen + Zwischenbilder je Übergang). _pick sagt, wo auf dem Netz
 ## die Figur gerade sein soll (_on/_at), _walk läuft auf dem kürzesten Weg dorthin. So springt sie nie von Pose zu Pose.
-## Zustände ohne eigene Bilder nutzen die nächstliegende Pose.
+## Welcher Trick welche Haltung zeigt, steht in FLIPP, GRABP, GRINDP und LIPP.
 
-const ATLAS := {"kai": preload("res://assets/art/kai_modern.png")}
 const TABLE := {"kai": "res://assets/art/kai_modern.json"}
-const ANCHOR := Vector2(52, 88)
+const PAGE := "res://assets/art/%s_modern_%d.bin"
+const ANCHOR := Vector2(56, 90)
 const PX := 1.5          ## Bildpunkte je Skelett-Einheit
 const FORE := 0.75       ## Verkürzung in die Tiefe (Kamera schaut schräg von oben)
 const OUT := Color("#141021")
-## Höhe (u) und Neigung (Grad) des Boards, solange die Füße darauf stehen – passend zur gezeichneten Pose (sonst 5.0 / 0)
-const DECK := {"pop": [9.6, -25.5], "tuck": [9.4, 0.0], "tuck2": [9.4, 0.0], "fall": [6.4, 0.0], "fall2": [6.4, 0.0]}
+## Flip → [Haltung beim Wegkicken, Haltung am höchsten Punkt]
+const FLIPP := {
+	"kickflip": ["kick", "flip"], "heelflip": ["heel", "flip"], "shove": ["scoop", "flip"], "impossible": ["imp", "imp"],
+	"varial": ["scoop", "flip"], "hardflip": ["hard", "flip"], "treflip": ["scoop", "star"], "shove360": ["scoop", "star"],
+	"varialheel": ["heel", "flip"], "doublekick": ["kick", "star"], "doubleheel": ["heel", "star"], "inward": ["heel", "flip"],
+	"laser": ["heel", "star"], "bigspin": ["scoop", "pirou"], "ollienorth": ["north", "north"], "olliesouth": ["south", "south"],
+	"bodyvarial": ["pirou", "pirou"], "kfbv": ["kick", "pirou"], "hospital": ["kick", "star"], "dolphin": ["hard", "flip"],
+	"fingerflip": ["nosegrab", "flip"], "fsflip": ["kick", "pirou"], "shove540": ["scoop", "star"], "triplekick": ["kick", "star"],
+	"nollieflip": ["kick", "flip"], "treheel": ["heel", "star"], "sp_underflip": ["kick", "star"], "sig_kai": ["kick", "pirou"],
+	"sig_yuki": ["scoop", "pirou"], "sp_doublehard": ["hard", "star"], "sp_ghettobird": ["hard", "pirou"],
+}
+## Grab → [Haltung, Haltung nach längerem Halten]
+const GRABP := {
+	"method": ["method", "method_t"], "melon": ["melon", "melon_t"], "indy": ["indy", "indy_t"], "nosegrab": ["nosegrab", "nosegrab_t"],
+	"tailgrab": ["tailgrab", "tailgrab_t"], "crossbone": ["crossbone", "crossbone_t"], "japan": ["japan", "japan_t"], "stalefish": ["stalefish", "stalefish_t"],
+	"mute": ["mute", "mute_t"], "benihana": ["benihana", "benihana_t"], "madonna": ["madonna", "madonna_t"], "rocket": ["rocket", "rocket_t"],
+	"judo": ["judo", "judo_t"], "roastbeef": ["roastbeef", ""], "seatbelt": ["seatbelt", ""], "stiffy": ["stiffy", "stiffy_t"], "crail": ["crail", ""],
+	"airwalkg": ["airwalk", "airwalk_t"], "delmar": ["delmar", ""], "saran": ["madonna", "judo"], "tweak": ["tweak", ""],
+	"sig_bruno": ["christ", ""], "sp_christ": ["christ", ""], "sp_rocketchrist": ["rchrist", ""], "sp_benivar": ["benihana", "benihana_t"],
+}
+## Haltungen, die aus einer anderen abgeleitet sind (Schwanken pendelt zu dieser hin)
+const ELTERN := {"tweak": "melon", "roastbeef": "stalefish", "seatbelt": "mute", "crail": "indy", "delmar": "indy", "rchrist": "christ",
+	"overcrook": "gnose", "feeble": "smith", "blunt": "slb", "nblunt": "slf", "nslide": "slf", "tslide": "slb", "dark": "slf", "casper": "slf", "prim": "slf", "sugar": "smith", "hurr": "crook", "one": "invert"}
+const AX := Vector3(0, 0, -1.9)       ## Achse: liegt beim Grinden auf der Stange
+const WHEEL_N := Vector3(7.6, 0, -1.9)
+const WHEEL_T := Vector3(-7.6, 0, -1.9)
+const MID := Vector3(0, 0, -1.0)
+## Grind → [Haltung, Board-Drehung zur Fahrtrichtung (Grad), Stelle des Boards auf der Kante]
+## Quer-Slides bewusst nur rund 65° statt 90° gedreht: genau quer sähe man Board und Arme nur als schmalen Strich.
+const GRINDP := {
+	"fiftyfifty": ["g50", 0, AX], "nosegrind": ["gnose", 0, WHEEL_N], "fiveo": ["g5o", 0, WHEEL_T], "boardslide": ["slb", 68, MID], "lipslide": ["slf", -66, MID],
+	"crooked": ["crook", 20, WHEEL_N], "overcrook": ["overcrook", -20, WHEEL_N], "feeble": ["feeble", -12, WHEEL_T], "smith": ["smith", 12, WHEEL_T],
+	"noseslide": ["nslide", -66, Vector3(9, 0, -1)], "tailslide": ["tslide", 68, Vector3(-9, 0, -1)], "bluntslide": ["blunt", 66, Vector3(-8.5, 0, -1)], "noseblunt": ["nblunt", -64, Vector3(8.5, 0, -1)],
+	"salad": ["g5o", -24, WHEEL_T], "suski": ["g5o", 24, WHEEL_T], "willy": ["gnose", -24, WHEEL_N], "railstand": ["prim", -58, Vector3(0, -3.3, 0)], "sugarcane": ["sugar", 15, WHEEL_T],
+	"sp_darkslide": ["dark", -58, Vector3(0, 0, 0.6)], "sig_theo": ["dark", 58, Vector3(0, 0, 0.6)], "sp_hurricane": ["hurr", 40, WHEEL_T], "sp_casper": ["casper", -56, Vector3(-8, 0, 0.6)],
+}
+## Lip-Trick → [Haltung, Board-Drehung, Stelle auf dem Coping]
+const LIPP := {
+	"rocktofakie": ["stall", 0, Vector3(1, 0, -1)], "nosestall": ["gnose", 0, Vector3(9, 0, -1)], "axlestall": ["g50", 90, AX], "disaster": ["hurr", 90, MID],
+	"blunttofakie": ["blunt", 0, Vector3(-8.5, 0, -1)], "nosepick": ["nosegrab", 0, WHEEL_N], "tailstall": ["stall", 0, Vector3(-9, 0, -1)],
+	"smithstall": ["smith", 90, WHEEL_T], "feeblestall": ["feeble", 90, WHEEL_T], "invert": ["invert", 0, null], "handplant": ["invert", 0, null],
+	"rocknroll": ["slb", 0, MID], "nosebluntstall": ["nblunt", 0, Vector3(8.5, 0, -1)], "gymnast": ["split", 0, null], "mute_invert": ["invert", 180, null],
+	"sp_eggplant": ["one", 180, null], "sig_mila": ["split", 0, null], "sp_onefoot": ["one", 0, null],
+}
+const HAND := {"invert": Vector3(-2.5, 2.5, 0.6), "one": Vector3(-2.5, 2.5, 0.6), "split": Vector3(0, 1.5, 0.6)}      ## stützende Hand beim Handstand
 ## Farbstufen im Atlas: Werkstoff × 4 + Stufe (dunkel → hell), 32 = Kontur
 const RAMP := [
 	["#12306e", "#1758a8", "#1f86d8", "#5cb6f2"],   # 0 Haare
@@ -31,29 +76,34 @@ const PART := {0: "hair", 1: "skin", 2: "jacket", 3: "pants", 5: "acc", 7: "shir
 const SHADER := "shader_type canvas_item;
 uniform sampler2D pal : filter_nearest, repeat_disable;
 uniform vec4 aura = vec4(0.0);
+uniform float layer = 0.0;
 void fragment() {
-	vec2 uv = UV;
-	vec4 t = texture(TEXTURE, uv);
-	if (t.a > 0.5) {
-		float i = floor(t.r * 255.0 / 7.0 + 0.5);
-		COLOR = vec4(texture(pal, vec2((i + 0.5) / 40.0, 0.5)).rgb, 1.0);
-	} else {
+	float v = floor(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	float f = step(64.0, v);
+	COLOR = vec4(0.0);
+	if (v > 0.5) {
+		if (abs(f - layer) < 0.5) COLOR = vec4(texture(pal, vec2((v - f * 64.0 - 0.5) / 40.0, 0.5)).rgb, 1.0);
+	} else if (layer < 0.5 && aura.a > 0.0) {
 		float n = 0.0;
-		if (aura.a > 0.0) {
-			for (int k = 1; k <= 2; k++) {
-				vec2 d = TEXTURE_PIXEL_SIZE * float(k);
-				n = max(n, texture(TEXTURE, uv + vec2(d.x, 0.0)).a); n = max(n, texture(TEXTURE, uv - vec2(d.x, 0.0)).a);
-				n = max(n, texture(TEXTURE, uv + vec2(0.0, d.y)).a); n = max(n, texture(TEXTURE, uv - vec2(0.0, d.y)).a);
-			}
+		for (int k = 1; k <= 2; k++) {
+			vec2 d = TEXTURE_PIXEL_SIZE * float(k);
+			n = max(n, texture(TEXTURE, UV + vec2(d.x, 0.0)).r); n = max(n, texture(TEXTURE, UV - vec2(d.x, 0.0)).r);
+			n = max(n, texture(TEXTURE, UV + vec2(0.0, d.y)).r); n = max(n, texture(TEXTURE, UV - vec2(0.0, d.y)).r);
 		}
-		COLOR = vec4(aura.rgb, aura.a * step(0.5, n));
+		COLOR = vec4(aura.rgb, aura.a * step(0.001, n));
 	}
 }"
 
 static var _sh: Shader
-static var _net := {}     ## Wegenetz je Sprite-Satz (Namen, Kanten, kürzeste Wege, Bildtabelle)
-var body: Sprite2D
+static var _net := {}     ## Wegenetz je Sprite-Satz (Namen, Kanten, kürzeste Wege, Bildtabelle, Board-Lagen)
+static var _tex := {}     ## Sprite-Seiten je Satz
+var holder: Node2D        ## dreht Körper und Board gemeinsam (Salto, Sturzrolle)
+var back: Sprite2D        ## Körperteile hinter dem Board
+var deck_n: Node2D
+var front: Sprite2D       ## Körperteile vor dem Board
+var fx_n: Node2D
 var mat: ShaderMaterial
+var mat_f: ShaderMaterial
 var net := {}
 # Ort im Wegenetz: zwischen Pose a und b, u Bilder von a entfernt (a == b: genau auf der Pose)
 var na := 0
@@ -66,10 +116,12 @@ var catch_up := 0.07      ## in dieser Zeit (s) wird ein Rückstand aufgeholt
 var pace := 40.0          ## mindestens so viele Bilder pro Sekunde
 var dir := 0
 var ang := 0.0            ## Blickrichtung des Boards
-var turn := 0             ## Drehung des Sprites in 90°-Schritten (Überschlag, Sturz)
-var flipped := false      ## kopfüber (Handstand-Tricks)
+var spin := 0.0           ## Drehung des ganzen Bildes (Grad, in 45°-Schritten): Salto, Sturzrolle
 var deck_c := Vector3(0, 0, 5)
 var deck_b := Basis.IDENTITY
+var off := Vector2.ZERO   ## Verschiebung, damit die richtige Stelle des Boards auf Rail, Coping oder Boden liegt
+var _grip := 0.0
+var _want_off := Vector2.ZERO
 var _pal_key := ""
 var _flipped_air := false   ## in diesem Sprung schon geflippt: danach Beine ausstrecken, nicht noch einmal anziehen
 var _pitch := 0.0           ## Restneigung des Boards beim Übergang Absprung -> Flip
@@ -77,24 +129,48 @@ var _last_t := -1.0
 var _fresh := true
 var _from_ride := true      ## Schub beginnt aus dem Stand auf dem Board (nicht aus dem vorigen Schub)
 var _push := 0
+var _a := 0.0               ## geglättete Blickrichtung
+var _trail: Array = []      ## letzte Board-Umrisse (Nachzieher beim Flip)
+var _flip := false
+var _dizzy := 0.0
+var _rig: SkaterRig
+var _o := Vector2.ZERO
+var _aura := Color(0, 0, 0, 0)
 
 
 static func has(rig: SkaterRig) -> bool:
-	return rig.sheet != "" and ATLAS.has(rig.sheet) and rig.last_st.get("st", "") != "walk" and Save.d.get("px_look", true)
+	return rig.sheet != "" and TABLE.has(rig.sheet) and rig.last_st.get("st", "") != "walk" and Save.d.get("px_look", true)
 
 
 func _init() -> void:
 	if _sh == null:
 		_sh = Shader.new()
 		_sh.code = SHADER
+	holder = Node2D.new()
+	add_child(holder)
 	mat = ShaderMaterial.new()
 	mat.shader = _sh
-	body = Sprite2D.new()
-	body.centered = false
-	body.region_enabled = true
-	body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	body.material = mat
-	add_child(body)
+	mat_f = ShaderMaterial.new()
+	mat_f.shader = _sh
+	mat_f.set_shader_parameter("layer", 1.0)
+	back = _sprite(mat)
+	deck_n = Node2D.new()
+	holder.add_child(deck_n)
+	deck_n.draw.connect(_draw_deck)
+	front = _sprite(mat_f)
+	fx_n = Node2D.new()
+	add_child(fx_n)
+	fx_n.draw.connect(_draw_fx)
+
+
+func _sprite(m: ShaderMaterial) -> Sprite2D:
+	var b := Sprite2D.new()
+	b.centered = false
+	b.region_enabled = true
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.material = m
+	holder.add_child(b)
+	return b
 
 
 ## Farben des Outfits: gezeichnete Stufen auf die Outfit-Farbe übertragen (Original-Outfit = Farben wie gezeichnet)
@@ -116,12 +192,15 @@ func _palette(rig: SkaterRig) -> void:
 				c = Color.from_hsv(fposmod(t.h + wrapf(c.h - mid.h, -0.5, 0.5) * 0.4, 1.0) if t.s > 0.05 else t.h, s if t.s > 0.05 else t.s, clampf(t.v * c.v / mid.v, 0, 1))
 			img.set_pixel(m * 4 + j, 0, c)
 	img.set_pixel(32, 0, OUT)
-	mat.set_shader_parameter("pal", ImageTexture.create_from_image(img))
+	var tx := ImageTexture.create_from_image(img)
+	mat.set_shader_parameter("pal", tx)
+	mat_f.set_shader_parameter("pal", tx)
 
 
 # ---------- Wegenetz ----------
 
-static func _load_net(key: String) -> Dictionary:
+## Tabelle und Sprite-Seiten laden (einmal je Figur; main ruft das im Ladebildschirm auf, damit es im Spiel nicht hakt)
+static func load_net(key: String) -> Dictionary:
 	if _net.has(key):
 		return _net[key]
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TABLE[key]))
@@ -149,12 +228,22 @@ static func _load_net(key: String) -> Dictionary:
 		first += k
 	for m in n:
 		for i in n:
+			var im := dist[i * n + m]
+			if im > 1e5:
+				continue
 			for j in n:
-				var q := dist[i * n + m] + dist[m * n + j]
+				var q := im + dist[m * n + j]
 				if q < dist[i * n + j]:
 					dist[i * n + j] = q
 					hop[i * n + j] = hop[i * n + m]
-	_net[key] = {"n": n, "id": id, "names": names, "edge": edge, "dist": dist, "hop": hop, "box": PackedInt32Array(d.box), "dirs": int(d.ansichten)}
+	var pages := []
+	for i in int(d.seiten):
+		var img := Image.new()
+		img.load_webp_from_buffer(FileAccess.get_file_as_bytes(PAGE % [key, i]))
+		img.convert(Image.FORMAT_L8)
+		pages.append(ImageTexture.create_from_image(img))
+	_tex[key] = pages
+	_net[key] = {"n": n, "id": id, "names": names, "edge": edge, "dist": dist, "hop": hop, "box": PackedInt32Array(d.box), "dirs": int(d.ansichten), "brd": PackedFloat32Array(d.brd), "blick": d.blick}
 	return _net[key]
 
 
@@ -237,21 +326,38 @@ func _frame() -> int:
 	return int(e[0]) + (i - 1 if int(e[2]) > 0 else int(e[1]) - i)
 
 
-func _deck_of(k: int) -> Array:
-	return DECK.get(net.names[k], [5.0, 0.0])
-
-
 # ---------- Zustand → Haltung, Ansicht, Board-Stellung ----------
+
+static func _s(x: float) -> float:
+	return SkaterRig.smooth(clampf(x, 0.0, 1.0))
+
+
+## Balance-Haltung: neutral nahe der Pose, bei Ausschlag zur Gegenhaltung (_w) bzw. zur Ausgangspose hin
+func _sway(pose: String, bal: float, t: float) -> void:
+	var w := 0.10 * sin(t * 6.0)
+	if net.id.has(pose + "_w"):
+		_on(pose, pose + "_w", 0.28 + 0.6 * bal + w)
+	elif ELTERN.has(pose):
+		_on(pose, ELTERN[pose], 0.12 + 0.3 * absf(bal) + w)
+	else:
+		_at(pose)
+
 
 func _pick(rig: SkaterRig, dt: float) -> void:
 	var st: Dictionary = rig.last_st
 	var s: String = st.get("st", "ground")
-	var byaw := 0.0
-	turn = 0
-	flipped = false
+	var hd := float(st.get("hd", 0.0))
+	var byaw := 0.0            # Körperdrehung gegenüber dem Board (Body Varial …)
+	var turn_k := 30.0         # wie schnell die gezeichnete Richtung nachkommt
+	spin = 0.0
+	_flip = false
 	if s != "air":
 		_flipped_air = false
-	var own := false      # true: Board folgt dem Rig (Flip, Grab, Grind …) statt den Füßen
+	var own := false           # true: Board-Drehung kommt aus dem Flip-Ablauf
+	var xroll := 0.0           # zusätzliche Board-Rolle (Saran Wrap)
+	var contact = null         # Board-Stelle (Vector3) bzw. Hand, die auf der Kante liegen muss
+	var hand = null
+	var lift := 0.0
 	var wave := 0.5 - 0.5 * cos(rig.t * 5.0)
 	catch_up = 0.07
 	pace = 40.0
@@ -298,7 +404,7 @@ func _pick(rig: SkaterRig, dt: float) -> void:
 				else:
 					_on("push4", "ride", (q3 - 0.55) / 0.45)
 			elif float(st.get("cheer", 0.0)) > 0.0:
-				_on("ride", "fall", 0.5 + 0.5 * sin(float(st.cheer) * 11.0))
+				_on("cheer", "cheer2", 0.5 + 0.5 * sin(float(st.cheer) * 11.0))
 			else:
 				# ruhiges Mitfedern; nach Landung und Hocke mit etwas Zeit hochkommen
 				_on("ride", "ride2", 0.5 - 0.5 * cos(rig.t * (2.4 if spd < 8.0 else 4.2)))
@@ -306,33 +412,66 @@ func _pick(rig: SkaterRig, dt: float) -> void:
 				catch_up = 0.14
 		"air":
 			var fl = st.get("flip", null)
-			if fl != null:
+			var gb = st.get("grab", null)
+			if st.has("wr"):
+				var wp := "wall" if float(st.wr) > 0 else "wall2"
+				_on(wp, wp + "_w", 0.3 + 0.3 * sin(rig.t * 9.0))
+			elif fl != null and fl.id == "sp_mctwist":
+				# McTwist: Mute-Grab im Salto
+				_flipped_air = true
+				var pm := clampf(float(fl.ph), 0.0, 1.0)
+				if pm < 0.72: _at("mute")
+				else: _on("tuck", "fall", (pm - 0.72) / 0.28)
+				spin = 360.0 * _s(pm)
+			elif fl != null:
 				own = true
 				_flipped_air = true
+				_flip = true
 				catch_up = 0.05
 				var ph := clampf(float(fl.ph), 0.0, 1.0)
-				if ph < 0.24:
-					_on("pop", "kick", ph / 0.24)
-				elif ph < 0.5:
-					_on("kick", "flip", (ph - 0.24) / 0.26)
-				elif ph < 0.68:
-					_at("flip")
+				var seq: Array = FLIPP.get(fl.id, ["kick", "flip"])
+				var p0: String = seq[0]
+				var p1: String = seq[1]
+				if ph < 0.16:
+					_on("pop", p0, ph / 0.16)
+				elif ph < 0.32:
+					_at(p0)            # Kick kurz stehen lassen – daran erkennt man den Trick
+				elif p0 != p1 and ph < 0.5:
+					_on(p0, p1, (ph - 0.32) / 0.18)
+				elif ph < 0.78:
+					_at(p1)
+				elif p1 == "imp":
+					_on("imp", "flip", (ph - 0.78) / 0.22)
 				else:
-					_on("flip", "fall", (ph - 0.68) / 0.3)
-				var spec: Dictionary = TrickAnims.FLIP.get(fl.id, {})
-				byaw = deg_to_rad(float(spec.get("body_yaw", 0.0))) * SkaterRig.smooth(ph)
-				if spec.has("body_pitch"):
-					turn = posmod(int(round(ph * 4.0)), 4)
-			elif st.get("grab", null) != null:
-				own = true
-				_on("tuck", "tuck2", wave)
-			elif st.has("wr"):
-				_on("ride", "crouch", 0.8)
+					_on(p1, "fall", (ph - 0.78) / 0.22)
+				byaw = deg_to_rad(float(TrickAnims.FLIP.get(fl.id, {}).get("body_yaw", 0.0))) * _s(ph)
+			elif gb != null:
+				var gp: Array = GRABP.get(gb.id, ["indy", "indy_t"])
+				var gt := float(gb.t)
+				catch_up = 0.085
+				var tw := _s((gt - 0.28) / 0.4)
+				if gt < 0.28 or (gp[1] == "" and not ELTERN.has(gp[0])):
+					_at(gp[0])
+				elif gp[1] != "":
+					_on(gp[0], gp[1], tw * (0.8 + 0.2 * sin(rig.t * 5.0)))
+				else:
+					_on(gp[0], ELTERN[gp[0]], tw * 0.22 * wave)
+				# in der Luft so eindrehen, dass Board und Griff gut zu sehen sind (kurz vor der Landung zurück)
+				if net.blick.has(gp[0]) and int(st.get("spin_dir", 0)) == 0:
+					var hi := posmod(int(round(hd / (TAU / net.dirs))), net.dirs)
+					hd += float(net.blick[gp[0]][hi]) * TAU / net.dirs
+					turn_k = 14.0
+				match gb.id:
+					"saran": xroll = TAU * fmod(gt / 0.55, 1.0) if gt > 0.12 else 0.0
+					"sig_bruno": hd += TAU * gt / 0.7
+					"sp_benivar": hd += TAU * gt / 0.6
 			else:
 				var at := float(st.get("air_t", 1.0))
 				var vz := float(st.get("vz", 0.0))
 				var down := clampf((-vz - 15.0) / 110.0, 0.0, 1.0)
-				if at < 0.09 and vz > 0.0:
+				if int(st.get("spin_dir", 0)) != 0 and at > 0.12:
+					_at("pirou")       # Spin: Arme eng am Körper wie beim Eiskunstlauf
+				elif at < 0.09 and vz > 0.0:
 					_at("pop")
 					catch_up = 0.05
 				elif _flipped_air or (vz < 0.0 and at < 0.2):
@@ -346,113 +485,165 @@ func _pick(rig: SkaterRig, dt: float) -> void:
 				else:
 					_on("fall", "fall2", wave)
 		"grind":
-			own = true
-			_on("land", "ride", 0.3 + 0.3 * float(st.get("bal", 0.0)) + 0.08 * sin(rig.t * 7.0))
-			byaw = deg_to_rad(float(TrickAnims.GRIND.get(st.get("gid", ""), {}).get("body_yaw", 0.0)))
+			var gr: Array = GRINDP.get(st.get("gid", ""), GRINDP.fiftyfifty)
+			_sway(gr[0], float(st.get("bal", 0.0)), rig.t)
+			hd += deg_to_rad(float(gr[1]))
+			contact = gr[2]
+			turn_k = 18.0
+			catch_up = 0.09
 		"manual":
-			own = true
-			_on("fall", "fall2", 0.5 + 0.5 * float(st.get("bal", 0.0)))
+			var nose: bool = st.get("nose", false)
+			_sway("gnose" if nose else "g5o", float(st.get("bal", 0.0)), rig.t)
+			contact = Vector3(7.6 if nose else -7.6, 0, -2.6)
+			lift = 2.4
 		"lip":
-			own = true
-			_on("land", "ride", 0.3 + 0.3 * float(st.get("bal", 0.0)))
-			if TrickAnims.LIP.get(st.get("lid", ""), {}).get("invert", false):
-				flipped = true
-				_at("flip")
-		"bail":
-			own = true
-			var bt := float(st.get("bail_t", 0.0))
-			if bt > 1.05:
-				_at("flip")
-			elif bt < 0.3:
-				_on("ride", "land", bt / 0.3)
+			var lp: Array = LIPP.get(st.get("lid", ""), LIPP.rocktofakie)
+			_sway(lp[0], float(st.get("bal", 0.0)), rig.t)
+			hd += deg_to_rad(float(lp[1]))
+			if lp[2] == null:
+				hand = HAND.get(lp[0], Vector3.ZERO)
+				hd += 0.35 * sin(rig.t * 1.7) + (rig.t * 2.2 if st.get("lid", "") == "sig_mila" else 0.0)
 			else:
-				_on("fall", "fall2", wave)
-			if bt > 0.3:
-				var tumble := clampf((1.4 - bt) / 0.4, 0.0, 1.0)
-				turn = (int(tumble * 4.99) if st.get("bail_hard", false) and tumble < 1.0 else 1) if tumble > 0.25 else 0
+				contact = lp[2]
+			turn_k = 14.0
+			catch_up = 0.11
+		"bail":
+			# T läuft von 0 bis 1,4: Abflug (bei harten Stürzen mit Rolle), Bauchlandung, liegen, aufstehen
+			var T := 1.4 - float(st.get("bail_t", 0.0))
+			var hard: bool = st.get("bail_hard", false)
+			hd = float(st.get("vdir", hd))
+			var sit := int(st.get("bail_k", 0)) >= 2
+			if hard and T < 0.34:
+				_at("tuck")
+				spin = 360.0 * T / 0.34
+				catch_up = 0.05
+			elif T < (0.5 if hard else 0.3):
+				_at("hecht")
+			elif T < (0.72 if sit else 0.9):
+				_on("bauch", "bauch2", wave)
+			elif sit and T < 1.16:
+				_at("sitz")
+				_dizzy = 0.15
+			else:
+				_at("crouch")
+	_dizzy = maxf(0.0, _dizzy - dt)
 	if _fresh:
 		_fresh = false
 		na = ta; nb = tb; nu = tu
+		_a = hd
 	else:
 		_walk(dt)
-	# Ansicht: auf 22,5° rasten, mit etwas Haftung, damit es an den Grenzen nicht flackert
+	# Ansicht: weich nachdrehen, auf 22,5° rasten, mit etwas Haftung, damit es an den Grenzen nicht flackert
 	var step: float = TAU / net.dirs
-	var a := rig.draw_hd + byaw
-	if absf(wrapf(a - dir * step, -PI, PI)) > step * 0.5 + 0.035:
-		dir = posmod(int(round(a / step)), net.dirs)
+	_a += wrapf(hd - _a, -PI, PI) * minf(1.0, dt * turn_k)
+	_a = wrapf(_a, -PI, PI)
+	var b := _a + byaw
+	if absf(wrapf(b - dir * step, -PI, PI)) > step * 0.5 + 0.035:
+		dir = posmod(int(round(b / step)), net.dirs)
 	# das Board dreht stufenlos mit, bleibt aber unter den Füßen
-	ang = rig.draw_hd
-	if not own:
-		ang = dir * step + clampf(wrapf(rig.draw_hd - dir * step, -PI, PI), -0.17, 0.17)
-	elif absf(byaw) < 0.01:
-		ang = dir * step + clampf(wrapf(rig.draw_hd - dir * step, -PI, PI), -0.22, 0.22)
-	var k := clampf(nu / maxf(_len(na, nb), 1.0), 0.0, 1.0)
-	var d0 := _deck_of(na)
-	var d1 := _deck_of(nb)
+	ang = _a if absf(byaw) > 0.01 else dir * step + clampf(wrapf(_a - dir * step, -PI, PI), -0.2, 0.2)
+	# Board-Lage zur gezeigten Haltung
+	var f := _frame() * 6
+	var bd: PackedFloat32Array = net.brd
 	if own:
-		deck_b = rig.board_basis
-		deck_c = rig.board_c
-		if s == "air" and st.get("grab", null) != null:
-			deck_c = Vector3(rig.board_c.x, rig.board_c.y, 9.4)
-		# Neigung vom Absprung weich auslaufen lassen
 		_pitch = move_toward(_pitch, 0.0, dt * 260.0)
-		if absf(_pitch) > 0.5:
-			deck_b = Basis(Vector3(0, 1, 0), deg_to_rad(_pitch)) * deck_b
+		deck_b = Basis(Vector3(0, 1, 0), deg_to_rad(_pitch)) * rig.board_basis if absf(_pitch) > 0.5 else rig.board_basis
+		deck_c = rig.board_c + Vector3(0, 0, 1.5)
+		if st.flip.id == "impossible":
+			# Board wickelt sich eng um den hinteren Fuß: Drehpunkt ist die Sohle, nicht die Board-Mitte
+			var wrap := _s((clampf(float(st.flip.ph), 0.0, 1.0) - 0.16) / 0.6)
+			var rt := Basis(Vector3(0, 1, 0), TAU * wrap)
+			var foot := Vector3(-5.0, 0.0, 9.0)
+			deck_b = rt
+			deck_c = foot + rt * Vector3(5.0 - 2.0 * sin(PI * wrap), 0.0, -2.2 - 1.6 * sin(PI * wrap))
+	elif s in ["idle", "ground"] and bd[f + 3] == 0.0 and bd[f + 4] == 0.0 and bd[f + 5] == 0.0:
+		_pitch = 0.0
+		deck_b = rig.board_basis       # Kurvenlage, Kippeln
+		deck_c = Vector3(bd[f], bd[f + 1], bd[f + 2])
 	else:
-		if s in ["idle", "ground"]:
-			_pitch = 0.0
-			deck_b = rig.board_basis
-			deck_c = Vector3(0, 0, 5)
-		else:
-			_pitch = lerpf(d0[1], d1[1], k)
-			deck_b = Basis(Vector3(0, 1, 0), deg_to_rad(_pitch))
-			deck_c = Vector3(0, 0, lerpf(d0[0], d1[0], k))
+		_pitch = bd[f + 4]
+		deck_b = rotb(bd[f + 3], bd[f + 4], bd[f + 5])
+		if xroll != 0.0:
+			deck_b = deck_b * Basis(Vector3(1, 0, 0), xroll)
+		deck_c = Vector3(bd[f], bd[f + 1], bd[f + 2])
+	# Kontaktpunkt auf die Kante legen
+	if contact != null:
+		_want_off = _prj(Vector3(0, 0, lift), ang) - _prj(deck_c + deck_b * (contact as Vector3), ang)
+	elif hand != null:
+		_want_off = -_prj(hand, dir * step)
+	_grip = move_toward(_grip, 1.0 if contact != null or hand != null else 0.0, dt * 9.0)
+	off = (_want_off * _s(_grip)).round()
+
+
+static func rotb(yaw: float, pitch: float, roll: float) -> Basis:
+	return Basis(Vector3(0, 0, 1), deg_to_rad(yaw)) * Basis(Vector3(0, 1, 0), deg_to_rad(pitch)) * Basis(Vector3(1, 0, 0), deg_to_rad(roll))
 
 
 func refresh(rig: SkaterRig, o: Vector2, aura: Color) -> void:
-	net = _load_net(rig.sheet)
+	net = load_net(rig.sheet)
 	_palette(rig)
 	var dt := clampf(rig.t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
 	_last_t = rig.t
 	_pick(rig, dt)
-	body.texture = ATLAS[rig.sheet]
-	var q: int = (_frame() * net.dirs + dir) * 6
+	_rig = rig
+	_o = o + off
+	_aura = aura
+	var q: int = (_frame() * net.dirs + dir) * 7
 	var bx: PackedInt32Array = net.box
-	var size := Vector2(bx[q + 2], bx[q + 3])
-	var at := Vector2(bx[q + 4], bx[q + 5]) - ANCHOR       # linke obere Ecke, bezogen auf den Fußpunkt
-	body.region_rect = Rect2(Vector2(bx[q], bx[q + 1]), size)
+	var rg := Rect2(bx[q + 1], bx[q + 2], bx[q + 3], bx[q + 4])
+	var at := o + off + Vector2(bx[q + 5], bx[q + 6]) - ANCHOR       # linke obere Ecke, bezogen auf den Fußpunkt
+	for sp in [back, front]:
+		sp.texture = _tex[rig.sheet][bx[q]]
+		sp.region_rect = rg
+		sp.position = at
 	mat.set_shader_parameter("aura", aura)
-	body.flip_v = flipped
-	body.rotation = 0.0
-	if flipped:
-		# Kopfüber um die Körpermitte (20 Einheiten über dem Boden)
-		body.position = o + Vector2(at.x, -2.0 * 20.0 * PX - at.y - size.y)
-	elif turn != 0:
-		var right := cos(dir * TAU / net.dirs) >= -0.01
-		var r := turn if right else 4 - turn
-		var piv := Vector2(0, -24) if turn != 1 or rig.last_st.get("st", "") != "bail" else Vector2(0, -12)
-		body.rotation = r * PI / 2.0
-		body.position = (o + piv + (at + Vector2(0, 26)).rotated(body.rotation)).round()
-	else:
-		body.position = o + at + (Vector2(0, 3) if rig.last_st.get("st", "") in ["grind", "lip"] else Vector2.ZERO)
+	# Salto / Rolle: um die Körpermitte, in Blickrichtung vorwärts
+	var r := 0.0
+	if spin != 0.0:
+		r = deg_to_rad(snappedf(spin, 45.0)) * (1.0 if cos(dir * TAU / net.dirs) >= -0.01 else -1.0)
+	holder.rotation = r
+	var piv := o + Vector2(0, -30)
+	holder.position = piv - piv.rotated(r)
+	deck_n.queue_redraw()
+	fx_n.queue_redraw()
 
 
 # ---------- Board ----------
 
-func _pt(o: Vector2, rig: SkaterRig, q: Vector3) -> Vector2:
-	var p := deck_c + deck_b * q
-	if rig.global_basis != Basis.IDENTITY and not (rig.last_st.get("st", "") == "bail"):
-		p = rig.global_pivot + rig.global_basis * (p - rig.global_pivot)
-	return _scr(o, p, ang)
+static func _prj(p: Vector3, a: float) -> Vector2:
+	var w := Vector3(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a), p.z)
+	return Vector2(w.x, w.y * FORE - w.z) * PX
 
 
 static func _scr(o: Vector2, p: Vector3, a: float) -> Vector2:
-	var w := Vector3(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a), p.z)
-	return (o + Vector2(w.x, w.y * FORE - w.z) * PX).round()
+	return (o + _prj(p, a)).round()
 
 
-func draw_board(cv: CanvasItem, o: Vector2, rig: SkaterRig, aura: Color) -> void:
-	_deck(cv, rig, func(q: Vector3) -> Vector2: return _pt(o, rig, q), aura)
+func _draw_deck() -> void:
+	if _rig == null or not _rig.show_board:
+		_trail.clear()
+		return
+	# Nachzieher: die letzten Board-Stellungen als durchscheinende Fläche, damit man die Flip-Richtung sieht
+	if _flip:
+		for i in _trail.size():
+			var c: Color = _rig.bcol.lightened(0.25)
+			c.a = 0.12 + 0.1 * i
+			_rig._poly(deck_n, _trail[i], c)
+	_deck(deck_n, _rig, func(q: Vector3) -> Vector2: return _scr(_o, deck_c + deck_b * q, ang), _aura)
+
+
+## Sternchen über dem Kopf, wenn Kai nach einem Sturz benommen sitzt
+func _draw_fx() -> void:
+	if _dizzy <= 0.0 or _rig == null:
+		return
+	for i in 4:
+		var a := _rig.t * 6.0 + i * TAU / 4.0
+		var q := (_o + Vector2(cos(a) * 13.0, -47.0 + sin(a) * 4.0)).round()
+		var c := Color("#ffd166") if i % 2 == 0 else Color("#ffffff")
+		for d in [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			fx_n.draw_rect(Rect2(q + d * 2.0 - Vector2(1, 1), Vector2(3, 3)), OUT)
+		for d in [Vector2(0, 0), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			fx_n.draw_rect(Rect2(q + d, Vector2.ONE), c)
 
 
 ## Einzelnes Board (Sturz)
@@ -464,18 +655,24 @@ func draw_loose(cv: CanvasItem, o: Vector2, rig: SkaterRig, roll_deg: float, yaw
 func _deck(cv: CanvasItem, rig: SkaterRig, P: Callable, aura: Color) -> void:
 	var poly := PackedVector2Array()
 	var edge := PackedVector2Array()
+	var inner := PackedVector2Array()
 	for side in [1.0, -1.0]:
 		for k in 7:
 			var a := deg_to_rad(-90.0 + k * 30.0)
 			var f: float = side * (9.3 + 3.2 * cos(a))
 			var q := Vector3(f, side * 3.3 * sin(a), maxf(0.0, absf(f) - 9.0) * 0.42)
 			poly.append(P.call(q))
+			inner.append(P.call(Vector3(q.x * 0.91, q.y * 0.62, q.z)))
 			edge.append(P.call(q - Vector3(0, 0, 0.75)))
 	# Sieht man die Oberseite? Umlaufsinn der projizierten Fläche
 	var area := 0.0
 	for i in poly.size():
 		area += poly[i].cross(poly[(i + 1) % poly.size()])
 	var top := area > 0.0
+	if cv == deck_n:
+		_trail.append(poly)
+		if _trail.size() > 4:
+			_trail.pop_front()
 	if aura.a > 0:
 		for d in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
 			_fill(cv, rig, poly, aura, d)
@@ -493,7 +690,9 @@ func _deck(cv: CanvasItem, rig: SkaterRig, P: Callable, aura: Color) -> void:
 		_fill(cv, rig, edge, OUT, d)
 	_fill(cv, rig, edge, Color("#b9824a"), Vector2.ZERO)
 	if top:
-		_fill(cv, rig, poly, Color("#3b3a50"), Vector2.ZERO)
+		# farbiger Rand um das Griptape: so hebt sich das Board von Hose und Boden ab
+		_fill(cv, rig, poly, rig.bcol.lightened(0.18), Vector2.ZERO)
+		_fill(cv, rig, inner, Color("#45435c"), Vector2.ZERO)
 		for f in [7.6, -7.6]:
 			cv.draw_rect(Rect2(P.call(Vector3(f, 0, 0)), Vector2.ONE), Color("#8f95b4"))
 	else:

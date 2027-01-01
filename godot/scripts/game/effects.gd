@@ -155,7 +155,7 @@ func _draw() -> void:
 		draw_rect(Rect2(bx - 1, by, 3, 1), bc)
 	# Schwindel-Sterne beim Sturz
 	var p = game.p
-	if p.st == "bail" and p.bail_t < 1.0:
+	if p.st == "bail" and p.bail_t < 1.0 and not game.view.canvas.sprites_on():      # Sprites haben eigene Sterne über dem Kopf
 		for i in 3:
 			var a := t * 5 + i * TAU / 3
 			draw_rect(Rect2(round(p.x + cos(a) * 9), round(p.y - p.z - 14 + sin(a) * 3), 2, 2), Color("#ffd166"))

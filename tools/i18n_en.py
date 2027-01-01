@@ -653,7 +653,7 @@ EN = {
 "Wir bitten um Ihre Aufmerksamkeit: Das Parkdeck ist heute für Skater reserviert.": "Your attention please: the parking deck is reserved for skaters today.",
 "LISSABON": "LISBON", "TOKIO": "TOKYO", "BOARDING": "BOARDING", "GATE NEU": "NEW GATE", "PUENKTLICH": "ON TIME", "GESTRICHEN": "CANCELLED",
 # ---------------- Einstellungen / Credits (neu) ----------------
-"Musik-Lautstärke": "Music Volume", "Effekt-Lautstärke": "Effects Volume", "Landepunkt-Anzeige": "Landing Marker", "Kai im neuen Look (Probe)": "Kai in the new look (trial)", "Probe der neuen Pixelgrafik. Aus = alte Figur": "Trial of the new pixel art. Off = old figure", "Vibration": "Vibration",
+"Musik-Lautstärke": "Music Volume", "Effekt-Lautstärke": "Effects Volume", "Landepunkt-Anzeige": "Landing Marker", "Kai im neuen Look (Probe)": "Kai in the new look (trial)", "Trickname über dem Skater": "Trick name above the skater", "Zeigt bei jedem Trick kurz seinen Namen über dem Kopf des Skaters.": "Briefly shows each trick's name above the skater's head.", "Probe der neuen Pixelgrafik. Aus = alte Figur": "Trial of the new pixel art. Off = old figure", "Vibration": "Vibration",
 "Tastenbelegung": "Controls", "Fenstergröße": "Window Size", "Vollbild": "Fullscreen", "←/→ ändern": "←/→ change",
 "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz": "A ring on the ground shows where you'll land: green = clean, red = bail",
 "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen": "Gamepad rumbles on landings and bails, phones vibrate on bails",

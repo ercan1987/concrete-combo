@@ -28,6 +28,8 @@ class P:
 	var air_ollie_t := -9.0     ## Ollie in der Luft gedrückt (für Wallplant)
 	var popped := false         ## aktueller Luftstand kam von einem Ollie (nicht vom Abrollen)
 	var coy_charge := 0.0
+	var tw := 0.0               ## aktuelle Lenkgeschwindigkeit (rad/s) – baut sich weich auf und ab
+	var vdir := 0.0             ## Sturzrichtung (Bewegung beim Sturz)
 	var pop_buf := -9.0         ## Ollie kurz vor der Landung losgelassen → direkt nach dem Aufsetzen springen
 
 var geo: LevelGeo
@@ -78,7 +80,9 @@ var popups: Array = []
 var toasts: Array = []
 var last_combo = null
 var shake := 0.0
-var hitstop := 0.0      ## Mini-Standbild bei großen Momenten
+var hitstop := 0.0      ## Mini-Zeitlupe bei großen Momenten
+var trick_tag := {"t": 0.0, "max": 1.0, "n": "", "col": Color.WHITE}   ## Trickname über dem Kopf
+var vis_off := Vector2.ZERO   ## Zeichen-Versatz des Skaters: gleicht harte Ortswechsel (Aufspringen auf Rail/Coping) weich aus
 var zoom_kick := 0.0    ## kurzer Kamera-Zoom
 var zoom_out := 0.0     ## Kamera zoomt bei hohen Sprüngen und viel Tempo etwas heraus
 var flash := 0.0        ## Bildschirmblitz
@@ -89,6 +93,7 @@ var ci := 0
 var last_press := {}
 var prev_press := {}
 var cam := Vector2.ZERO
+var cam_v := Vector2.ZERO     ## geglättetes Tempo für den Kamera-Vorausblick
 var face_l := false
 
 var view: Node2D       ## Spieler-Darstellung (im y-sortierten Objects-Node)
@@ -203,9 +208,10 @@ func setup(lv: SkateLevel, m: String, opts := {}) -> void:
 			b.node.remove_meta("cull_hide")
 	ev = {}; dbl = 0.0; drops = []
 	ev_next = randf_range(22, 32)
-	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; zoom_out = 0.0; flash = 0.0
+	parts = []; popups = []; toasts = []; rings = []; last_combo = null; shake = 0.0; hitstop = 0.0; zoom_kick = 0.0; zoom_out = 0.0; flash = 0.0; vis_off = Vector2.ZERO
 	var v := vis()
 	cam = Vector2(p.x - v.x / 2, p.y - v.y / 2)
+	cam_v = Vector2.ZERO
 	for a in Ctl.ACTS:
 		last_press[a] = -9.0
 		prev_press[a] = -9.0
@@ -745,8 +751,17 @@ func bank_combo() -> void:
 	check_goals()
 
 
+const TAG_COL := {"flip": Color("#7cf3ff"), "grab": Color("#ffd166"), "grind": Color("#3ddc97"), "lip": Color("#ff9ad5"), "manual": Color("#c9a7ff")}
+
+
+func tag_trick(nm: String, kind: String) -> void:
+	trick_tag = {"t": 1.0, "max": 1.0, "n": Loc.T(nm), "col": TAG_COL.get(kind, Color.WHITE)}
+
+
 func popup(text: String, col: Color, size := 9.0) -> void:
-	popups.append({"text": text, "x": p.x, "y": p.y, "z": p.z + 40, "t": 1.4, "max": 1.4, "col": col, "size": size})
+	# über dem Kopf und über dem Tricknamen (die Sprite-Figur ist größer)
+	var up := 98.0 if view != null and view.canvas.sprites_on() else 40.0
+	popups.append({"text": Loc.T(text), "x": p.x, "y": p.y, "z": p.z + up, "t": 1.4, "max": 1.4, "col": col, "size": size})
 
 
 # ---------- Effekte ----------
@@ -886,7 +901,7 @@ func check_gaps() -> void:
 				run.gaps[gp.name] = true
 				popup("GAP: " + gp.name, Color("#ffd166"))
 			else:
-				popup(gp.name + "!", Color("#ffd166"))
+				popup(Loc.T(gp.name) + "!", Color("#ffd166"))
 	check_goals()
 
 
@@ -918,7 +933,7 @@ func try_flip() -> void:
 			p.flip = {"id": sp.id, "kind": a, "t": 0.0, "dur": 0.8 if a == "mctwist" else 0.62, "special": true, "e": add_trick(sp.n, sp.p, "flip")}
 			if a == "mctwist":
 				p.auto_spin = PI * 3 * (1.0 if p.hd > 0 else -1.0)
-			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+			popup(Loc.T(sp.n).to_upper() + "!", Color("#ff6b81"), 13.0)
 			Prog.add("specials")
 			Audio.play("special")
 			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
@@ -936,6 +951,7 @@ func _start_flip(dk: String) -> void:
 		return
 	var kind: String = tr.a if tr.a != "" else "flip"
 	p.flip = {"id": tr.id, "kind": kind, "t": 0.0, "dur": FLIP_DUR.get(kind, 0.4), "dk": dk, "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
+	tag_trick(tr.n, "flip")
 	Audio.play("flick")
 
 
@@ -1075,7 +1091,7 @@ func _late_dir() -> void:
 	if dk == "":
 		return
 	var sw := Ctl.swipe_fresh()
-	var win := 0.26 if sw else 0.09
+	var win := 0.26 if sw else 0.12
 	# Wisch-Geste (Touch) überschreibt auch eine schon gehaltene Joystick-Richtung
 	var fdk: String = p.flip.get("dk", "x") if p.flip != null else "x"
 	var gdk: String = p.grab.get("dk", "x") if p.grab != null else "x"
@@ -1085,12 +1101,14 @@ func _late_dir() -> void:
 			combo.tricks.erase(p.flip.e)
 			var kind: String = tr.a if tr.a != "" else "flip"
 			p.flip = {"id": tr.id, "kind": kind, "t": p.flip.t, "dur": FLIP_DUR.get(kind, 0.4), "dk": dk, "e": add_trick(("Fakie " if p.fakie_air else "") + tr.n, tr.p, "flip")}
+			tag_trick(tr.n, "flip")
 			recalc()
 	elif p.grab != null and not p.grab.get("special", false) and (gdk == "" or (sw and gdk != dk)) and p.grab.t < win:
 		var tg = Data.slot_trick("grab", dk)
 		if tg and tg.id != p.grab.id:
 			combo.tricks.erase(p.grab.e)
 			p.grab = {"id": tg.id, "name": tg.n, "t": p.grab.t, "dk": dk, "rate": 150 + tg.p * 0.4, "e": add_trick(tg.n, tg.p, "grab")}
+			tag_trick(tg.n, "grab")
 			recalc()
 
 
@@ -1102,7 +1120,7 @@ func try_grab() -> void:
 		if sp:
 			combo.tricks.erase(p.grab.e)
 			p.grab = {"id": sp.id, "name": sp.n, "t": 0.0, "special": true, "rate": sp.get("rate", 400), "e": add_trick(sp.n, sp.p, "grab")}
-			popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+			popup(Loc.T(sp.n).to_upper() + "!", Color("#ff6b81"), 13.0)
 			Prog.add("specials")
 			Audio.play("special")
 			ring(p.x, p.y, p.z, 40, Color("#ff6b81"))
@@ -1119,6 +1137,7 @@ func _start_grab(dk: String) -> void:
 	if tr == null:
 		return
 	p.grab = {"id": tr.id, "name": tr.n, "t": 0.0, "dk": dk, "rate": 150 + tr.p * 0.4, "e": add_trick(tr.n, tr.p, "grab")}
+	tag_trick(tr.n, "grab")
 	Audio.play("whoosh", 0.3, 1.3)
 
 
@@ -1135,16 +1154,21 @@ func _launch_tricks(win: float) -> void:
 		try_grab()
 
 
+## Zeit bis zum Aufsetzen (Boden unter der Flugbahn, grob)
+func _air_left() -> float:
+	var g := grav()
+	var gq := geo.ground_at(p.x + p.vx * 0.1, p.y + p.vy * 0.1)
+	var tz := maxf(0.0, p.z - (0.0 if gq.h >= CC.WALL else gq.h))
+	return (p.vz + sqrt(maxf(0.0, p.vz * p.vz + 2.0 * g * tz))) / g
+
+
 ## Vorgemerkten Trick direkt anhängen (Kickflip → Heelflip in einem Sprung), wenn noch Zeit in der Luft ist
 func _chain() -> void:
 	var qd = p.queued
 	p.queued = null
-	if qd == null or qd.get("ground", false) or now - qd.t > 0.4 or p.st != "air":
+	if qd == null or qd.get("ground", false) or now - qd.t > 0.5 or p.st != "air":
 		return
-	var tz := p.z - geo.ground_at(p.x, p.y).h
-	var g := grav()
-	var rest := (p.vz + sqrt(maxf(0.0, p.vz * p.vz + 2.0 * g * maxf(0.0, tz)))) / g
-	if rest < 0.3:
+	if _air_left() < 0.24:
 		return
 	if qd.k == "flip": _start_flip(qd.dir if qd.dir != "" else Ctl.dir_key())
 	else: _start_grab(qd.dir if qd.dir != "" else Ctl.dir_key())
@@ -1174,12 +1198,23 @@ func takeoff(vz: float, vx: float, vy: float) -> void:
 	p.popped = false
 
 
+## Sichtbaren Sprung an eine neue Stelle ausgleichen: die Figur gleitet in rund 0,1 s hinüber (nur Darstellung)
+func _glide(x: float, y: float, z: float) -> void:
+	var d := Vector2(p.x - x, (p.y - p.z) - (y - z))
+	if d.length() < 40.0:
+		vis_off += d
+
+
 func place_on_ramp(r: LevelGeo.Ramp, t: float) -> void:
+	var ox := p.x
+	var oy := p.y
+	var oz := p.z
 	if r.dir == "W": p.x = r.x + r.w * (1 - t)
 	elif r.dir == "E": p.x = r.x + r.w * t
 	elif r.dir == "S": p.y = r.y + r.h * t
 	else: p.y = r.y + r.h * (1 - t)
 	p.z = r.height_at(t)
+	vis_off += Vector2(ox - p.x, (oy - oz) - (p.y - p.z)).limit_length(26.0)
 
 
 func vert_launch(r: LevelGeo.Ramp, bonus: float) -> void:
@@ -1246,12 +1281,14 @@ func start_lip(r: LevelGeo.Ramp) -> void:
 	if tr == null:
 		tr = Data.TRICKS.rocktofakie
 	if sp:
-		popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+		popup(Loc.T(sp.n).to_upper() + "!", Color("#ff6b81"), 13.0)
 		Prog.add("specials")
 		Audio.play("special")
 		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
 	p.st = "lip"; p.vx = 0; p.vy = 0; p.vz = 0; p.flip = null; p.grab = null; p.vert_ramp = null
 	p.lip = {"id": tr.id, "r": r, "t": 0.0, "fakie": tr.get("fk", 0) == 1, "e": add_trick(tr.n, tr.p, "lip"), "ang": atan2(u.y, u.x)}
+	if sp == null:
+		tag_trick(tr.n, "lip")
 	p.hd = atan2(u.y, u.x)
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0
 	run.lips[r.tag if r.tag != "" else "*"] = true
@@ -1283,10 +1320,12 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	if tr == null:
 		tr = Data.TRICKS.fiftyfifty
 	if sp:
-		popup(sp.n.to_upper() + "!", Color("#ff6b81"), 13.0)
+		popup(Loc.T(sp.n).to_upper() + "!", Color("#ff6b81"), 13.0)
 		Prog.add("specials")
 		Audio.play("special")
 		big_moment(0.04, 0.04, 0.3, Color("#ff6b81"))
+	if sp == null:
+		tag_trick(tr.n, "grind")
 	var perp: bool = tr.get("perp", 0) == 1
 	var vd := p.vx * r.ux + p.vy * r.uy
 	var sgn := signf(vd)
@@ -1298,6 +1337,7 @@ func start_grind(r: LevelGeo.Grind) -> void:
 	p.gr = {"id": tr.id, "r": r, "sgn": sgn, "t": tt, "spd": maxf(absf(vd), 95), "T": 0.0, "rate": tr.get("rate", 150), "e": add_trick(tr.n, tr.p, "grind"),
 		"bang": atan2(r.uy * sgn, r.ux * sgn) + (PI / 2 if perp else 0.0)}
 	p.hd = atan2(r.uy * sgn, r.ux * sgn)
+	_glide(r.x1 + r.ux * tt, r.y1 + r.uy * tt, r.hat(tt))
 	p.x = r.x1 + r.ux * tt; p.y = r.y1 + r.uy * tt; p.z = r.hat(tt); p.vz = 0
 	Audio.grind_material(_grind_mat(r))
 	Ctl.rumble(0.25, 0.0, 0.08)
@@ -1351,6 +1391,7 @@ func _land_pitch() -> float:
 func start_manual(nose: bool) -> void:
 	p.st = "manual"
 	p.man = {"nose": nose, "t": 0.0, "e": add_trick("Nose Manual" if nose else "Manual", 120 if nose else 100, "manual")}
+	tag_trick("Nose Manual" if nose else "Manual", "manual")
 	combo.tags["manual"] = true
 	p.man_buf = null
 	p.bal = randf_range(-0.1, 0.1); p.bal_v = randf_range(-0.3, 0.3); p.wind = 0; p.land_win = 0
@@ -1410,6 +1451,7 @@ func bail() -> void:
 		spec = 0
 	var v := cur_vel()
 	p.vx = v.x * 0.6; p.vy = v.y * 0.6
+	p.vdir = v.angle() if v.length() > 12 else p.hd
 	if p.st != "air":
 		p.vz = 0
 	p.board = {"x": p.x, "y": p.y, "z": p.z, "vx": v.x * 1.1, "vy": v.y * 1.1, "vz": 90.0, "rot": p.hd, "vr": 12.0}
@@ -1522,7 +1564,7 @@ func land(gn: LevelGeo.Ground) -> void:
 		shake = maxf(shake, minf(0.25, impact / 1400))
 	if impact > 330:
 		# große Landung: kurzer Stopp, mehr Staub, auf Metall Funken
-		big_moment(clampf((impact - 330) / 4000.0, 0.02, 0.06), 0.02, 0.0)
+		big_moment(0.0, 0.02, 0.0)
 		dust(p.x, p.y, gn.h, 10)
 		if Audio.surf(surface_mat()) == "metal":
 			for i in 8:
@@ -1547,7 +1589,7 @@ func land(gn: LevelGeo.Ground) -> void:
 	if not combo.tricks.is_empty():
 		p.land_win = 0.15
 	check_goals()
-	if now - p.pop_buf < 0.14 and p.st == "ground" and active:
+	if now - p.pop_buf < 0.2 and p.st == "ground" and active:
 		p.pop_buf = -9.0
 		ollie()
 
@@ -1574,20 +1616,30 @@ func up_ground(dt: float, manual: bool) -> void:
 				if p.s < max_s:
 					p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * dt)
 					p.pushing = true
-			elif absf(diff) > 2.3:
-				# Kehrtwende: kräftig carven und etwas bremsen statt festzukleben
-				p.s = maxf(0, p.s - (60.0 if ice else 120.0) * dt)
-				p.m += signf(diff) * (1.4 if ice else float(D.turn) * 0.85) * dt
-				if p.s > 80 and randf() < 0.35:
-					dust(p.x, p.y, p.z, 1)
 			else:
-				# schnell = etwas weitere Kurven, langsam = enger
+				# Lenken: Drehgeschwindigkeit baut sich in Sekundenbruchteilen auf und läuft vor dem Ziel sanft aus.
+				# schnell = etwas weitere Kurven, langsam = enger; Kehrtwende = kräftiger Slide-Carve, bremst nur leicht
 				var k := clampf(p.s / max_s, 0.0, 1.2)
-				var tr := (1.6 if ice else float(D.turn) * lerpf(1.35, 0.95, k)) * dt
-				p.m += clampf(diff, -tr, tr)
-				if absf(diff) < 0.9 and p.s < max_s:
-					p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * dt)
-					p.pushing = true
+				var back := absf(diff) > 2.3
+				var top := 1.6 if ice else float(D.turn) * (1.45 if back else lerpf(1.6, 1.15, k))
+				if absf(diff) > 2.9 and absf(p.tw) > 0.4:
+					diff = absf(diff) * signf(p.tw)        # fast genau rückwärts: Drehrichtung beibehalten statt zu zittern
+				var want_tw := clampf(diff * 15.0, -top, top)
+				p.tw = move_toward(p.tw, want_tw, (12.0 if ice else 75.0) * dt)
+				var stp: float = p.tw * dt
+				p.m += stp if absf(stp) < absf(diff) else diff
+				if back:
+					p.s = maxf(0, p.s - (60.0 if ice else 80.0) * dt)
+					if p.s > 80 and randf() < 0.35:
+						dust(p.x, p.y, p.z, 1)
+				elif p.s < max_s:
+					# Schub auch in der Kurve, je gerader desto mehr
+					var grip := clampf(cos(diff) * 1.15, 0.0, 1.0)
+					if grip > 0.0:
+						p.s = minf(max_s, p.s + (60.0 if ice else float(D.acc)) * grip * dt)
+						p.pushing = true
+		if dv == Vector2.ZERO or p.s < 30:
+			p.tw = move_toward(p.tw, 0.0, 60.0 * dt)
 		if Ctl.held.ollie:
 			p.charge = minf(1, p.charge + dt * CHARGE_RATE)
 		var tc := (0.4 + 0.6 * p.charge) if Ctl.held.ollie else 0.0
@@ -1650,17 +1702,26 @@ func up_ground(dt: float, manual: bool) -> void:
 			return
 	var gn := geo.ground_at(nx, ny)
 	if gn.h > p.z + 5:
-		var vx2 := cm2 * p.s
-		var vy2 := sm2 * p.s
+		var v0 := Vector2(cm2, sm2) * p.s
+		var v1 := v0
 		if geo.ground_at(nx, p.y).h > p.z + 5:
-			vx2 = -vx2 * 0.25; nx = p.x
+			v1.x = 0; nx = p.x
 		if geo.ground_at(p.x, ny).h > p.z + 5:
-			vy2 = -vy2 * 0.25; ny = p.y
-		if p.s > 110:
-			Audio.play("bump")
-		p.s = Vector2(vx2, vy2).length()
-		if p.s > 1:
-			p.m = atan2(vy2, vx2)
+			v1.y = 0; ny = p.y
+		var share := v1.length() / maxf(p.s, 1.0)       # Anteil der Bewegung an der Wand entlang
+		if share > 0.34:
+			# schräg getroffen: an der Wand entlanggleiten und das meiste Tempo behalten
+			if p.s > 150 and share < 0.8:
+				Audio.play("bump", 0.5)
+			p.s *= lerpf(share, 1.0, 0.72)
+			p.m = v1.angle()
+		else:
+			if p.s > 110:
+				Audio.play("bump")
+			v1 = v0 * -0.22 if v1 == Vector2.ZERO else Vector2(v1.x if v1.x != 0 else -v0.x * 0.22, v1.y if v1.y != 0 else -v0.y * 0.22)
+			p.s = v1.length()
+			if p.s > 1:
+				p.m = v1.angle()
 		gn = geo.ground_at(nx, ny)
 		if gn.h > p.z + 5:
 			nx = p.x; ny = p.y; gn = gnow
@@ -1737,13 +1798,22 @@ func up_air(dt: float) -> void:
 			var d := CC.norm(p.hd - T)
 			var d2 := CC.norm(p.hd - T - PI)
 			var dd := d if absf(d) < absf(d2) else d2
-			if absf(dd) < 1.05:
-				p.hd -= dd * minf(1, dt * 7)
+			var easy := int(Save.d.diff) <= 1
+			if absf(dd) < (1.6 if easy else 1.05):
+				# losgelassene Drehung läuft von selbst bis zur nächsten geraden Landung weiter
+				var fix := clampf(dd * (11.0 if easy else 7.0), -9.0, 9.0) * dt
+				p.hd -= fix
+				if p.spin != 0:
+					p.spin -= fix
 	p.crouch += ((1.0 if p.grab != null else 0.55) - p.crouch) * minf(1, dt * 10)
 	if p.flip != null or p.grab != null:
 		_late_dir()
 	if p.flip != null:
-		p.flip.t += dt
+		var fast := 1.0
+		if int(Save.d.diff) <= 1 and p.vz < 0:
+			var rest := _air_left()
+			fast = clampf((float(p.flip.dur) - p.flip.t) / maxf(rest - 0.03, 0.02), 1.0, 2.4 if int(Save.d.diff) == 0 else 1.7)
+		p.flip.t += dt * fast
 		if p.flip.t >= p.flip.dur:
 			p.flip = null
 			p.trick_end_t = now
@@ -1963,7 +2033,7 @@ func collect_items() -> void:
 				Adv.found(str(it.name))
 			elif it.kind == "collectible":
 				run.items += 1
-				popup(level.collect_name.to_upper() + " " + str(run.items) + "/5", Color("#ffd166"))
+				popup(Loc.T(level.collect_name).to_upper() + " " + str(run.items) + "/5", Color("#ffd166"))
 			elif it.kind == "tape":
 				run.tape = true
 				Prog.add_unique("tapes_found", level.level_id)
@@ -2014,7 +2084,7 @@ func game_event(e: Dictionary) -> void:
 		if p.st in ["ground", "manual", "grind", "lip"]:
 			ollie()
 		elif p.st == "air" and p.wr == null:
-			if not p.popped and now - p.air_at < 0.13 and p.vz > -140:
+			if not p.popped and now - p.air_at < 0.16 and p.vz > -160:
 				# Kanten-Toleranz: knapp nach dem Abrollen über eine Kante zählt der Ollie noch
 				p.vz = maxf(p.vz, 0.0) + PS.ollie + PS.ollieC * p.coy_charge
 				p.popped = true
@@ -2049,9 +2119,13 @@ func _process(delta: float) -> void:
 				popup("LOS!", Color("#3ddc97"), 18.0)
 		MP.tick(dt, p)
 		return
+	vis_off *= pow(0.00005, dt)          # klingt in ~0,15 s ab
+	if vis_off.length() < 0.3:
+		vis_off = Vector2.ZERO
 	if hitstop > 0:
+		# große Momente: kurze Zeitlupe statt Standbild, damit die Bewegung nie stockt
 		hitstop -= dt
-		return
+		dt *= 0.3
 	step(dt)
 
 
@@ -2261,7 +2335,9 @@ func _world(dt: float) -> void:
 	if online:
 		MP.cur_score = live_score()
 		MP.tick(dt, p)
-	var v := cur_vel()
+	# Vorausblick mit geglättetem Tempo: Abprallen, Landen und Kehrtwenden reißen die Kamera nicht mehr herum
+	cam_v = cam_v.lerp(cur_vel(), minf(1.0, dt * 4.0))
+	var v := cam_v
 	var vs := vis()
 	# Kamera schaut bei Tempo weiter voraus (mehr Sicht auf Rails und Landungen), in der Luft Richtung Landepunkt
 	var la := clampf(v.length() / 260.0, 0.0, 1.0)
@@ -2278,7 +2354,7 @@ func _world(dt: float) -> void:
 		hz = 0.0
 	zoom_out += (hz - zoom_out) * minf(1, dt * (2.2 if hz > zoom_out else 1.4))
 	# beim Grinden/Manual ruhiger nachführen, in der Luft schneller
-	var follow := 6.0 if p.st == "air" else (3.6 if p.st in ["grind", "manual"] else 4.5)
+	var follow := 7.0 if p.st == "air" else (5.0 if p.st in ["grind", "manual"] else 6.0)
 	cam.x += (tx - cam.x) * minf(1, dt * follow)
 	cam.y += (ty - cam.y) * minf(1, dt * follow)
 	clamp_cam()
@@ -2291,6 +2367,7 @@ func _world(dt: float) -> void:
 	parts = parts.filter(func(q): return q.life > 0)
 	if parts.size() > 500:
 		parts = parts.slice(parts.size() - 500)
+	trick_tag.t = maxf(0.0, trick_tag.t - dt)
 	for q in popups:
 		q.z += 26 * dt
 		q.t -= dt
@@ -2302,6 +2379,7 @@ func _world(dt: float) -> void:
 		last_combo.t -= dt
 	if shake > 0:
 		shake -= dt
+	v = cur_vel()
 	var spd := v.length()
 	if p.trail.size() > 6:
 		p.trail.pop_front()

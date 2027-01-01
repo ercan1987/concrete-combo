@@ -22,7 +22,7 @@ func _init() -> void:
 func defaults() -> Dictionary:
 	return {"v": 2, "cash": 0, "char": 0, "board": 0, "boards": [0], "chars": {}, "goals": {}, "best": {},
 		"music": true, "sfx": true, "diff": 0, "tricks": [], "track": 0, "name": "", "ghost": true, "lang": "",
-		"vol_music": 8, "vol_sfx": 8, "land_hint": true, "px_look": true, "vib": true, "keys": {}, "window": 0, "tut_done": false,
+		"vol_music": 8, "vol_sfx": 8, "land_hint": true, "px_look": true, "trick_tag": true, "vib": true, "keys": {}, "window": 0, "tut_done": false,
 		"touch": {"size": 1, "alpha": 1, "lh": false, "joy": 0, "swipe": true, "haptic": true}}
 
 

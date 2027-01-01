@@ -1150,6 +1150,8 @@ const T := {
 	"Effekt-Lautstärke": "Effects Volume",
 	"Landepunkt-Anzeige": "Landing Marker",
 	"Kai im neuen Look (Probe)": "Kai in the new look (trial)",
+	"Trickname über dem Skater": "Trick name above the skater",
+	"Zeigt bei jedem Trick kurz seinen Namen über dem Kopf des Skaters.": "Briefly shows each trick's name above the skater's head.",
 	"Probe der neuen Pixelgrafik. Aus = alte Figur": "Trial of the new pixel art. Off = old figure",
 	"Vibration": "Vibration",
 	"Tastenbelegung": "Controls",

@@ -120,8 +120,8 @@ const TCATS := [["flip", "Flips"], ["grab", "Grabs"], ["grind", "Grinds"], ["lip
 
 ## Schwierigkeitsstufen
 const DIFFS := [
-	{"name": "Einsteiger", "land": 0.55, "flipBail": false, "balK": 0.45, "snap": 16.0, "gbuf": 0.6, "ollieOnPress": true, "turn": 5.6, "acc": 240.0, "spinWin": 0.45, "manWin": 0.5},
-	{"name": "Normal", "land": 0.18, "flipBail": true, "balK": 0.8, "snap": 14.0, "gbuf": 0.4, "ollieOnPress": false, "turn": 4.6, "acc": 190.0, "spinWin": 0.25, "manWin": 0.35},
+	{"name": "Einsteiger", "land": 0.55, "flipBail": false, "balK": 0.45, "snap": 19.0, "gbuf": 0.6, "ollieOnPress": true, "turn": 5.6, "acc": 240.0, "spinWin": 0.45, "manWin": 0.5},
+	{"name": "Normal", "land": 0.18, "flipBail": true, "balK": 0.8, "snap": 17.0, "gbuf": 0.45, "ollieOnPress": false, "turn": 4.6, "acc": 190.0, "spinWin": 0.25, "manWin": 0.35},
 	{"name": "Profi", "land": 0.0, "flipBail": true, "balK": 1.0, "snap": 10.0, "gbuf": 0.3, "ollieOnPress": false, "turn": 3.8, "acc": 150.0, "spinWin": 0.2, "manWin": 0.3},
 ]
 

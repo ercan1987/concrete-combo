@@ -1583,9 +1583,10 @@ func cloud_act(i: int) -> void:
 
 
 ## Touch-Steuerung einstellen (mit Live-Vorschau der Knöpfe)
-const AOPTS := ["cb", "shake", "flash", "tsize", "vib"]
-const AOPT_LABEL := {"cb": "Farbsehschwäche", "shake": "Bildschirmwackeln", "flash": "Blitze & Lichteffekte", "tsize": "Textgröße (Hinweise, Story)", "vib": "Vibration"}
-const AOPT_HINT := {"cb": "Passt die Farben an Rot-Grün- (Protanopie/Deuteranopie) oder Blau-Gelb-Schwäche (Tritanopie) an.",
+const AOPTS := ["cb", "shake", "flash", "tsize", "ttag", "vib"]
+const AOPT_LABEL := {"cb": "Farbsehschwäche", "shake": "Bildschirmwackeln", "flash": "Blitze & Lichteffekte", "tsize": "Textgröße (Hinweise, Story)", "ttag": "Trickname über dem Skater", "vib": "Vibration"}
+const AOPT_HINT := {"ttag": "Zeigt bei jedem Trick kurz seinen Namen über dem Kopf des Skaters.",
+	"cb": "Passt die Farben an Rot-Grün- (Protanopie/Deuteranopie) oder Blau-Gelb-Schwäche (Tritanopie) an.",
 	"shake": "Kamera wackelt bei harten Landungen und Stürzen.", "flash": "Reduziert helle Bildschirmblitze bei großen Momenten.",
 	"tsize": "Größere Schrift für Tutorial-Hinweise und Story-Texte.", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen"}
 var asel := 0
@@ -1599,6 +1600,7 @@ func access_adj(id: String, dirv: int) -> void:
 		"shake": Save.d.shake = not Save.d.get("shake", true)
 		"flash": Save.d.flash = not Save.d.get("flash", true)
 		"tsize": Save.d.tsize = posmod(int(Save.d.get("tsize", 0)) + dirv, 2)
+		"ttag": Save.d.trick_tag = not Save.d.get("trick_tag", true)
 		"look": Save.d.px_look = not Save.d.get("px_look", true)
 		"vib": Save.d.vib = not Save.d.get("vib", true)
 	Save.persist()
@@ -1616,6 +1618,7 @@ func draw_access() -> void:
 			"shake": sub = "An" if Save.d.get("shake", true) else "Aus"
 			"flash": sub = "Normal" if Save.d.get("flash", true) else "Reduziert"
 			"tsize": sub = ["Normal", "Groß"][int(Save.d.get("tsize", 0))]
+			"ttag": sub = "An" if Save.d.get("trick_tag", true) else "Aus"
 			"look": sub = "An" if Save.d.get("px_look", true) else "Aus"
 			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
 		btn(i, AOPT_LABEL[id], 16, 40 + i * 22, 262, 18, asel == i, sub)

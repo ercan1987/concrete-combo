@@ -20,6 +20,7 @@ func rig_state() -> Dictionary:
 	if p.wr != null:
 		st.wr = p.wr.side
 	if p.st == "bail":
+		st.vdir = p.vdir
 		st.bail_k = p.bail_k; st.bail_hard = p.bail_hard; st.bail_t = p.bail_t / game.BAIL_T * 1.4
 	if p.st == "air":
 		st.spin_dir = (1 if Ctl.held.get("spinr", false) else 0) - (1 if Ctl.held.get("spinl", false) else 0)
@@ -118,8 +119,8 @@ func _draw() -> void:
 			yy -= 5
 	if p.st == "air" and hgt > 6 and Save.d.get("land_hint", true):
 		_landing_marker(p, geo, ox, oy)
-	var sx2: float = round(p.x - ox)
-	var sy2: float = round(p.y - p.z - oy)
+	var sx2: float = round(p.x - ox + game.vis_off.x)
+	var sy2: float = round(p.y - p.z - oy + game.vis_off.y)
 	var tex := canvas.get_texture()
 	for i in p.trail.size():
 		var q: Vector3 = p.trail[i]
@@ -144,10 +145,29 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_texture(tex, Vector2(sx2, sy2) - RigCanvas.ORIGIN)
+	_trick_tag(Vector2(sx2, sy2 - (94.0 if p.st == "grind" else 84.0) + (0.0 if spr else 14.0)))
 	if p.st == "grind":
-		_bal_meter(Vector2(sx2, sy2 - (76 if spr else 60)), p.bal, false)
+		_bal_meter(Vector2(sx2, sy2 - (80 if spr else 60)), p.bal, false)
 	elif p.st == "manual" or p.st == "lip":
 		_bal_meter(Vector2(sx2 + (38 if spr else 26), sy2 - 30), p.bal, true)
+
+
+## Name des Tricks über dem Kopf: springt kurz auf und verblasst
+func _trick_tag(c: Vector2) -> void:
+	var g: Dictionary = game.trick_tag
+	var q: float = g.t
+	if q <= 0.0 or not Save.d.get("trick_tag", true):
+		return
+	var f := Art.font_bold
+	var a := clampf(q / 0.25, 0.0, 1.0)
+	var grow := clampf((float(g.max) - q) / 0.09, 0.0, 1.0)
+	var w := f.get_string_size(g.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var col: Color = g.col
+	col.a = a
+	draw_set_transform(c + Vector2(0, -3.0 * grow), 0.0, Vector2.ONE * (0.6 + 0.4 * grow))
+	draw_string_outline(f, Vector2(-w / 2, 0), g.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 4, Color(0.05, 0.03, 0.12, a))
+	draw_string(f, Vector2(-w / 2, 0), g.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Balance-Anzeige: grüne Mitte, rote Enden, Zeiger; ab halbem Ausschlag blinkt ein Pfeil in die Gegenrichtung

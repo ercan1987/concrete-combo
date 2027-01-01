@@ -10,7 +10,8 @@ def board(b):
     for f in(-7.6,7.6):
         for s in(-2.5,2.5): S.append((tricks.on(b,f,s,-2.6),1.0,'sole'))
     return S
-if __name__=='__main__':
+if __name__=="__main__":
+    for _k,(_s,_p) in tricks.NEBEN.items(): posen.POSE[_k]=_p
     a=sys.argv[1:]; dirs=[0,2,4,6,9,14]
     if '-d' in a: i=a.index('-d'); dirs=[int(x) for x in a[i+1].split(',')]; a=a[:i]+a[i+2:]
     rows=[]

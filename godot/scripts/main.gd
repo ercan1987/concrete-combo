@@ -62,6 +62,14 @@ func _ready() -> void:
 			var mt := Node.new()
 			mt.set_script(load("res://scripts/dev/mptest.gd"))
 			add_child(mt)
+	if "--trickshow" in OS.get_cmdline_user_args():
+		var tsw := Node.new()
+		tsw.set_script(load("res://scripts/dev/trickshow.gd"))
+		add_child(tsw)
+	if "--steuertest" in OS.get_cmdline_user_args():
+		var stt := Node.new()
+		stt.set_script(load("res://scripts/dev/steuertest.gd"))
+		add_child(stt)
 	if "--ctltest" in OS.get_cmdline_user_args():
 		var ct := Node.new()
 		ct.set_script(load("res://scripts/dev/ctltest.gd"))
@@ -418,6 +426,8 @@ func _process(d: float) -> void:
 			ui.ui_event(e)
 	if state == "loading":
 		load_req.t += 1
+		if load_req.t == 1 and Save.d.get("px_look", true) and PixelSkater.TABLE.has(Data.CHARS[int(Save.d.char)].id):
+			PixelSkater.load_net(Data.CHARS[int(Save.d.char)].id)
 		if load_req.t == 2:
 			if load_req.opts.has("park"):
 				set_level(Park.build(load_req.opts.park))

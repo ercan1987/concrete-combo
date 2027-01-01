@@ -30,8 +30,9 @@ def body(p):
     hc=V(*p['hip']); up=V(*p['upv']) if frei else V(p['bend'][0],p['bend'][1],1); up/=np.linalg.norm(up)
     hl=V(np.cos(y*.45),np.sin(y*.45),0)
     if frei:
-        lat=lat-up*(lat@up)*.85; lat/=np.linalg.norm(lat); fw=np.cross(up,lat); fw=fw if up[2]>-.3 else fw; hl=hl-up*(hl@up)*.85; hl/=np.linalg.norm(hl)
+        o=p.get('orth',.85); fa=fw; lat=lat-up*(lat@up)*o; lat/=np.linalg.norm(lat); fw=np.cross(up,lat); hl=hl-up*(hl@up)*o; hl/=np.linalg.norm(hl)
         if p.get('inv',0)>.5: fw=V(0,1,0)
+        fw=fa*(1-o/.85)+fw*o/.85; fw/=max(np.linalg.norm(fw),1e-6)
     ch=hc+up*TORSO; nk=ch+up*1.6
     for s,sg,hint in(('f',1,lat*.45),('b',-1,lat*.45)):
         hp=hc+hl*sg*2.3; ft=V(*p[s+'f']); U=Z
@@ -66,6 +67,28 @@ def body(p):
     for s in(-1,1): S+=[(hd+lk*3.35+r*s*1.25+hu*.1,.5,'eye')]
     S+=[(hd+lk*3.85-hu*.8,.45,'skin')]
     return S
+DECK=dict(pop=(0,0,9.6,0,-25.5,0),tuck=(0,0,9.4,0,0,0),fall=(0,0,6.4,0,0,0),kick=(0,0,7.5,0,0,0),flip=(0,0,7.5,0,0,0))
+def full(p,deck=None):
+    """Pose in die allgemeine Form bringen (alle Werte ausgeschrieben, Hände relativ zur Schulter) – Grundlage der Übergänge"""
+    if 'orth' in p and 'kf' in p and 'hf' in p and 'hb' in p: return p
+    q=dict(p); y=np.radians(p['yaw']); lat=V(np.cos(y),np.sin(y),0); fw=V(-np.sin(y),np.cos(y),0)
+    if 'upv' not in p:
+        u=V(p['bend'][0],p['bend'][1],1); q['upv']=tuple(u/np.linalg.norm(u)); q['orth']=0.
+        for s in 'fb':
+            d=V(.28,1,0) if s=='f' else V(.05,1,0)
+            if s=='b' and 'bd' in p: d=V(p['bd'][0],p['bd'][1],0)
+            d/=np.linalg.norm(d); d=d+Z*p.get('t'+s,0); q['D'+s]=tuple(d/np.linalg.norm(d)); q['U'+s]=(0.,0.,1.)
+        la=lat; up=V(*q['upv'])
+    else:
+        up=V(*p['upv']); up/=np.linalg.norm(up); q['upv']=tuple(up); q['orth']=p.get('orth',.85); la=lat-up*(lat@up)*q['orth']; la/=np.linalg.norm(la); fw=np.cross(up,la)
+        if p.get('inv',0)>.5: fw=V(0,1,0)
+    q['inv']=p.get('inv',0.); q['brd']=tuple(p.get('brd',deck or (0,0,5,0,0,0)))
+    for s in 'fb':
+        if 'k'+s not in p: q['k'+s]=tuple(fw+la*.45+V(.25,0,0))
+        if 'H'+s in p:
+            sh=V(*p['hip'])+up*TORSO+la*(1 if s=='f' else -1)*4.6-up*.6; h=V(*q.pop('H'+s))-sh; n=np.linalg.norm(h); q['h'+s]=tuple(h*min(1,12.5/n))
+    for k in('bend','tf','tb','bd','_a'): q.pop(k,None)
+    return q
 DIR=[i*np.pi/4 for i in range(8)]
 CELL=(480,720); ORG=(240,600); SC=11.0
 DIR2=[(i+.5)*np.pi/4 for i in range(8)]      # Zwischen-Ansichten (zusammen 16)

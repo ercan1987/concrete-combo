@@ -11,7 +11,8 @@ def on(b,f,s=0.,u=0.): return V(*b[:3])+basis(b)@V(f,s,u)
 def T(hip,up,brd,yaw=-14,look=(1,.35,-.25),ff=None,bf=None,hf=None,hb=None,Hf=None,Hb=None,ffp=7.2,bfp=-7.2,kf=None,kb=None,flat=False,**k):
     """Füße stehen auf dem Board (ffp/bfp = Stelle auf dem Deck), außer ff/bf ist frei angegeben: (f,s,u[,Zehenrichtung f,s,u])
     Hand: hf/hb relativ zur Schulter oder Hf/Hb=(Stelle -1..1, 'toe'|'heel'|'mid') = greift das Board"""
-    B=basis(brd); n=B@V(0,0,1); p=dict(hip=tuple(hip),upv=tuple(up),yaw=yaw,look=look,brd=tuple(brd)); 
+    a=dict(hip=hip,up=up,brd=brd,yaw=yaw,look=look,ff=ff,bf=bf,hf=hf,hb=hb,Hf=Hf,Hb=Hb,ffp=ffp,bfp=bfp,kf=kf,kb=kb)
+    B=basis(brd); n=B@V(0,0,1); p=dict(_a=a,hip=tuple(hip),upv=tuple(up),yaw=yaw,look=look,brd=tuple(brd)); 
     for s,fr,pos,dd in(('f',ff,ffp,V(.28,1,0)),('b',bf,bfp,V(.05,1,0))):
         if fr is None: p[s+'f']=tuple(on(brd,pos,.4)); p['D'+s]=tuple(B@dd); p['U'+s]=tuple(n)
         else:
@@ -76,7 +77,7 @@ TRICK=dict(
  # Impossible: vorderes Knie an der Brust, hinteres Bein lang – das Board wickelt sich darum
  imp=T((.5,-2,24),(.2,.35,1),(0,0,7.5,0,0,0),yaw=-10,look=(.7,.6,-.4),ff=(6.5,4.5,22.5,.5,1,0),bf=(-5,1,7.5),hf=(8.5,0,7),hb=(-9,0,7.5)),
  # Body Varial: Pirouette, Arme eng am Körper, Knie angezogen
- pirou=T((0,-2.5,23),(0,.2,1),(0,0,7.5,0,0,0),yaw=0,look=(.6,.8,-.1),ff=(3,2,15.5),bf=(-3,1,14.5),hf=(-5,5.5,-3),hb=(5,5.5,-4)),
+ pirou=T((0,-2.5,23),(0,.2,1),(0,0,11,0,0,0),yaw=0,look=(.6,.8,-.1),ff=(3,2,15.5),bf=(-3,1,14.5),hf=(-5,5.5,-3),hb=(5,5.5,-4)),
 # ---------- Grinds (Board-Lage im Spiel, Körper im Board-Raum) ----------
  # 50-50: tief und breit, Arme wie Flügel
  g50=T((-1,-4,14.5),(.15,.5,1),(0,0,5,0,0,0),yaw=-24,look=(1,.3,-.1),hf=(9.5,3,5.5),hb=(-10.5,-.5,4)),
@@ -122,3 +123,46 @@ def handstand(p,split):
         p['ff']=(15,-.5,31); p['Df']=(.8,.3,.5); p['Uf']=(0,0,-1); p['bf']=(-15,1,32); p['Db']=(-.8,.3,.5); p['Ub']=(0,0,-1); p['Hf']=(4,2,.6); p['Hb']=(-4,1,.6); p['kf']=(0,1,1); p['kb']=(0,1,1)
     return p
 TRICK['invert']=handstand(TRICK['invert'],False); TRICK['split']=handstand(TRICK['split'],True)
+
+# ---------- abgeleitete Posen (gleiche Zeichnung, andere Haltung): Name -> (gemalte Vorlage, Pose) ----------
+def tweak(k):
+    """Grab länger gehalten: Board weiter weggezogen, Körper stärker verdreht, freier Arm höher"""
+    a=dict(TRICK[k]['_a']); h,b=V(*a['hip']),V(*a['brd']); d=b[:3]-h; d/=max(np.linalg.norm(d),1e-6); a['hip']=tuple(h-d*.5+V(0,0,.4)); a['brd']=tuple(np.r_[b[:3]+d*1.5,b[3:]*1.16])
+    u=V(*a['up']); a['up']=(u[0]*1.25,u[1]*1.25,u[2])
+    for s in('hf','hb'):
+        if a[s] is not None: v=V(*a[s]); a[s]=tuple(v*V(.9,.9,1)+V(0,0,2.2))
+    for s in('ff','bf'):
+        if a[s] is not None: f=V(*a[s][:3]); a[s]=tuple(f+(f-h)/np.linalg.norm(f-h)*1.2)+tuple(a[s][3:])
+    return T(**a)
+def wackeln(k):
+    """Balance: Arme kippen zur anderen Seite, Oberkörper lehnt mit"""
+    a=dict(TRICK[k]['_a']); u=V(*a['up']); h=V(*a['hip']); a['up']=(u[0]+.04,u[1]-.24,u[2]); a['hip']=tuple(h+V(0,-.7,-.5)); f,b=V(*a['hf']),V(*a['hb'])
+    up=f[2]>=b[2]; a['hf']=tuple(f+V(.6,0,-6 if up else 5.5)); a['hb']=tuple(b+V(-.6,0,5.5 if up else -6)); return T(**a)
+GRABS=['method','indy','melon','nosegrab','tailgrab','crossbone','japan','stalefish','mute','benihana','madonna','rocket','judo','stiffy','airwalk','christ']
+WACK=['g50','gnose','g5o','slb','slf','smith','crook','stall','wall','wall2']
+NEBEN={k+'_t':(k,tweak(k)) for k in GRABS if k!='christ'}
+NEBEN.update({k+'_w':(k,wackeln(k)) for k in WACK})
+NEBEN.update(
+ tweak=('melon',T((-1,2,19.5),(.55,-.3,1),(1.5,-4,16.5,32,-14,-62),yaw=-40,look=(1,.25,.1),Hf=(.1,'heel'),hb=(-8,2,10))),
+ roastbeef=('stalefish',T((0,-3,19),(-.1,.5,1),(0,-.5,14,0,0,-26),yaw=30,look=(1,.45,0),Hb=(0,'heel'),hf=(7,1,9.5))),
+ seatbelt=('mute',T((0,-4,19),(-.35,.85,1),(0,.5,15,-14,16,12),yaw=34,look=(1,.5,0),Hf=(-.7,'toe'),hb=(-8,-4,9))),
+ crail=('indy',T((.5,-5,19),(.5,.95,1),(0,.5,15,14,-20,14),yaw=-40,look=(1,.5,0),Hb=(.8,'toe'),hf=(6,-7,9))),
+ delmar=('indy',T((-2.5,-5,18.6),(-.35,.95,1),(.5,.5,14.5,-30,-4,34),yaw=14,look=(1,.5,.1),Hb=(-.1,'toe'),hf=(4,-5,10.5))),
+ rchrist=('christ',T((0,0,23.5),(0,-.1,1),(0,-1,47.5,0,0,180),yaw=0,look=(.35,1,.35),ff=(1.6,0,6.3,.3,1,-.6),bf=(-1.6,0,5.9,-.2,1,-.6),hf=(5,0,11.3),hb=(-5,0,11.3))),
+ overcrook=('gnose',T((3.5,-2.5,17),(.4,.05,1),(0,0,8.4,0,17,12),yaw=-58,look=(1,.05,-.1),hf=(6,5,8),hb=(-7,-6,6))),
+ feeble=('smith',T((-4.5,-3,16.5),(-.2,.2,1),(0,0,7.4,-10,16,18),yaw=-30,look=(1,.25,-.25),hf=(8.5,5,5),hb=(-9,-1,9))),
+ blunt=('slb',T((1.5,0,19.5),(-.28,-.1,1),(3.5,0,9.8,0,-38,0),yaw=66,look=(.25,-1,-.1),hf=(4,10,7),hb=(-3,-11.5,1),kf=(.6,1,0),kb=(-.6,1,0))),
+ nblunt=('slf',T((-1.5,-3.5,19.5),(.28,.35,1),(-3.5,0,9.8,0,38,0),yaw=-34,look=(.15,1,-.1),hf=(8.5,7,1),hb=(-8,-5,8.5),kf=(.5,1,0),kb=(-.5,1,0))),
+ nslide=('slf',T((-4,-3.5,14.5),(.3,.35,1),(-7.5,0,6,0,-9,0),yaw=-34,look=(.15,1,-.1),hf=(9,6,2),hb=(-8,-5,8.5),kf=(.5,1,0),kb=(-.5,1,0))),
+ tslide=('slb',T((4,.8,15),(-.3,-.12,1),(7.5,0,6,0,9,0),yaw=66,look=(.25,-1,-.1),hf=(4,10,7.5),hb=(-3,-11.5,1),kf=(.6,1,0),kb=(-.6,1,0))),
+ dark=('slf',T((0,-3,18),(-.05,.25,1),(0,0,5.4,0,0,180),yaw=-34,look=(.15,1,0),ff=(6.2,.4,8),bf=(-6.2,.4,8),hf=(6,5,10),hb=(-7,-4,10),kf=(.5,1,0),kb=(-.5,1,0))),
+ casper=('slf',T((-2,-3,18.5),(-.3,.3,1),(0,0,7.5,0,-22,180),yaw=-34,look=(.15,1,-.1),ff=(5,.4,12),bf=(-9.5,1,5),hf=(7.5,6,8),hb=(-9.5,-5,3),kf=(.5,1,0),kb=(-.5,1,0))),
+ prim=('slf',T((0,-1,24),(0,.12,1),(0,0,7.5,0,0,84),yaw=-20,look=(.15,1,0),ff=(5.5,.3,11.3),bf=(-5.5,.3,11.3),hf=(11.5,3,3),hb=(-11.5,-3,3),kf=(.5,1,0),kb=(-.5,1,0))),
+ sugar=('smith',T((-4,-2,16.5),(.35,-.1,1),(0,0,7.4,15,14,-30),yaw=20,look=(1,.5,-.2),hf=(6.5,6,8),hb=(-9,-4,3))),
+ hurr=('crook',T((2,-3,16),(.1,.6,1),(0,0,7.4,0,12,20),yaw=62,look=(1,.2,0),hf=(2.5,9,7),hb=(-5,-8,7.5))),
+ cheer2=('cheer',T((-.4,-1.8,16.6),(0,.12,1),(0,0,5,0,0,0),yaw=-4,look=(.45,1,.15),hf=(8.5,1.5,7),hb=(-8.5,1.5,7))),
+ bauch2=('bauch',T((-3,0,3.9),(1,.03,.05),(0,0,-90,0,0,0),yaw=-88,look=(.9,.45,.1),ff=(-20,-5,3.8,-1,-.3,-.1,0,0,-1),bf=(-19,5.5,4.6,-1,.4,-.1,0,0,-1),hf=(6.5,-8,-1.5),hb=(6,8.5,-1.5))),
+)
+_i=dict(TRICK['invert']); _i['bf']=(-6.5,-3,38.5); _i['Db']=(-.3,1,0); _i['Ub']=(0,.1,-1); _i['kb']=(-1,.4,.3); NEBEN['one']=('invert',_i)
+_i=dict(TRICK['invert']); _i['hip']=(.8,-4.6,21.2); _i['upv']=(-.12,.5,-1); NEBEN['invert_w']=('invert',_i)
+_s=dict(TRICK['split']); _s['ff']=(13,-3,33); _s['bf']=(-13.5,4,29.5); _s['upv']=(.1,.02,-1); NEBEN['split_w']=('split',_s)

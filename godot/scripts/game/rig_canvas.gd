@@ -1,9 +1,9 @@
 class_name RigCanvas
 extends SubViewport
-## Kleine Pixel-Leinwand (128×128), auf die der Skater in echter Pixelauflösung gezeichnet wird.
+## Kleine Pixel-Leinwand (176×176), auf die der Skater in echter Pixelauflösung gezeichnet wird.
 
-const SIZE := 128
-const ORIGIN := Vector2(64, 92)
+const SIZE := 176
+const ORIGIN := Vector2(88, 122)
 
 var rig := SkaterRig.new()
 var world_origin := Vector3.ZERO
@@ -47,8 +47,6 @@ func _draw_rig() -> void:
 	if px != null and px.visible:
 		if loose_board != null:
 			px.draw_loose(_cv, ORIGIN + Vector2(loose_board.x, loose_board.y - loose_board.z).round(), rig, loose_board.roll, loose_board.yaw)
-		if rig.show_board:
-			px.draw_board(_cv, ORIGIN, rig, aura)
 		return
 	if loose_board != null:
 		var lb: Dictionary = loose_board
