@@ -26,24 +26,37 @@ POSE=dict(
 )
 def body(p):
     S=[]; y=np.radians(p['yaw']); lat=V(np.cos(y),np.sin(y),0); fw=V(-np.sin(y),np.cos(y),0)
-    hc=V(*p['hip']); up=V(p['bend'][0],p['bend'][1],1); up/=np.linalg.norm(up)
-    hl=V(np.cos(y*.45),np.sin(y*.45),0); ch=hc+up*TORSO; nk=ch+up*1.6
+    frei='upv' in p                                   # Trick-Posen: freie Körperachse, Füße mit eigener Richtung (tricks.py)
+    hc=V(*p['hip']); up=V(*p['upv']) if frei else V(p['bend'][0],p['bend'][1],1); up/=np.linalg.norm(up)
+    hl=V(np.cos(y*.45),np.sin(y*.45),0)
+    if frei:
+        lat=lat-up*(lat@up)*.85; lat/=np.linalg.norm(lat); fw=np.cross(up,lat); fw=fw if up[2]>-.3 else fw; hl=hl-up*(hl@up)*.85; hl/=np.linalg.norm(hl)
+        if p.get('inv',0)>.5: fw=V(0,1,0)
+    ch=hc+up*TORSO; nk=ch+up*1.6
     for s,sg,hint in(('f',1,lat*.45),('b',-1,lat*.45)):
-        hp=hc+hl*sg*2.3; ft=V(*p[s+'f']); d=V(.28,1,0) if s=='f' else V(.05,1,0)
-        if s=='b' and 'bd' in p: d=V(p['bd'][0],p['bd'][1],0)
-        d/=np.linalg.norm(d); d=d+Z*p.get('t'+s,0); d/=np.linalg.norm(d)
-        an=ft+Z*2.3-d*.4; kn=ik(hp,an,TH,SH,fw*1.0+hint+V(.25,0,0))
+        hp=hc+hl*sg*2.3; ft=V(*p[s+'f']); U=Z
+        if frei: d=V(*p['D'+s]); U=V(*p['U'+s]); d/=np.linalg.norm(d); U=U/max(np.linalg.norm(U),1e-6)
+        else:
+            d=V(.28,1,0) if s=='f' else V(.05,1,0)
+            if s=='b' and 'bd' in p: d=V(p['bd'][0],p['bd'][1],0)
+            d/=np.linalg.norm(d); d=d+Z*p.get('t'+s,0); d/=np.linalg.norm(d)
+        kh=V(*p['k'+s]) if 'k'+s in p else fw*1.0+hint+V(.25,0,0)
+        an=ft+U*2.3-d*.4; kn=ik(hp,an,TH,SH,kh); n=an-kn; n/=max(np.linalg.norm(n),1e-6)
+        if frei and np.linalg.norm(an-hp)>TH+SH: an=kn+n*SH; ft=an-U*2.3+d*.4          # Bein ist zu kurz: Fuß kommt mit
         S+=caps(hp,kn,3.15,2.75,'jean')+caps(kn,an,2.75,2.95,'jean')
-        S+=caps(ft-d*1.5+Z*1.2,ft+d*3.3+Z*.9,1.75,1.45,'shoe',14)+caps(ft-d*1.6-Z*.2,ft+d*3.4-Z*.2,1.25,1.15,'sole',14)
+        S+=caps(ft-d*1.5+U*1.2,ft+d*3.3+U*.9,1.75,1.45,'shoe',14)+caps(ft-d*1.6-U*.2,ft+d*3.4-U*.2,1.25,1.15,'sole',14)
     for o in(-1,-.33,.33,1): S+=caps(hc+hl*o*1.5+up*.8,ch+lat*o*2.9-up*.4,3.0,2.9,'red')
     S+=caps(hc-hl*1.9-up*.9,hc+hl*1.9-up*.9,3.15,3.15,'white',8)
     for s,sg in(('f',1),('b',-1)):
-        sh=ch+lat*sg*4.6-up*.6; h=sh+V(*p['h'+s]); el=ik(sh,h,AU,AL,-fw*.7-Z*.6+lat*sg*.35)
+        sh=ch+lat*sg*4.6-up*.6; h=V(*p['H'+s]) if 'H'+s in p else sh+V(*p['h'+s]); el=ik(sh,h,AU,AL,-fw*.7-Z*.6+lat*sg*.35)
         d=h-el; h=el+d/np.linalg.norm(d)*AL
         S+=caps(sh,el,2.25,1.95,'red')+caps(el,el+(h-el)*.84,1.95,1.75,'redd')+caps(el+(h-el)*.95,h+(h-el)/AL*.9,1.35,1.25,'skin',6)
     S+=caps(nk-up,nk+up*1.6,1.45,1.35,'skin',6)
     for a in np.linspace(0,2*np.pi,20): S+=[(nk+np.cos(a)*lat*2.7+np.sin(a)*fw*2.3+up*.3,.85,'phone')]
-    lk=V(*p['look']); lk/=np.linalg.norm(lk); hd=nk+up*4.4+lk*.5; r=np.cross(lk,Z); r/=np.linalg.norm(r); hu=np.cross(r,lk)
+    ho=up if frei and up[2]<.25 else Z                 # Kopf-Oberseite: folgt dem Körper nur in Hand- und Liegestellungen
+    lk=V(*p['look']); lk/=np.linalg.norm(lk); hd=nk+up*4.4+lk*.5; r=np.cross(lk,ho)
+    if np.linalg.norm(r)<.15: ho=Z; r=np.cross(lk,ho)
+    r/=np.linalg.norm(r); hu=np.cross(r,lk)
     S+=[(hd,3.35,'skin'),(hd+lk*1.1-hu*1.1,2.7,'skin'),(hd+hu*1.3-lk*1.2,3.7,'hair'),(hd+hu*2.1+lk*.4,3.0,'hair'),(hd-lk*1.9-hu*.4,3.1,'hair')]
     rng=np.random.default_rng(4)
     for i in range(18):
@@ -54,7 +67,25 @@ def body(p):
 DIR=[i*np.pi/4 for i in range(8)]
 CELL=(480,720); ORG=(240,600); SC=11.0
 DIR2=[(i+.5)*np.pi/4 for i in range(8)]      # Zwischen-Ansichten (zusammen 16)
+import tricks as _t
+GEMALT=list(POSE)                              # bisherige Posen: zwei Bögen zu je acht Ansichten
+POSE.update(_t.TRICK)                          # Trick-Posen: ein Bogen mit 16 Ansichten
 def sheet(key,dirs=None):
     b=body(POSE[key]); t=[render(b,d,SC,*CELL,ORG) for d in (dirs or DIR)]; return np.vstack([np.hstack(t[:4]),np.hstack(t[4:])])
+# ---- Trick-Bögen: 16 Ansichten auf einem Bild (4 × 4), je Pose mittig in die Zelle gesetzt ----
+CELL4=(480,600); DIR16=[i*np.pi/8 for i in range(16)]
+def origin4(key,SC=None):
+    """Fußpunkt je Ansicht, so dass die Figur mittig in ihrer Zelle sitzt (x, y, Breite, Höhe)"""
+    SC=SC or scale4(key)
+    P=body(POSE[key]); q=np.array([p for p,_,_ in P]); r=np.array([x for _,x,_ in P]); O=[]
+    for d in DIR16:
+        x=q[:,0]*np.cos(d)-q[:,1]*np.sin(d); y=(q[:,0]*np.sin(d)+q[:,1]*np.cos(d))*.75-q[:,2]; x0,x1,y0,y1=(x-r).min(),(x+r).max(),(y-r).min(),(y+r).max()
+        O.append((int(round(CELL4[0]/2-(x0+x1)/2*SC)),int(round(CELL4[1]/2-(y0+y1)/2*SC)),float(x1-x0)*SC,float(y1-y0)*SC))
+    return O
+def scale4(key):
+    """Maßstab des Bogens: 11, bei ausladenden Posen etwas kleiner"""
+    O=origin4(key,SC); return round(min(SC,SC*445/max(o[2] for o in O),SC*560/max(o[3] for o in O)),2)
+def sheet4(key):
+    b=body(POSE[key]); O=origin4(key); t=[render(b,d,scale4(key),*CELL4,O[i][:2]) for i,d in enumerate(DIR16)]; return np.vstack([np.hstack(t[i:i+4]) for i in range(0,16,4)])
 if __name__=='__main__':
     for k in (sys.argv[1:] or POSE): cv2.imwrite(f'ref_{k}.png',sheet(k))
