@@ -105,6 +105,11 @@ func _ready() -> void:
 		gt.set_script(load("res://scripts/dev/gimtest.gd"))
 		add_child(gt)
 		return
+	if "--pxtest" in OS.get_cmdline_user_args():
+		var pxt := Node.new()
+		pxt.set_script(load("res://scripts/dev/pxtest.gd"))
+		add_child(pxt)
+		return
 	if "--bottest" in OS.get_cmdline_user_args():
 		var bt := Node.new()
 		bt.set_script(load("res://scripts/dev/bottest.gd"))

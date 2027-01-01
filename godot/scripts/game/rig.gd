@@ -46,6 +46,10 @@ var global_basis := Basis.IDENTITY
 var global_pivot := Vector3.ZERO
 var prims: Array = []
 var show_board := true
+## Gezeichneter Sprite-Satz (siehe pixel_skater.gd); leer = Figur wird aus Formen gezeichnet
+var sheet := ""
+var skin := 0
+var last_st := {}
 
 const BASE := {
 	"hair": [52, 92, 220], "hair_l": [104, 146, 248], "hair_d": [30, 50, 146],
@@ -88,9 +92,11 @@ func has_x(x: String) -> bool:
 	return (D.extras as Array).has(x)
 
 
-func setup(char_idx: int, skin: int, board_idx: int) -> void:
+func setup(char_idx: int, skin_idx: int, board_idx: int) -> void:
 	ci = char_idx
+	skin = skin_idx
 	var ch: Dictionary = Data.CHARS[char_idx]
+	sheet = ch.id
 	var sk: Dictionary = ch.skins[skin] if skin < ch.skins.size() else ch.skins[0]
 	hair_style = HAIR.get(ch.id, "spiky")
 	k = SCALE.get(ch.id, 1.0)
@@ -121,6 +127,7 @@ func setup(char_idx: int, skin: int, board_idx: int) -> void:
 
 ## Passanten: schlichtes, zufällig variiertes Design (damit sie nicht wie die Profis aussehen)
 func generic(seed_v: int) -> void:
+	sheet = ""
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_v
 	D = GENERIC.duplicate()
@@ -135,6 +142,7 @@ func generic(seed_v: int) -> void:
 
 ## Eigenes Aussehen für Figuren (NPCs): Farben [r,g,b] pro Teil + Frisur + Größe
 func set_look(lk: Dictionary) -> void:
+	sheet = ""
 	D = GENERIC.duplicate()
 	for key in ["top", "sleeve", "pants", "shoe"]:
 		if lk.get(key + "_t", null) is String:
@@ -188,6 +196,7 @@ func bpt(q: Vector3) -> Vector3:
 ## st: Zustand vom Spiel (siehe player_view.gd)
 func update(dt: float, st: Dictionary) -> void:
 	t += dt
+	last_st = st
 	var hd: float = st.hd
 	var dh := CC.norm(hd - prev_hd)
 	prev_hd = hd

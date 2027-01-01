@@ -126,7 +126,10 @@ func _draw() -> void:
 		draw_texture(tex, Vector2(round(q.x - ox), round(q.y - q.z - oy)) - RigCanvas.ORIGIN, Color(0.6, 0.8, 1, 0.08 + i * 0.035))
 	# Squash & Stretch: gestaucht bei der Landung (je härter, desto mehr), gestreckt beim Absprung
 	var sq := Vector2.ONE
-	if p.land_t > 0 and p.st in ["ground", "manual"]:
+	var spr := canvas.sprites_on()
+	if spr:
+		pass      # Sprites werden nie verzerrt: das Federn steckt in den Posen
+	elif p.land_t > 0 and p.st in ["ground", "manual"]:
 		var kq := clampf(p.land_t / 0.12, 0, 1)
 		var amt := clampf(p.land_imp / 520.0, 0.2, 0.6)
 		sq = Vector2(1.0 + 0.16 * amt * kq, 1.0 - 0.22 * amt * kq)
@@ -142,9 +145,9 @@ func _draw() -> void:
 	else:
 		draw_texture(tex, Vector2(sx2, sy2) - RigCanvas.ORIGIN)
 	if p.st == "grind":
-		_bal_meter(Vector2(sx2, sy2 - 60), p.bal, false)
+		_bal_meter(Vector2(sx2, sy2 - (76 if spr else 60)), p.bal, false)
 	elif p.st == "manual" or p.st == "lip":
-		_bal_meter(Vector2(sx2 + 26, sy2 - 30), p.bal, true)
+		_bal_meter(Vector2(sx2 + (38 if spr else 26), sy2 - 30), p.bal, true)
 
 
 ## Balance-Anzeige: grüne Mitte, rote Enden, Zeiger; ab halbem Ausschlag blinkt ein Pfeil in die Gegenrichtung

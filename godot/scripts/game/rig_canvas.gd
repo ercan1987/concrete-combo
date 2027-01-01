@@ -10,6 +10,7 @@ var world_origin := Vector3.ZERO
 var aura := Color(0, 0, 0, 0)
 var loose_board = null   ## {"x","y","z","roll","yaw"} relativ zum Ursprung
 var _cv: Node2D
+var px: PixelSkater         ## Sprite-Figur (neuer Look), nur wenn es für den Skater Bilder gibt
 
 
 func _init() -> void:
@@ -25,11 +26,30 @@ func _init() -> void:
 	_cv.draw.connect(_draw_rig)
 
 
+## Wird die Figur gerade aus Sprites gezeichnet?
+func sprites_on() -> bool:
+	return PixelSkater.has(rig)
+
+
 func redraw() -> void:
+	var on := sprites_on()
+	if on and px == null:
+		px = PixelSkater.new()
+		add_child(px)
+	if px != null:
+		px.visible = on
+		if on:
+			px.refresh(rig, ORIGIN, aura)
 	_cv.queue_redraw()
 
 
 func _draw_rig() -> void:
+	if px != null and px.visible:
+		if loose_board != null:
+			px.draw_loose(_cv, ORIGIN + Vector2(loose_board.x, loose_board.y - loose_board.z).round(), rig, loose_board.roll, loose_board.yaw)
+		if rig.show_board:
+			px.draw_board(_cv, ORIGIN, rig, aura)
+		return
 	if loose_board != null:
 		var lb: Dictionary = loose_board
 		rig.draw_loose_board(_cv, ORIGIN + Vector2(lb.x, lb.y - lb.z).round(), lb.roll, lb.yaw)

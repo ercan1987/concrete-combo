@@ -34,12 +34,12 @@ const MENU := ["Karriere", "Tutorial", "Adventure", "Tages-Challenge", "Spielmod
 const PTABS := ["Übersicht", "Erfolge", "Sponsoren"]
 var ptab := 0
 var pscroll := 0
-const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "access", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
+const OPTS := ["lang", "diff", "vmus", "vsfx", "fx", "ghost", "land", "look", "access", "touch", "name", "keys", "cloud", "stats", "window", "credits"]
 const OPT_LABEL := {"lang": "Sprache / Language", "diff": "Schwierigkeit", "vmus": "Musik-Lautstärke", "vsfx": "Effekt-Lautstärke",
-	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
+	"ghost": "Ghost anzeigen", "land": "Landepunkt-Anzeige", "look": "Kai im neuen Look (Probe)", "vib": "Vibration", "name": "Name für Bestenliste", "keys": "Tastenbelegung",
 	"window": "Fenstergröße", "credits": "Credits & Lizenzen", "cloud": "Cloud-Spielstand", "fx": "Grafik-Effekte", "touch": "Touch-Steuerung", "stats": "Anonyme Statistik", "access": "Barrierefreiheit"}
 const OPT_HINT := {"diff": "", "vmus": "←/→ ändern", "vsfx": "←/→ ändern", "ghost": "Halbtransparenter Ghost deines Rekords",
-	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
+	"land": "Ring am Boden zeigt beim Sprung, wo du landest: grün = sauber, rot = Sturz", "look": "Probe der neuen Pixelgrafik. Aus = alte Figur", "vib": "Gamepad rüttelt bei Landungen und Stürzen, Handy vibriert bei Stürzen",
 	"name": "Wird in der Online-Bestenliste angezeigt", "keys": "Tasten und Gamepad-Knöpfe selbst belegen",
 	"window": "Fenster oder Vollbild", "credits": "Wer das Spiel gemacht hat und die Lizenzen der verwendeten Schriften und der Engine",
 	"fx": "Farbgebung, Leuchten und Wolkenschatten. Auf schwachen Geräten auf Mittel oder Aus stellen.", "lang": "Deutsch / English", "cloud": "Fortschritt online sichern und mit einem Code auf ein anderes Gerät holen",
@@ -332,6 +332,8 @@ func rig_idle(key: String, ci: int, skin: int, cx: float, y: float, h: float) ->
 	var rh := 74.0
 	var sc := h / rh
 	var src := Rect2(RigCanvas.ORIGIN - Vector2(rw / 2, rh - 12), Vector2(rw, rh))
+	if cv.sprites_on():
+		src = Rect2(RigCanvas.ORIGIN - Vector2(27, 76), Vector2(54, 90.8))      # Sprite-Figur ist größer
 	draw_texture_rect_region(tex, Rect2((cx + ox - rw / 2 * sc) * s, y * s, rw * sc * s, h * s), src)
 
 
@@ -380,7 +382,8 @@ func rig_preview(key: String, ci: int, skin: int, x: float, y: float, sc: float,
 	cv.redraw()
 	var tex := cv.get_texture()
 	var bob := -sin(ph * PI) * 8 * sc
-	draw_texture_rect_region(tex, Rect2((x + ox - 40 * sc) * s, (y - 72 * sc + bob) * s, 80 * sc * s, 90 * sc * s), Rect2(RigCanvas.ORIGIN - Vector2(40, 72), Vector2(80, 90)))
+	draw_texture_rect_region(tex, Rect2((x + ox - 40 * sc) * s, (y - 72 * sc + bob) * s, 80 * sc * s, 90 * sc * s),
+		Rect2(RigCanvas.ORIGIN - Vector2(46, 84), Vector2(92, 103.5)) if cv.sprites_on() else Rect2(RigCanvas.ORIGIN - Vector2(40, 72), Vector2(80, 90)))
 
 
 func flash(m: String) -> void:
@@ -630,6 +633,7 @@ func opt_act(id: String) -> void:
 		"vmus", "vsfx": opt_adj(id, 1, true); return
 		"ghost": Save.d.ghost = not Save.d.get("ghost", true)
 		"land": Save.d.land_hint = not Save.d.get("land_hint", true)
+		"look": Save.d.px_look = not Save.d.get("px_look", true)
 		"vib": Save.d.vib = not Save.d.get("vib", true)
 		"fx": Save.d.fx = posmod(int(Save.d.get("fx", 2)) - 1, 3)
 		"name": Net.ask_name()
@@ -675,7 +679,7 @@ func opt_adj(id: String, dirv: int, wrap := false) -> void:
 			Save.d.diff = posmod(int(Save.d.diff) + dirv, 3); Save.persist(); Audio.play("ui")
 		"fx":
 			Save.d.fx = clampi(int(Save.d.get("fx", 2)) + dirv, 0, 2); Save.persist(); Audio.play("ui")
-		"lang", "ghost", "land", "vib", "window":
+		"lang", "ghost", "land", "look", "vib", "window":
 			opt_act(id)
 
 
@@ -1454,12 +1458,13 @@ func draw_options() -> void:
 			"vsfx": sub = "%d %%" % (int(Save.d.get("vol_sfx", 8)) * 10)
 			"ghost": sub = "An" if Save.d.get("ghost", true) else "Aus"
 			"land": sub = "An" if Save.d.get("land_hint", true) else "Aus"
+			"look": sub = "An" if Save.d.get("px_look", true) else "Aus"
 			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
 			"fx": sub = ["Aus", "Mittel", "Hoch"][int(Save.d.get("fx", 2))]
 			"name": sub = Save.d.get("name", "—")
 			"window": sub = main.window_label()
 			"stats": sub = "An" if Stats.enabled() else "Aus"
-		var rs := 19 if ol.size() <= 12 else 17
+		var rs := 19 if ol.size() <= 12 else (17 if ol.size() <= 13 else 232 / ol.size())
 		btn(i, OPT_LABEL[id], 16, 36 + i * rs, 262, rs - 2, osel == i, sub)
 		if id in ["vmus", "vsfx"]:
 			var v := int(Save.d.get("vol_music" if id == "vmus" else "vol_sfx", 8))
@@ -1594,6 +1599,7 @@ func access_adj(id: String, dirv: int) -> void:
 		"shake": Save.d.shake = not Save.d.get("shake", true)
 		"flash": Save.d.flash = not Save.d.get("flash", true)
 		"tsize": Save.d.tsize = posmod(int(Save.d.get("tsize", 0)) + dirv, 2)
+		"look": Save.d.px_look = not Save.d.get("px_look", true)
 		"vib": Save.d.vib = not Save.d.get("vib", true)
 	Save.persist()
 	Audio.play("ui")
@@ -1610,6 +1616,7 @@ func draw_access() -> void:
 			"shake": sub = "An" if Save.d.get("shake", true) else "Aus"
 			"flash": sub = "Normal" if Save.d.get("flash", true) else "Reduziert"
 			"tsize": sub = ["Normal", "Groß"][int(Save.d.get("tsize", 0))]
+			"look": sub = "An" if Save.d.get("px_look", true) else "Aus"
 			"vib": sub = "An" if Save.d.get("vib", true) else "Aus"
 		btn(i, AOPT_LABEL[id], 16, 40 + i * 22, 262, 18, asel == i, sub)
 	panel(290, 40, 174, 100, 0.88)

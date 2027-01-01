@@ -1149,6 +1149,8 @@ const T := {
 	"Musik-Lautstärke": "Music Volume",
 	"Effekt-Lautstärke": "Effects Volume",
 	"Landepunkt-Anzeige": "Landing Marker",
+	"Kai im neuen Look (Probe)": "Kai in the new look (trial)",
+	"Probe der neuen Pixelgrafik. Aus = alte Figur": "Trial of the new pixel art. Off = old figure",
 	"Vibration": "Vibration",
 	"Tastenbelegung": "Controls",
 	"Fenstergröße": "Window Size",

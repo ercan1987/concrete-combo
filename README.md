@@ -135,7 +135,7 @@ Manuell geht es auch: in Godot „Projekt → Exportieren → Web" mit Ziel `bui
 - `godot/` – Godot-Projekt (Quellcode, Szenen, Grafiken, Musik)
 - `index.*` – exportierte Web-Version (wird automatisch erzeugt)
 - `tools/` – Hilfsskripte (Level-Generatoren, Musik/Sounds aus der eigenen Synth-Engine in `tools/synth/` rendern, Bodentexturen erzeugen)
-- `konzept/pixel-look/` – Konzeptphase für den neuen 2D-Pixel-Look (Stand, Bilder, Probe-Sprites), siehe README dort
+- `konzept/pixel-look/` – neuer 2D-Pixel-Look „Modern“: Stand, Konzeptbilder und Herstellung der Sprites, siehe README dort
 
 ## Ranglisten & Cloud-Spielstand
 - Ergebnisse werden über die Server-Funktion `submit_score` eingetragen (Supabase). Sie prüft Obergrenzen je Modus, Mindest-Laufzeit, Punkte pro Sekunde und begrenzt auf einen Eintrag alle 20 s bzw. 80 pro Tag. Direktes Schreiben in die Tabelle ist gesperrt.

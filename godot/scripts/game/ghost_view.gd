@@ -40,6 +40,7 @@ func _draw() -> void:
 	draw_texture(canvas.get_texture(), Vector2(0, sy) - RigCanvas.ORIGIN, Color(0.55, 0.85, 1.0, 0.42))
 	var f := Art.font_semi
 	var txt: String = game.ghost_label
+	var up := 76.0 if canvas.sprites_on() else 62.0
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-	draw_string_outline(f, Vector2(-w / 2, sy - 62), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, 3, Color(0.05, 0.04, 0.12, 0.6))
-	draw_string(f, Vector2(-w / 2, sy - 62), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.6, 0.9, 1, 0.85))
+	draw_string_outline(f, Vector2(-w / 2, sy - up), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, 3, Color(0.05, 0.04, 0.12, 0.6))
+	draw_string(f, Vector2(-w / 2, sy - up), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.6, 0.9, 1, 0.85))

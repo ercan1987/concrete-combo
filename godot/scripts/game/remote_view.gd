@@ -55,7 +55,7 @@ func _draw() -> void:
 	var f := Art.font_semi
 	var nm: String = pe.get("n", "")
 	var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-	var ty := sy - 60
+	var ty := sy - (74.0 if canvas.sprites_on() else 60.0)
 	draw_rect(Rect2(-w / 2 - 3, ty - 7, w + 6, 10), Color(0.05, 0.04, 0.12, 0.6))
 	draw_string(f, Vector2(-w / 2, ty + 1), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#7cf3ff"))
 	# letzte Chat-Nachricht als Blase
