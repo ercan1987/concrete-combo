@@ -46,7 +46,9 @@ def body(p):
         S+=caps(hp,kn,3.15,2.75,'jean')+caps(kn,an,2.75,2.95,'jean')
         S+=caps(ft-d*1.5+U*1.2,ft+d*3.3+U*.9,1.75,1.45,'shoe',14)+caps(ft-d*1.6-U*.2,ft+d*3.4-U*.2,1.25,1.15,'sole',14)
     for o in(-1,-.33,.33,1): S+=caps(hc+hl*o*1.5+up*.8,ch+lat*o*2.9-up*.4,3.0,2.9,'red')
-    S+=caps(hc-hl*1.9-up*.9,hc+hl*1.9-up*.9,3.15,3.15,'white',8)
+    # Hemdsaum; bei Trick-Posen nur ein schmaler Streifen, darunter Hose (sonst malt das Bildmodell einen weißen Hosenboden)
+    if frei: S+=caps(hc-hl*1.8-up*.45,hc+hl*1.8-up*.45,3.1,3.1,'white',8)+caps(hc-hl*1.7-up*1.5,hc+hl*1.7-up*1.5,3.3,3.3,'jean',8)
+    else: S+=caps(hc-hl*1.9-up*.9,hc+hl*1.9-up*.9,3.15,3.15,'white',8)+caps(hc-hl*.5,hc+hl*.5,.5,.5,'jean',8)
     for s,sg in(('f',1),('b',-1)):
         sh=ch+lat*sg*4.6-up*.6; h=V(*p['H'+s]) if 'H'+s in p else sh+V(*p['h'+s]); el=ik(sh,h,AU,AL,-fw*.7-Z*.6+lat*sg*.35)
         d=h-el; h=el+d/np.linalg.norm(d)*AL
